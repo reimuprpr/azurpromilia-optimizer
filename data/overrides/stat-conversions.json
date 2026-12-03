@@ -1,0 +1,5604 @@
+{
+  "schemaVersion": "azpr-override-stat-conversions/1",
+  "source": "蓝原数据机制导论.pdf v2.11 §1.1, §9.8 & CN_PC_3217420",
+  "readPolicy": {
+    "readStage": "stage2",
+    "hpTruncOnStage2Read": false,
+    "evaluationTiming": "once_after_bond_feedback_injected",
+    "recalculateInCombat": false
+  },
+  "summary": {
+    "heroConversionsCount": 14,
+    "petConversionsCount": 74,
+    "totalConversionsCount": 88,
+    "liveBugsCount": 6
+  },
+  "liveBugs": [
+    {
+      "id": "bug-1-yulinxuanlong-inverted-clamp",
+      "title": "玉鳞玄龙【极寒王威】钳位方向倒置",
+      "severity": "high",
+      "affectedConversionIds": [
+        "conv-pet-500871-5101643-66-冰"
+      ],
+      "entityType": "pet",
+      "entityId": "500871",
+      "skillId": "5101643",
+      "liveBehavior": {
+        "invertedClamp": true,
+        "clampDirection": "max_instead_of_min",
+        "perStackValue": -0.027,
+        "maxStacksTotal": -0.135,
+        "summary": "钳位方向倒置(取min为max)：0超限强度即锁死满层 -2.7%/层(5层 -13.5%冰抗)。"
+      },
+      "fixedBehavior": {
+        "invertedClamp": false,
+        "base": -0.005,
+        "exactSlopePer100Od": -0.0014666667,
+        "perStackCap": -0.027,
+        "maxStacksTotal": -0.135,
+        "thresholdOd": 1500.0,
+        "summary": "基准 -0.5%/层 + 斜率 -0.1467%/100超限 至 -2.7%/层(约1,500超限吃满)。"
+      }
+    },
+    {
+      "id": "bug-2-flower-pets-uncapped",
+      "title": "花系 6 只奇波元素增伤封顶失效",
+      "severity": "high",
+      "affectedConversionIds": [
+        "conv-pet-500123-50012302-53-风",
+        "conv-pet-500164-50016402-58-雷",
+        "conv-pet-500165-50016502-58-雷",
+        "conv-pet-500166-50016602-58-雷",
+        "conv-pet-500124-50012402-53-风",
+        "conv-pet-500125-50012502-53-风"
+      ],
+      "entityType": "pet",
+      "entityIds": [
+        "500123",
+        "500124",
+        "500125",
+        "500164",
+        "500165",
+        "500166"
+      ],
+      "liveBehavior": {
+        "uncapped": true,
+        "applyCap": false,
+        "summary": "未接入上限封顶，风/雷属性增伤随超限强度无限线性提升。"
+      },
+      "fixedBehavior": {
+        "uncapped": false,
+        "applyCap": true,
+        "summary": "4只光环型封顶7.5%~15.0%；2只2秒3层型单层封顶2.5%~5.0%。"
+      }
+    },
+    {
+      "id": "bug-3-puyilong-reads-target-def",
+      "title": "普隆 / 磐甲兽【磐岩护甲】错读受增益地友方二阶防御",
+      "severity": "high",
+      "affectedConversionIds": [
+        "conv-pet-500135-5101309-1"
+      ],
+      "entityType": "pet",
+      "entityIds": [
+        "500135",
+        "500137"
+      ],
+      "skillId": "5101309",
+      "liveBehavior": {
+        "sourceEntity": "buffedTargetAlly",
+        "injectMode": "fixedAdd",
+        "readsTargetStage2Def": true,
+        "summary": "实际错读受增益地属性友方自身的第二阶防御力×30%并直接注入第三阶固定攻击力（fixedAdd），而非读取普隆/磐甲兽防御。"
+      },
+      "fixedBehavior": {
+        "sourceEntity": "casterPet",
+        "injectMode": "fixedAdd",
+        "readsTargetStage2Def": false,
+        "summary": "应读取普隆/磐甲兽自身第二阶防御力×30%固定增加地属性友方攻击力。"
+      }
+    },
+    {
+      "id": "bug-4-blackwhite-critdmg-pct",
+      "title": "小黑小白 / 黑白无安暴击伤害走三阶百分比变动",
+      "severity": "medium",
+      "affectedConversionIds": [
+        "conv-pet-500557-50055701-8",
+        "conv-pet-500558-50055801-8"
+      ],
+      "entityType": "pet",
+      "entityIds": [
+        "500557",
+        "500558"
+      ],
+      "liveBehavior": {
+        "injectMode": "pct",
+        "multipliesTargetBase150": true,
+        "summary": "对目标暴击伤害走三阶百分比变动(放大150%暴伤基数，Lv5满配+15%等效150%×1.15=172.5%，收益+22.5%而非+15.0%)。"
+      },
+      "fixedBehavior": {
+        "injectMode": "fixedAdd",
+        "multipliesTargetBase150": false,
+        "summary": "应走三阶固定加算，直接提高 +7.5%~+15.0% 暴击伤害。"
+      }
+    },
+    {
+      "id": "bug-5-keruixia-icon-swap",
+      "title": "柯瑞夏【丰收领域】加攻与加防描述图标互换",
+      "severity": "low",
+      "affectedConversionIds": [
+        "conv-pet-500537-50053701-3",
+        "conv-pet-500537-50053701-1"
+      ],
+      "entityType": "pet",
+      "entityId": "500537",
+      "skillId": "50053701",
+      "liveBehavior": {
+        "uiIconSwapped": true,
+        "engineMathCorrect": true,
+        "summary": "两项转化的描述图标互相颠倒，引擎实际加防与加攻数值均正常按对应通道结算。"
+      },
+      "fixedBehavior": {
+        "uiIconSwapped": false,
+        "engineMathCorrect": true,
+        "summary": "修复图标映射一致。"
+      }
+    },
+    {
+      "id": "bug-6-luluka-g6-base-and-cap",
+      "title": "璐璐卡 6 阶定弦【直到一切安宁】同抬基础与上限",
+      "severity": "medium",
+      "affectedConversionIds": [
+        "conv-hero-luluka-passive-critdmg-g6"
+      ],
+      "entityType": "hero",
+      "entityId": "108002",
+      "skillId": "10800261",
+      "constellationId": "98",
+      "liveBehavior": {
+        "base": 0.45,
+        "slopePerPoint": 1e-05,
+        "cap": 0.6,
+        "thresholdSourceValue": 15000.0,
+        "summary": "6阶同时抬升基础(+30% -> 45%)与上限(+30% -> 60%)，依然15,000血吃满。"
+      },
+      "fixedBehavior": {
+        "base": 0.15,
+        "slopePerPoint": 1e-05,
+        "cap": 0.6,
+        "thresholdSourceValue": 45000.0,
+        "summary": "若仅将上限额外提升至60%而保持15%基准，则需45,000血吃满转化。"
+      }
+    }
+  ],
+  "heroConversions": [
+    {
+      "id": "conv-hero-lanxiangzi-passive-base",
+      "heroId": "101014",
+      "heroName": "兰香子",
+      "skillId": "10101461",
+      "skillName": "鼓起勇气",
+      "constellationRange": "0~5",
+      "constellationRequired": 0,
+      "constellationReplacedById": "119",
+      "sourceAttrId": "229",
+      "sourceAttrName": "超限强度",
+      "targetAttrIds": [
+        "51",
+        "52",
+        "53",
+        "54",
+        "55",
+        "56",
+        "57",
+        "58",
+        "59",
+        "60"
+      ],
+      "targetAttrName": "全属性伤害增幅",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "allAllies",
+      "base": 0.05,
+      "exactSlopePerPoint": 4.16667e-05,
+      "slopeDisplay": "0.4167%/100",
+      "cap": 0.1,
+      "maxStacks": 3,
+      "thresholdSourceValue": 1200.0,
+      "note": "每240点二阶超限强度+1%，单层上限10%，可叠3层(至30%)"
+    },
+    {
+      "id": "conv-hero-lanxiangzi-passive-g6",
+      "heroId": "101014",
+      "heroName": "兰香子",
+      "skillId": "10101461",
+      "skillName": "鼓起勇气",
+      "constellationRange": "6",
+      "constellationRequired": 6,
+      "constellationId": "119",
+      "constellationName": "魂安身宁",
+      "replacesConversionId": "conv-hero-lanxiangzi-passive-base",
+      "sourceAttrId": "229",
+      "sourceAttrName": "超限强度",
+      "targetAttrIds": [
+        "51",
+        "52",
+        "53",
+        "54",
+        "55",
+        "56",
+        "57",
+        "58",
+        "59",
+        "60"
+      ],
+      "targetAttrName": "全属性伤害增幅",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "allAllies",
+      "base": 0.15,
+      "exactSlopePerPoint": 4.16667e-05,
+      "slopeDisplay": "0.4167%/100",
+      "cap": 0.2,
+      "maxStacks": 3,
+      "thresholdSourceValue": 1200.0,
+      "note": "6阶定弦【魂安身宁】额外提高10%基准与上限，可叠3层至60%"
+    },
+    {
+      "id": "conv-hero-misha-ult-wood-base",
+      "heroId": "107002",
+      "heroName": "米砂",
+      "skillId": "10700213",
+      "skillName": "森之祈愿",
+      "track": "wood",
+      "constellationRange": "0~3",
+      "constellationRequired": 0,
+      "sourceAttrId": "5",
+      "sourceAttrName": "生命",
+      "targetAttrIds": [
+        "55"
+      ],
+      "targetAttrName": "木属性伤害增幅",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "allAllies",
+      "base": 0.16,
+      "exactSlopePerPoint": 1e-05,
+      "slopeDisplay": "0.10%/100",
+      "cap": 0.32,
+      "maxStacks": 1,
+      "thresholdSourceValue": 16000.0
+    },
+    {
+      "id": "conv-hero-misha-ult-wind-base",
+      "heroId": "107002",
+      "heroName": "米砂",
+      "skillId": "10700213",
+      "skillName": "森之祈愿",
+      "track": "wind",
+      "constellationRange": "0~3",
+      "constellationRequired": 0,
+      "sourceAttrId": "5",
+      "sourceAttrName": "生命",
+      "targetAttrIds": [
+        "53"
+      ],
+      "targetAttrName": "风属性伤害增幅",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "allAllies",
+      "base": 0.16,
+      "exactSlopePerPoint": 1e-05,
+      "slopeDisplay": "0.10%/100",
+      "cap": 0.32,
+      "maxStacks": 1,
+      "thresholdSourceValue": 16000.0
+    },
+    {
+      "id": "conv-hero-misha-ult-wood-g4",
+      "heroId": "107002",
+      "heroName": "米砂",
+      "skillId": "10700213",
+      "skillName": "森之祈愿",
+      "track": "wood",
+      "constellationRange": "4~6",
+      "constellationRequired": 4,
+      "constellationId": "159",
+      "constellationName": "树冠于风语中延展",
+      "replacesConversionId": "conv-hero-misha-ult-wood-base",
+      "sourceAttrId": "5",
+      "sourceAttrName": "生命",
+      "targetAttrIds": [
+        "55"
+      ],
+      "targetAttrName": "木属性伤害增幅",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "allAllies",
+      "base": 0.32,
+      "exactSlopePerPoint": 1e-05,
+      "slopeDisplay": "0.10%/100",
+      "cap": 0.48,
+      "maxStacks": 1,
+      "thresholdSourceValue": 16000.0
+    },
+    {
+      "id": "conv-hero-misha-ult-wind-g4",
+      "heroId": "107002",
+      "heroName": "米砂",
+      "skillId": "10700213",
+      "skillName": "森之祈愿",
+      "track": "wind",
+      "constellationRange": "4~6",
+      "constellationRequired": 4,
+      "constellationId": "159",
+      "constellationName": "树冠于风语中延展",
+      "replacesConversionId": "conv-hero-misha-ult-wind-base",
+      "sourceAttrId": "5",
+      "sourceAttrName": "生命",
+      "targetAttrIds": [
+        "53"
+      ],
+      "targetAttrName": "风属性伤害增幅",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "allAllies",
+      "base": 0.32,
+      "exactSlopePerPoint": 1e-05,
+      "slopeDisplay": "0.10%/100",
+      "cap": 0.48,
+      "maxStacks": 1,
+      "thresholdSourceValue": 16000.0
+    },
+    {
+      "id": "conv-hero-misha-passive-wood",
+      "heroId": "107002",
+      "heroName": "米砂",
+      "skillId": "10700261",
+      "skillName": "育树之风",
+      "track": "wood_seed",
+      "constellationRange": "0~6",
+      "constellationRequired": 0,
+      "sourceAttrId": "5",
+      "sourceAttrName": "生命",
+      "targetAttrIds": [
+        "55"
+      ],
+      "targetAttrName": "木属性伤害增幅",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "allAllies",
+      "base": 0.04,
+      "exactSlopePerPoint": 2.5e-06,
+      "slopeDisplay": "0.025%/100",
+      "cap": 0.08,
+      "maxStacks": 4,
+      "thresholdSourceValue": 16000.0,
+      "note": "蝶生之种每层4%~8%，可叠4层共32%"
+    },
+    {
+      "id": "conv-hero-misha-passive-wind",
+      "heroId": "107002",
+      "heroName": "米砂",
+      "skillId": "10700261",
+      "skillName": "育树之风",
+      "track": "wind_seed",
+      "constellationRange": "0~6",
+      "constellationRequired": 0,
+      "sourceAttrId": "5",
+      "sourceAttrName": "生命",
+      "targetAttrIds": [
+        "53"
+      ],
+      "targetAttrName": "风属性伤害增幅",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "allAllies",
+      "base": 0.04,
+      "exactSlopePerPoint": 2.5e-06,
+      "slopeDisplay": "0.025%/100",
+      "cap": 0.08,
+      "maxStacks": 4,
+      "thresholdSourceValue": 16000.0,
+      "note": "灵木之种每层4%~8%，可叠4层共32%"
+    },
+    {
+      "id": "conv-hero-luluka-skill-critrate",
+      "heroId": "108002",
+      "heroName": "璐璐卡",
+      "skillId": "10800212",
+      "skillName": "洑流之源",
+      "constellationRange": "0~6",
+      "constellationRequired": 0,
+      "sourceAttrId": "5",
+      "sourceAttrName": "生命",
+      "targetAttrIds": [
+        "7"
+      ],
+      "targetAttrName": "暴击率",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "allAllies",
+      "base": 0.1,
+      "exactSlopePerPoint": 6.25e-06,
+      "slopeDisplay": "0.0625%/100",
+      "cap": 0.2,
+      "maxStacks": 1,
+      "durationSeconds": 24,
+      "thresholdSourceValue": 16000.0,
+      "note": "10%基础+至多10%转化=20%总上限"
+    },
+    {
+      "id": "conv-hero-luluka-passive-critdmg-base",
+      "heroId": "108002",
+      "heroName": "璐璐卡",
+      "skillId": "10800261",
+      "skillName": "萨满的祈愿",
+      "constellationRange": "0~5",
+      "constellationRequired": 0,
+      "sourceAttrId": "5",
+      "sourceAttrName": "生命",
+      "targetAttrIds": [
+        "8"
+      ],
+      "targetAttrName": "暴击伤害",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "allAllies",
+      "base": 0.15,
+      "exactSlopePerPoint": 1e-05,
+      "slopeDisplay": "0.10%/100",
+      "cap": 0.3,
+      "maxStacks": 1,
+      "thresholdSourceValue": 15000.0
+    },
+    {
+      "id": "conv-hero-luluka-passive-critdmg-g6",
+      "heroId": "108002",
+      "heroName": "璐璐卡",
+      "skillId": "10800261",
+      "skillName": "萨满的祈愿",
+      "constellationRange": "6",
+      "constellationRequired": 6,
+      "constellationId": "98",
+      "constellationName": "直到一切安宁",
+      "replacesConversionId": "conv-hero-luluka-passive-critdmg-base",
+      "sourceAttrId": "5",
+      "sourceAttrName": "生命",
+      "targetAttrIds": [
+        "8"
+      ],
+      "targetAttrName": "暴击伤害",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "allAllies",
+      "base": 0.45,
+      "exactSlopePerPoint": 1e-05,
+      "slopeDisplay": "0.10%/100",
+      "cap": 0.6,
+      "maxStacks": 1,
+      "thresholdSourceValue": 15000.0,
+      "bugId": "bug-6-luluka-g6-base-and-cap",
+      "liveBehavior": {
+        "base": 0.45,
+        "slopePerPoint": 1e-05,
+        "cap": 0.6,
+        "thresholdSourceValue": 15000.0,
+        "summary": "6阶同时抬升基础(+30% -> 45%)与上限(+30% -> 60%)，依然15,000血吃满。"
+      },
+      "fixedBehavior": {
+        "base": 0.15,
+        "slopePerPoint": 1e-05,
+        "cap": 0.6,
+        "thresholdSourceValue": 45000.0,
+        "summary": "若仅将上限额外提升至60%而保持15%基准，则需45,000血吃满转化。"
+      }
+    },
+    {
+      "id": "conv-hero-katalu-assist-base",
+      "heroId": "108005",
+      "heroName": "卡塔露",
+      "skillId": "10800522",
+      "skillName": "不屈者",
+      "constellationRange": "0~5",
+      "constellationRequired": 0,
+      "sourceAttrId": "3",
+      "sourceAttrName": "防御",
+      "targetAttrIds": [
+        "1"
+      ],
+      "targetAttrName": "攻击",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "mainControl",
+      "base": 0.0,
+      "exactSlopePerPoint": 0.2,
+      "slopeDisplay": "20.0%",
+      "cap": null,
+      "maxStacks": 1,
+      "thresholdSourceValue": null
+    },
+    {
+      "id": "conv-hero-katalu-assist-g6",
+      "heroId": "108005",
+      "heroName": "卡塔露",
+      "skillId": "10800522",
+      "skillName": "不屈者",
+      "constellationRange": "6",
+      "constellationRequired": 6,
+      "constellationId": "147",
+      "constellationName": "眼眸闪亮",
+      "replacesConversionId": "conv-hero-katalu-assist-base",
+      "sourceAttrId": "3",
+      "sourceAttrName": "防御",
+      "targetAttrIds": [
+        "1"
+      ],
+      "targetAttrName": "攻击",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "mainControl",
+      "base": 0.0,
+      "exactSlopePerPoint": 0.4,
+      "slopeDisplay": "40.0%",
+      "cap": null,
+      "maxStacks": 1,
+      "thresholdSourceValue": null
+    },
+    {
+      "id": "conv-hero-fengtang-g2",
+      "heroId": "199008",
+      "heroName": "枫糖",
+      "skillId": "19900801",
+      "constellationRange": "2~6",
+      "constellationRequired": 2,
+      "constellationId": "150",
+      "constellationName": "雀跃！梦幻的舞台",
+      "sourceAttrId": "1",
+      "sourceAttrName": "攻击",
+      "targetAttrIds": [
+        "1"
+      ],
+      "targetAttrName": "攻击",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "buffHolder",
+      "base": 0.0,
+      "exactSlopePerPoint": 0.08,
+      "slopeDisplay": "8.0%",
+      "cap": null,
+      "maxStacks": 1,
+      "thresholdSourceValue": null,
+      "note": "虽启用快照锁定，但锁定读二阶面板数值等价"
+    }
+  ],
+  "petConversions": [
+    {
+      "id": "conv-pet-500006-50000602-52-火",
+      "petId": "500006",
+      "petName": "火灵偶",
+      "petSkillId": "50000602",
+      "petSkillName": "灵偶火环",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "229",
+      "sourceAttrName": "超限强度",
+      "targetAttrId": "52",
+      "targetAttrName": "火属性伤害增幅",
+      "targetElement": "火",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "allAllies",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.004,
+          "exactSlopePerPoint": 4e-05,
+          "cap": 0.075,
+          "displayCap": 0.075,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 2,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.005,
+          "exactSlopePerPoint": 5e-05,
+          "cap": 0.09,
+          "displayCap": 0.09,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 3,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.0065,
+          "exactSlopePerPoint": 6.5e-05,
+          "cap": 0.1125,
+          "displayCap": 0.113,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 4,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.008,
+          "exactSlopePerPoint": 8e-05,
+          "cap": 0.135,
+          "displayCap": 0.135,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 5,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.009,
+          "exactSlopePerPoint": 9e-05,
+          "cap": 0.15,
+          "displayCap": 0.15,
+          "thresholdSourceValue": 1500.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500007-50000702-52-火",
+      "petId": "500007",
+      "petName": "焰灵偶",
+      "petSkillId": "50000702",
+      "petSkillName": "灼焰火环",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "229",
+      "sourceAttrName": "超限强度",
+      "targetAttrId": "52",
+      "targetAttrName": "火属性伤害增幅",
+      "targetElement": "火",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "allAllies",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.004,
+          "exactSlopePerPoint": 4e-05,
+          "cap": 0.075,
+          "displayCap": 0.075,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 2,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.005,
+          "exactSlopePerPoint": 5e-05,
+          "cap": 0.09,
+          "displayCap": 0.09,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 3,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.0065,
+          "exactSlopePerPoint": 6.5e-05,
+          "cap": 0.1125,
+          "displayCap": 0.113,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 4,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.008,
+          "exactSlopePerPoint": 8e-05,
+          "cap": 0.135,
+          "displayCap": 0.135,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 5,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.009,
+          "exactSlopePerPoint": 9e-05,
+          "cap": 0.15,
+          "displayCap": 0.15,
+          "thresholdSourceValue": 1500.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500751-50075101-55-木",
+      "petId": "500751",
+      "petName": "莱朵斯",
+      "petSkillId": "50075101",
+      "petSkillName": "森境祝福",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "229",
+      "sourceAttrName": "超限强度",
+      "targetAttrId": "55",
+      "targetAttrName": "木属性伤害增幅",
+      "targetElement": "木",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "allAllies",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.004,
+          "exactSlopePerPoint": 4e-05,
+          "cap": 0.075,
+          "displayCap": 0.075,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 2,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.005,
+          "exactSlopePerPoint": 5e-05,
+          "cap": 0.09,
+          "displayCap": 0.09,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 3,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.0065,
+          "exactSlopePerPoint": 6.5e-05,
+          "cap": 0.1125,
+          "displayCap": 0.113,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 4,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.008,
+          "exactSlopePerPoint": 8e-05,
+          "cap": 0.135,
+          "displayCap": 0.135,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 5,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.009,
+          "exactSlopePerPoint": 9e-05,
+          "cap": 0.15,
+          "displayCap": 0.15,
+          "thresholdSourceValue": 1500.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500025-50002504-58-雷",
+      "petId": "500025",
+      "petName": "拉加野猪",
+      "petSkillId": "50002504",
+      "petSkillName": "拉加冲锋",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "229",
+      "sourceAttrName": "超限强度",
+      "targetAttrId": "58",
+      "targetAttrName": "雷属性伤害增幅",
+      "targetElement": "雷",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "allAllies",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.021,
+          "exactSlopePerUnit": 0.0056,
+          "exactSlopePerPoint": 5.6e-05,
+          "cap": 0.105,
+          "displayCap": 0.105,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 2,
+          "base": 0.021,
+          "exactSlopePerUnit": 0.007,
+          "exactSlopePerPoint": 7e-05,
+          "cap": 0.126,
+          "displayCap": 0.126,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 3,
+          "base": 0.021,
+          "exactSlopePerUnit": 0.0091,
+          "exactSlopePerPoint": 9.1e-05,
+          "cap": 0.1575,
+          "displayCap": 0.158,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 4,
+          "base": 0.021,
+          "exactSlopePerUnit": 0.0112,
+          "exactSlopePerPoint": 0.000112,
+          "cap": 0.189,
+          "displayCap": 0.189,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 5,
+          "base": 0.021,
+          "exactSlopePerUnit": 0.0126,
+          "exactSlopePerPoint": 0.000126,
+          "cap": 0.21,
+          "displayCap": 0.21,
+          "thresholdSourceValue": 1500.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500057-50005701-58-雷",
+      "petId": "500057",
+      "petName": "猪古力",
+      "petSkillId": "50005701",
+      "petSkillName": "猪突猛进",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "229",
+      "sourceAttrName": "超限强度",
+      "targetAttrId": "58",
+      "targetAttrName": "雷属性伤害增幅",
+      "targetElement": "雷",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "allAllies",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.021,
+          "exactSlopePerUnit": 0.0056,
+          "exactSlopePerPoint": 5.6e-05,
+          "cap": 0.105,
+          "displayCap": 0.105,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 2,
+          "base": 0.021,
+          "exactSlopePerUnit": 0.007,
+          "exactSlopePerPoint": 7e-05,
+          "cap": 0.126,
+          "displayCap": 0.126,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 3,
+          "base": 0.021,
+          "exactSlopePerUnit": 0.0091,
+          "exactSlopePerPoint": 9.1e-05,
+          "cap": 0.1575,
+          "displayCap": 0.158,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 4,
+          "base": 0.021,
+          "exactSlopePerUnit": 0.0112,
+          "exactSlopePerPoint": 0.000112,
+          "cap": 0.189,
+          "displayCap": 0.189,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 5,
+          "base": 0.021,
+          "exactSlopePerUnit": 0.0126,
+          "exactSlopePerPoint": 0.000126,
+          "cap": 0.21,
+          "displayCap": 0.21,
+          "thresholdSourceValue": 1500.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500091-50009101-58-雷",
+      "petId": "500091",
+      "petName": "拱拱",
+      "petSkillId": "50009101",
+      "petSkillName": "猪突猛进",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "229",
+      "sourceAttrName": "超限强度",
+      "targetAttrId": "58",
+      "targetAttrName": "雷属性伤害增幅",
+      "targetElement": "雷",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "allAllies",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.021,
+          "exactSlopePerUnit": 0.0056,
+          "exactSlopePerPoint": 5.6e-05,
+          "cap": 0.105,
+          "displayCap": 0.105,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 2,
+          "base": 0.021,
+          "exactSlopePerUnit": 0.007,
+          "exactSlopePerPoint": 7e-05,
+          "cap": 0.126,
+          "displayCap": 0.126,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 3,
+          "base": 0.021,
+          "exactSlopePerUnit": 0.0091,
+          "exactSlopePerPoint": 9.1e-05,
+          "cap": 0.1575,
+          "displayCap": 0.158,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 4,
+          "base": 0.021,
+          "exactSlopePerUnit": 0.0112,
+          "exactSlopePerPoint": 0.000112,
+          "cap": 0.189,
+          "displayCap": 0.189,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 5,
+          "base": 0.021,
+          "exactSlopePerUnit": 0.0126,
+          "exactSlopePerPoint": 0.000126,
+          "cap": 0.21,
+          "displayCap": 0.21,
+          "thresholdSourceValue": 1500.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500231-50023101-58-雷",
+      "petId": "500231",
+      "petName": "铁鬃霸主",
+      "petSkillId": "50023101",
+      "petSkillName": "霸主奔袭",
+      "petSkillSource": "battle",
+      "duelSupported": true,
+      "sourceAttrId": "229",
+      "sourceAttrName": "超限强度",
+      "targetAttrId": "58",
+      "targetAttrName": "雷属性伤害增幅",
+      "targetElement": "雷",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "allAllies",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.021,
+          "exactSlopePerUnit": 0.0056,
+          "exactSlopePerPoint": 5.6e-05,
+          "cap": 0.105,
+          "displayCap": 0.105,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 2,
+          "base": 0.021,
+          "exactSlopePerUnit": 0.007,
+          "exactSlopePerPoint": 7e-05,
+          "cap": 0.126,
+          "displayCap": 0.126,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 3,
+          "base": 0.021,
+          "exactSlopePerUnit": 0.0091,
+          "exactSlopePerPoint": 9.1e-05,
+          "cap": 0.1575,
+          "displayCap": 0.158,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 4,
+          "base": 0.021,
+          "exactSlopePerUnit": 0.0112,
+          "exactSlopePerPoint": 0.000112,
+          "cap": 0.189,
+          "displayCap": 0.189,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 5,
+          "base": 0.021,
+          "exactSlopePerUnit": 0.0126,
+          "exactSlopePerPoint": 0.000126,
+          "cap": 0.21,
+          "displayCap": 0.21,
+          "thresholdSourceValue": 1500.0
+        }
+      ],
+      "aliases": [
+        "断牙铁鬃霸主"
+      ]
+    },
+    {
+      "id": "conv-pet-500611-50061101-52-火",
+      "petId": "500611",
+      "petName": "梦华九尾",
+      "petSkillId": "50061101",
+      "petSkillName": "绯霞炽炎",
+      "petSkillSource": "battle",
+      "duelSupported": true,
+      "sourceAttrId": "229",
+      "sourceAttrName": "超限强度",
+      "targetAttrId": "52",
+      "targetAttrName": "火属性伤害增幅",
+      "targetElement": "火",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "allAllies",
+      "unitSize": 100.0,
+      "maxStacks": 8,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.003,
+          "exactSlopePerUnit": 0.0018,
+          "exactSlopePerPoint": 1.8e-05,
+          "cap": 0.03,
+          "displayCap": 0.03,
+          "thresholdSourceValue": 1500.0
+        }
+      ],
+      "sharedPetIds": [
+        "500609",
+        "500610",
+        "500611"
+      ],
+      "sharedSkillIds": [
+        "50060901",
+        "50061001",
+        "50061101"
+      ],
+      "note": "青华幼狐/绮华灵狐/梦华九尾(及涂山小玉协同)共享「缘」每层0.3%+0.18%/100 <=3.0%，叠满9层后转「缘聚」"
+    },
+    {
+      "id": "conv-pet-500069-50006901-231-雷",
+      "petId": "500069",
+      "petName": "导电螳",
+      "petSkillId": "50006901",
+      "petSkillName": "稚气回旋",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "229",
+      "sourceAttrName": "超限强度",
+      "targetAttrId": "231",
+      "targetAttrName": "超限会心率",
+      "targetElement": "雷",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "elementPartner",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.005,
+          "exactSlopePerPoint": 5e-05,
+          "cap": 0.09,
+          "displayCap": 0.09,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 2,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.0062,
+          "exactSlopePerPoint": 6.2e-05,
+          "cap": 0.108,
+          "displayCap": 0.108,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 3,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.008,
+          "exactSlopePerPoint": 8e-05,
+          "cap": 0.135,
+          "displayCap": 0.135,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 4,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.0098,
+          "exactSlopePerPoint": 9.8e-05,
+          "cap": 0.162,
+          "displayCap": 0.162,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 5,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.011,
+          "exactSlopePerPoint": 0.00011,
+          "cap": 0.18,
+          "displayCap": 0.18,
+          "thresholdSourceValue": 1500.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500070-50007001-231-雷",
+      "petId": "500070",
+      "petName": "电锯螳",
+      "petSkillId": "50007001",
+      "petSkillName": "雷暴旋风",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "229",
+      "sourceAttrName": "超限强度",
+      "targetAttrId": "231",
+      "targetAttrName": "超限会心率",
+      "targetElement": "雷",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "elementPartner",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.005,
+          "exactSlopePerPoint": 5e-05,
+          "cap": 0.09,
+          "displayCap": 0.09,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 2,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.0062,
+          "exactSlopePerPoint": 6.2e-05,
+          "cap": 0.108,
+          "displayCap": 0.108,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 3,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.008,
+          "exactSlopePerPoint": 8e-05,
+          "cap": 0.135,
+          "displayCap": 0.135,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 4,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.0098,
+          "exactSlopePerPoint": 9.8e-05,
+          "cap": 0.162,
+          "displayCap": 0.162,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 5,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.011,
+          "exactSlopePerPoint": 0.00011,
+          "cap": 0.18,
+          "displayCap": 0.18,
+          "thresholdSourceValue": 1500.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500044-50004401-229-风",
+      "petId": "500044",
+      "petName": "浮蝶",
+      "petSkillId": "50004401",
+      "petSkillName": "浮蝶磷粉",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "229",
+      "sourceAttrName": "超限强度",
+      "targetAttrId": "229",
+      "targetAttrName": "超限强度",
+      "targetElement": "风",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "pct",
+      "scope": "elementPartner",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.021,
+          "exactSlopePerUnit": 0.0056,
+          "exactSlopePerPoint": 5.6e-05,
+          "cap": 0.105,
+          "displayCap": 0.105,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 2,
+          "base": 0.021,
+          "exactSlopePerUnit": 0.007,
+          "exactSlopePerPoint": 7e-05,
+          "cap": 0.126,
+          "displayCap": 0.126,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 3,
+          "base": 0.021,
+          "exactSlopePerUnit": 0.0091,
+          "exactSlopePerPoint": 9.1e-05,
+          "cap": 0.1575,
+          "displayCap": 0.158,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 4,
+          "base": 0.021,
+          "exactSlopePerUnit": 0.0112,
+          "exactSlopePerPoint": 0.000112,
+          "cap": 0.189,
+          "displayCap": 0.189,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 5,
+          "base": 0.021,
+          "exactSlopePerUnit": 0.0126,
+          "exactSlopePerPoint": 0.000126,
+          "cap": 0.21,
+          "displayCap": 0.21,
+          "thresholdSourceValue": 1500.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500045-50004501-229-风",
+      "petId": "500045",
+      "petName": "幻蝶",
+      "petSkillId": "50004501",
+      "petSkillName": "幻蝶磷粉",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "229",
+      "sourceAttrName": "超限强度",
+      "targetAttrId": "229",
+      "targetAttrName": "超限强度",
+      "targetElement": "风",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "pct",
+      "scope": "elementPartner",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.021,
+          "exactSlopePerUnit": 0.0056,
+          "exactSlopePerPoint": 5.6e-05,
+          "cap": 0.105,
+          "displayCap": 0.105,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 2,
+          "base": 0.021,
+          "exactSlopePerUnit": 0.007,
+          "exactSlopePerPoint": 7e-05,
+          "cap": 0.126,
+          "displayCap": 0.126,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 3,
+          "base": 0.021,
+          "exactSlopePerUnit": 0.0091,
+          "exactSlopePerPoint": 9.1e-05,
+          "cap": 0.1575,
+          "displayCap": 0.158,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 4,
+          "base": 0.021,
+          "exactSlopePerUnit": 0.0112,
+          "exactSlopePerPoint": 0.000112,
+          "cap": 0.189,
+          "displayCap": 0.189,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 5,
+          "base": 0.021,
+          "exactSlopePerUnit": 0.0126,
+          "exactSlopePerPoint": 0.000126,
+          "cap": 0.21,
+          "displayCap": 0.21,
+          "thresholdSourceValue": 1500.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500185-50018502-229-风",
+      "petId": "500185",
+      "petName": "森彩灵蝶",
+      "petSkillId": "50018502",
+      "petSkillName": "幻惑之风",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "229",
+      "sourceAttrName": "超限强度",
+      "targetAttrId": "229",
+      "targetAttrName": "超限强度",
+      "targetElement": "风",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "pct",
+      "scope": "elementPartner",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.027,
+          "exactSlopePerUnit": 0.0072,
+          "exactSlopePerPoint": 7.2e-05,
+          "cap": 0.135,
+          "displayCap": 0.135,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 2,
+          "base": 0.027,
+          "exactSlopePerUnit": 0.009,
+          "exactSlopePerPoint": 9e-05,
+          "cap": 0.162,
+          "displayCap": 0.162,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 3,
+          "base": 0.027,
+          "exactSlopePerUnit": 0.0117,
+          "exactSlopePerPoint": 0.000117,
+          "cap": 0.2025,
+          "displayCap": 0.203,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 4,
+          "base": 0.027,
+          "exactSlopePerUnit": 0.0144,
+          "exactSlopePerPoint": 0.000144,
+          "cap": 0.243,
+          "displayCap": 0.243,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 5,
+          "base": 0.027,
+          "exactSlopePerUnit": 0.0162,
+          "exactSlopePerPoint": 0.000162,
+          "cap": 0.27,
+          "displayCap": 0.27,
+          "thresholdSourceValue": 1500.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500371-50037101-229",
+      "petId": "500371",
+      "petName": "摩空球",
+      "petSkillId": "50037101",
+      "petSkillName": "摩空速运",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "229",
+      "sourceAttrName": "超限强度",
+      "targetAttrId": "229",
+      "targetAttrName": "超限强度",
+      "targetElement": null,
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "pct",
+      "scope": "allAllies",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.004,
+          "exactSlopePerPoint": 4e-05,
+          "cap": 0.075,
+          "displayCap": 0.075,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 2,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.005,
+          "exactSlopePerPoint": 5e-05,
+          "cap": 0.09,
+          "displayCap": 0.09,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 3,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.0065,
+          "exactSlopePerPoint": 6.5e-05,
+          "cap": 0.1125,
+          "displayCap": 0.113,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 4,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.008,
+          "exactSlopePerPoint": 8e-05,
+          "cap": 0.135,
+          "displayCap": 0.135,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 5,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.009,
+          "exactSlopePerPoint": 9e-05,
+          "cap": 0.15,
+          "displayCap": 0.15,
+          "thresholdSourceValue": 1500.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500123-50012302-53-风",
+      "petId": "500123",
+      "petName": "风灵苞",
+      "petSkillId": "50012302",
+      "petSkillName": "飞绒风苞",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "229",
+      "sourceAttrName": "超限强度",
+      "targetAttrId": "53",
+      "targetAttrName": "风属性伤害增幅",
+      "targetElement": "风",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "fieldAllies",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 10,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.004,
+          "exactSlopePerPoint": 4e-05,
+          "cap": 0.075,
+          "displayCap": 0.075,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 2,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.005,
+          "exactSlopePerPoint": 5e-05,
+          "cap": 0.09,
+          "displayCap": 0.09,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 3,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.0065,
+          "exactSlopePerPoint": 6.5e-05,
+          "cap": 0.1125,
+          "displayCap": 0.113,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 4,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.008,
+          "exactSlopePerPoint": 8e-05,
+          "cap": 0.135,
+          "displayCap": 0.135,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 5,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.009,
+          "exactSlopePerPoint": 9e-05,
+          "cap": 0.15,
+          "displayCap": 0.15,
+          "thresholdSourceValue": 1500.0
+        }
+      ],
+      "bugId": "bug-2-flower-pets-uncapped",
+      "liveBehavior": {
+        "uncapped": true,
+        "applyCap": false,
+        "summary": "封顶失效：友方风属性伤害随二阶超限强度无限线性增长，无上限钳位。"
+      },
+      "fixedBehavior": {
+        "uncapped": false,
+        "applyCap": true,
+        "summary": "恢复文案上限：Lv1 7.5% -> Lv5 15.0%（约 1,500 超限吃满）。"
+      }
+    },
+    {
+      "id": "conv-pet-500164-50016402-58-雷",
+      "petId": "500164",
+      "petName": "雷灵苞",
+      "petSkillId": "50016402",
+      "petSkillName": "雷灵旋律",
+      "petSkillSource": "battle",
+      "duelSupported": true,
+      "sourceAttrId": "229",
+      "sourceAttrName": "超限强度",
+      "targetAttrId": "58",
+      "targetAttrName": "雷属性伤害增幅",
+      "targetElement": "雷",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "otherAllies",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.004,
+          "exactSlopePerPoint": 4e-05,
+          "cap": 0.075,
+          "displayCap": 0.075,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 2,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.005,
+          "exactSlopePerPoint": 5e-05,
+          "cap": 0.09,
+          "displayCap": 0.09,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 3,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.0065,
+          "exactSlopePerPoint": 6.5e-05,
+          "cap": 0.1125,
+          "displayCap": 0.113,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 4,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.008,
+          "exactSlopePerPoint": 8e-05,
+          "cap": 0.135,
+          "displayCap": 0.135,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 5,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.009,
+          "exactSlopePerPoint": 9e-05,
+          "cap": 0.15,
+          "displayCap": 0.15,
+          "thresholdSourceValue": 1500.0
+        }
+      ],
+      "bugId": "bug-2-flower-pets-uncapped",
+      "liveBehavior": {
+        "uncapped": true,
+        "applyCap": false,
+        "summary": "封顶失效：友方雷属性伤害随二阶超限强度无限线性增长，无上限钳位。"
+      },
+      "fixedBehavior": {
+        "uncapped": false,
+        "applyCap": true,
+        "summary": "恢复文案上限：Lv1 7.5% -> Lv5 15.0%（约 1,500 超限吃满）。"
+      }
+    },
+    {
+      "id": "conv-pet-500165-50016502-58-雷",
+      "petId": "500165",
+      "petName": "雷灵朵",
+      "petSkillId": "50016502",
+      "petSkillName": "雷鸣协奏",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "229",
+      "sourceAttrName": "超限强度",
+      "targetAttrId": "58",
+      "targetAttrName": "雷属性伤害增幅",
+      "targetElement": "雷",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "otherAllies",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.004,
+          "exactSlopePerPoint": 4e-05,
+          "cap": 0.075,
+          "displayCap": 0.075,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 2,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.005,
+          "exactSlopePerPoint": 5e-05,
+          "cap": 0.09,
+          "displayCap": 0.09,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 3,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.0065,
+          "exactSlopePerPoint": 6.5e-05,
+          "cap": 0.1125,
+          "displayCap": 0.113,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 4,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.008,
+          "exactSlopePerPoint": 8e-05,
+          "cap": 0.135,
+          "displayCap": 0.135,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 5,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.009,
+          "exactSlopePerPoint": 9e-05,
+          "cap": 0.15,
+          "displayCap": 0.15,
+          "thresholdSourceValue": 1500.0
+        }
+      ],
+      "bugId": "bug-2-flower-pets-uncapped",
+      "liveBehavior": {
+        "uncapped": true,
+        "applyCap": false,
+        "summary": "封顶失效：友方雷属性伤害随二阶超限强度无限线性增长，无上限钳位。"
+      },
+      "fixedBehavior": {
+        "uncapped": false,
+        "applyCap": true,
+        "summary": "恢复文案上限：Lv1 7.5% -> Lv5 15.0%（约 1,500 超限吃满）。"
+      }
+    },
+    {
+      "id": "conv-pet-500166-50016602-58-雷",
+      "petId": "500166",
+      "petName": "电音花",
+      "petSkillId": "50016602",
+      "petSkillName": "雷音乐章",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "229",
+      "sourceAttrName": "超限强度",
+      "targetAttrId": "58",
+      "targetAttrName": "雷属性伤害增幅",
+      "targetElement": "雷",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "otherAllies",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.004,
+          "exactSlopePerPoint": 4e-05,
+          "cap": 0.075,
+          "displayCap": 0.075,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 2,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.005,
+          "exactSlopePerPoint": 5e-05,
+          "cap": 0.09,
+          "displayCap": 0.09,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 3,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.0065,
+          "exactSlopePerPoint": 6.5e-05,
+          "cap": 0.1125,
+          "displayCap": 0.113,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 4,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.008,
+          "exactSlopePerPoint": 8e-05,
+          "cap": 0.135,
+          "displayCap": 0.135,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 5,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.009,
+          "exactSlopePerPoint": 9e-05,
+          "cap": 0.15,
+          "displayCap": 0.15,
+          "thresholdSourceValue": 1500.0
+        }
+      ],
+      "bugId": "bug-2-flower-pets-uncapped",
+      "liveBehavior": {
+        "uncapped": true,
+        "applyCap": false,
+        "summary": "封顶失效：友方雷属性伤害随二阶超限强度无限线性增长，无上限钳位。"
+      },
+      "fixedBehavior": {
+        "uncapped": false,
+        "applyCap": true,
+        "summary": "恢复文案上限：Lv1 7.5% -> Lv5 15.0%（约 1,500 超限吃满）。"
+      }
+    },
+    {
+      "id": "conv-pet-500124-50012402-53-风",
+      "petId": "500124",
+      "petName": "风灵朵",
+      "petSkillId": "50012402",
+      "petSkillName": "飞绒风域",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "229",
+      "sourceAttrName": "超限强度",
+      "targetAttrId": "53",
+      "targetAttrName": "风属性伤害增幅",
+      "targetElement": "风",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "fieldAllies",
+      "unitSize": 100.0,
+      "maxStacks": 3,
+      "durationSeconds": 8,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.005,
+          "exactSlopePerUnit": 0.00133333,
+          "exactSlopePerPoint": 1.33333e-05,
+          "cap": 0.025,
+          "displayCap": 0.025,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 2,
+          "base": 0.005,
+          "exactSlopePerUnit": 0.00166667,
+          "exactSlopePerPoint": 1.66667e-05,
+          "cap": 0.03,
+          "displayCap": 0.03,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 3,
+          "base": 0.005,
+          "exactSlopePerUnit": 0.00216667,
+          "exactSlopePerPoint": 2.16667e-05,
+          "cap": 0.0375,
+          "displayCap": 0.037,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 4,
+          "base": 0.005,
+          "exactSlopePerUnit": 0.00266667,
+          "exactSlopePerPoint": 2.66667e-05,
+          "cap": 0.045,
+          "displayCap": 0.045,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 5,
+          "base": 0.005,
+          "exactSlopePerUnit": 0.003,
+          "exactSlopePerPoint": 3e-05,
+          "cap": 0.05,
+          "displayCap": 0.05,
+          "thresholdSourceValue": 1500.0
+        }
+      ],
+      "bugId": "bug-2-flower-pets-uncapped",
+      "liveBehavior": {
+        "uncapped": true,
+        "applyCap": false,
+        "summary": "封顶失效：每2秒叠加的友方风伤随超限强度无限线性增长(3层)。"
+      },
+      "fixedBehavior": {
+        "uncapped": false,
+        "applyCap": true,
+        "summary": "恢复文案上限：每层 Lv1 2.5% -> Lv5 5.0%(3层)。"
+      }
+    },
+    {
+      "id": "conv-pet-500125-50012502-53-风",
+      "petId": "500125",
+      "petName": "岚音花",
+      "petSkillId": "50012502",
+      "petSkillName": "飞绒漫舞",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "229",
+      "sourceAttrName": "超限强度",
+      "targetAttrId": "53",
+      "targetAttrName": "风属性伤害增幅",
+      "targetElement": "风",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "fieldAllies",
+      "unitSize": 100.0,
+      "maxStacks": 3,
+      "durationSeconds": 8,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.005,
+          "exactSlopePerUnit": 0.00133333,
+          "exactSlopePerPoint": 1.33333e-05,
+          "cap": 0.025,
+          "displayCap": 0.025,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 2,
+          "base": 0.005,
+          "exactSlopePerUnit": 0.00166667,
+          "exactSlopePerPoint": 1.66667e-05,
+          "cap": 0.03,
+          "displayCap": 0.03,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 3,
+          "base": 0.005,
+          "exactSlopePerUnit": 0.00216667,
+          "exactSlopePerPoint": 2.16667e-05,
+          "cap": 0.0375,
+          "displayCap": 0.037,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 4,
+          "base": 0.005,
+          "exactSlopePerUnit": 0.00266667,
+          "exactSlopePerPoint": 2.66667e-05,
+          "cap": 0.045,
+          "displayCap": 0.045,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 5,
+          "base": 0.005,
+          "exactSlopePerUnit": 0.003,
+          "exactSlopePerPoint": 3e-05,
+          "cap": 0.05,
+          "displayCap": 0.05,
+          "thresholdSourceValue": 1500.0
+        }
+      ],
+      "bugId": "bug-2-flower-pets-uncapped",
+      "liveBehavior": {
+        "uncapped": true,
+        "applyCap": false,
+        "summary": "封顶失效：每2秒叠加的友方风伤随超限强度无限线性增长(3层)。"
+      },
+      "fixedBehavior": {
+        "uncapped": false,
+        "applyCap": true,
+        "summary": "恢复文案上限：每层 Lv1 2.5% -> Lv5 5.0%(3层)。"
+      }
+    },
+    {
+      "id": "conv-pet-500354-50035401-70-暗",
+      "petId": "500354",
+      "petName": "小暮鸮",
+      "petSkillId": "50035401",
+      "petSkillName": "下压",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "229",
+      "sourceAttrName": "超限强度",
+      "targetAttrId": "70",
+      "targetAttrName": "暗属性伤害减免",
+      "targetElement": "暗",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "enemy",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.004,
+          "exactSlopePerPoint": -4e-05,
+          "cap": -0.075,
+          "displayCap": -0.075,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 2,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.005,
+          "exactSlopePerPoint": -5e-05,
+          "cap": -0.09,
+          "displayCap": -0.09,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 3,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.0065,
+          "exactSlopePerPoint": -6.5e-05,
+          "cap": -0.1125,
+          "displayCap": -0.113,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 4,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.008,
+          "exactSlopePerPoint": -8e-05,
+          "cap": -0.135,
+          "displayCap": -0.135,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 5,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.009,
+          "exactSlopePerPoint": -9e-05,
+          "cap": -0.15,
+          "displayCap": -0.15,
+          "thresholdSourceValue": 1500.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500355-50035501-70-暗",
+      "petId": "500355",
+      "petName": "夜猫鸮",
+      "petSkillId": "50035501",
+      "petSkillName": "暗影下压",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "229",
+      "sourceAttrName": "超限强度",
+      "targetAttrId": "70",
+      "targetAttrName": "暗属性伤害减免",
+      "targetElement": "暗",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "enemy",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.004,
+          "exactSlopePerPoint": -4e-05,
+          "cap": -0.075,
+          "displayCap": -0.075,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 2,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.005,
+          "exactSlopePerPoint": -5e-05,
+          "cap": -0.09,
+          "displayCap": -0.09,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 3,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.0065,
+          "exactSlopePerPoint": -6.5e-05,
+          "cap": -0.1125,
+          "displayCap": -0.113,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 4,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.008,
+          "exactSlopePerPoint": -8e-05,
+          "cap": -0.135,
+          "displayCap": -0.135,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 5,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.009,
+          "exactSlopePerPoint": -9e-05,
+          "cap": -0.15,
+          "displayCap": -0.15,
+          "thresholdSourceValue": 1500.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500817-50081701-62-火",
+      "petId": "500817",
+      "petName": "椒鸡",
+      "petSkillId": "50081701",
+      "petSkillName": "太燃了",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "229",
+      "sourceAttrName": "超限强度",
+      "targetAttrId": "62",
+      "targetAttrName": "火属性伤害减免",
+      "targetElement": "火",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "enemy",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.004,
+          "exactSlopePerPoint": -4e-05,
+          "cap": -0.075,
+          "displayCap": -0.075,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 2,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.005,
+          "exactSlopePerPoint": -5e-05,
+          "cap": -0.09,
+          "displayCap": -0.09,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 3,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.0065,
+          "exactSlopePerPoint": -6.5e-05,
+          "cap": -0.1125,
+          "displayCap": -0.113,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 4,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.008,
+          "exactSlopePerPoint": -8e-05,
+          "cap": -0.135,
+          "displayCap": -0.135,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 5,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.009,
+          "exactSlopePerPoint": -9e-05,
+          "cap": -0.15,
+          "displayCap": -0.15,
+          "thresholdSourceValue": 1500.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500818-50081801-62-火",
+      "petId": "500818",
+      "petName": "辣鸡",
+      "petSkillId": "50081801",
+      "petSkillName": "燃尽了",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "229",
+      "sourceAttrName": "超限强度",
+      "targetAttrId": "62",
+      "targetAttrName": "火属性伤害减免",
+      "targetElement": "火",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "enemy",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.004,
+          "exactSlopePerPoint": -4e-05,
+          "cap": -0.075,
+          "displayCap": -0.075,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 2,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.005,
+          "exactSlopePerPoint": -5e-05,
+          "cap": -0.09,
+          "displayCap": -0.09,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 3,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.0065,
+          "exactSlopePerPoint": -6.5e-05,
+          "cap": -0.1125,
+          "displayCap": -0.113,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 4,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.008,
+          "exactSlopePerPoint": -8e-05,
+          "cap": -0.135,
+          "displayCap": -0.135,
+          "thresholdSourceValue": 1500.0
+        },
+        {
+          "level": 5,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.009,
+          "exactSlopePerPoint": -9e-05,
+          "cap": -0.15,
+          "displayCap": -0.15,
+          "thresholdSourceValue": 1500.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500871-5101643-66-冰",
+      "petId": "500871",
+      "petName": "玉鳞玄龙",
+      "petSkillId": "5101643",
+      "petSkillName": "极寒王威",
+      "petSkillSource": "trait",
+      "duelSupported": false,
+      "sourceAttrId": "229",
+      "sourceAttrName": "超限强度",
+      "targetAttrId": "66",
+      "targetAttrName": "冰属性伤害减免",
+      "targetElement": "冰",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "enemy",
+      "unitSize": 100.0,
+      "maxStacks": 5,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": -0.005,
+          "exactSlopePerUnit": -0.00146667,
+          "exactSlopePerPoint": -1.46667e-05,
+          "cap": -0.027,
+          "displayCap": -0.027,
+          "thresholdSourceValue": 1500.0
+        }
+      ],
+      "bugId": "bug-1-yulinxuanlong-inverted-clamp",
+      "liveBehavior": {
+        "invertedClamp": true,
+        "clampDirection": "max_instead_of_min",
+        "perStackValue": -0.027,
+        "maxStacksTotal": -0.135,
+        "summary": "钳位方向倒置(取min为max)：0超限强度即锁死满层 -2.7%/层(5层 -13.5%冰抗)。"
+      },
+      "fixedBehavior": {
+        "invertedClamp": false,
+        "base": -0.005,
+        "exactSlopePer100Od": -0.0014666667,
+        "perStackCap": -0.027,
+        "maxStacksTotal": -0.135,
+        "thresholdOd": 1500.0,
+        "summary": "基准 -0.5%/层 + 斜率 -0.1467%/100超限 至 -2.7%/层(约1,500超限吃满)。"
+      }
+    },
+    {
+      "id": "conv-pet-500042-50004202-1-地",
+      "petId": "500042",
+      "petName": "角斗蜥",
+      "petSkillId": "50004202",
+      "petSkillName": "角斗重锤",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "1",
+      "sourceAttrName": "攻击",
+      "targetAttrId": "1",
+      "targetAttrName": "攻击",
+      "targetElement": "地",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "pct",
+      "scope": "elementPartner",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.00230769,
+          "exactSlopePerPoint": 2.30769e-05,
+          "cap": 0.075,
+          "displayCap": 0.075,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 2,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.00288462,
+          "exactSlopePerPoint": 2.88462e-05,
+          "cap": 0.09,
+          "displayCap": 0.09,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 3,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.00375,
+          "exactSlopePerPoint": 3.75e-05,
+          "cap": 0.1125,
+          "displayCap": 0.113,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 4,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.00461538,
+          "exactSlopePerPoint": 4.61538e-05,
+          "cap": 0.135,
+          "displayCap": 0.135,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 5,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.00519231,
+          "exactSlopePerPoint": 5.19231e-05,
+          "cap": 0.15,
+          "displayCap": 0.15,
+          "thresholdSourceValue": 2600.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500220-50022001-1-暗",
+      "petId": "500220",
+      "petName": "星云伊欧",
+      "petSkillId": "50022001",
+      "petSkillName": "星云连射",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "1",
+      "sourceAttrName": "攻击",
+      "targetAttrId": "1",
+      "targetAttrName": "攻击",
+      "targetElement": "暗",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "pct",
+      "scope": "elementAllies",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.00230769,
+          "exactSlopePerPoint": 2.30769e-05,
+          "cap": 0.075,
+          "displayCap": 0.075,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 2,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.00288462,
+          "exactSlopePerPoint": 2.88462e-05,
+          "cap": 0.09,
+          "displayCap": 0.09,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 3,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.00375,
+          "exactSlopePerPoint": 3.75e-05,
+          "cap": 0.1125,
+          "displayCap": 0.113,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 4,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.00461538,
+          "exactSlopePerPoint": 4.61538e-05,
+          "cap": 0.135,
+          "displayCap": 0.135,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 5,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.00519231,
+          "exactSlopePerPoint": 5.19231e-05,
+          "cap": 0.15,
+          "displayCap": 0.15,
+          "thresholdSourceValue": 2600.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500179-50017901-1-暗",
+      "petId": "500179",
+      "petName": "竖耳蝠",
+      "petSkillId": "50017901",
+      "petSkillName": "音波",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "1",
+      "sourceAttrName": "攻击",
+      "targetAttrId": "1",
+      "targetAttrName": "攻击",
+      "targetElement": "暗",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "pct",
+      "scope": "elementAllies",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00138462,
+          "exactSlopePerPoint": 1.38462e-05,
+          "cap": 0.045,
+          "displayCap": 0.045,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 2,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00173077,
+          "exactSlopePerPoint": 1.73077e-05,
+          "cap": 0.054,
+          "displayCap": 0.054,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 3,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00225,
+          "exactSlopePerPoint": 2.25e-05,
+          "cap": 0.0675,
+          "displayCap": 0.068,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 4,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00276923,
+          "exactSlopePerPoint": 2.76923e-05,
+          "cap": 0.081,
+          "displayCap": 0.081,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 5,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00311538,
+          "exactSlopePerPoint": 3.11538e-05,
+          "cap": 0.09,
+          "displayCap": 0.09,
+          "thresholdSourceValue": 2600.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500180-50018001-1-暗",
+      "petId": "500180",
+      "petName": "嘻哈蝠",
+      "petSkillId": "50018001",
+      "petSkillName": "喧哗音波",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "1",
+      "sourceAttrName": "攻击",
+      "targetAttrId": "1",
+      "targetAttrName": "攻击",
+      "targetElement": "暗",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "pct",
+      "scope": "elementAllies",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00138462,
+          "exactSlopePerPoint": 1.38462e-05,
+          "cap": 0.045,
+          "displayCap": 0.045,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 2,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00173077,
+          "exactSlopePerPoint": 1.73077e-05,
+          "cap": 0.054,
+          "displayCap": 0.054,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 3,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00225,
+          "exactSlopePerPoint": 2.25e-05,
+          "cap": 0.0675,
+          "displayCap": 0.068,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 4,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00276923,
+          "exactSlopePerPoint": 2.76923e-05,
+          "cap": 0.081,
+          "displayCap": 0.081,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 5,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00311538,
+          "exactSlopePerPoint": 3.11538e-05,
+          "cap": 0.09,
+          "displayCap": 0.09,
+          "thresholdSourceValue": 2600.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500181-50018101-1-暗",
+      "petId": "500181",
+      "petName": "笑面蝠",
+      "petSkillId": "50018101",
+      "petSkillName": "汹涌音波",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "1",
+      "sourceAttrName": "攻击",
+      "targetAttrId": "1",
+      "targetAttrName": "攻击",
+      "targetElement": "暗",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "pct",
+      "scope": "elementAllies",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00138462,
+          "exactSlopePerPoint": 1.38462e-05,
+          "cap": 0.045,
+          "displayCap": 0.045,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 2,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00173077,
+          "exactSlopePerPoint": 1.73077e-05,
+          "cap": 0.054,
+          "displayCap": 0.054,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 3,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00225,
+          "exactSlopePerPoint": 2.25e-05,
+          "cap": 0.0675,
+          "displayCap": 0.068,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 4,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00276923,
+          "exactSlopePerPoint": 2.76923e-05,
+          "cap": 0.081,
+          "displayCap": 0.081,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 5,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00311538,
+          "exactSlopePerPoint": 3.11538e-05,
+          "cap": 0.09,
+          "displayCap": 0.09,
+          "thresholdSourceValue": 2600.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500207-50020701-1-木",
+      "petId": "500207",
+      "petName": "棕木鹿",
+      "petSkillId": "50020701",
+      "petSkillName": "林木之力",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "1",
+      "sourceAttrName": "攻击",
+      "targetAttrId": "1",
+      "targetAttrName": "攻击",
+      "targetElement": "木",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "pct",
+      "scope": "elementAllies",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 8,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00138462,
+          "exactSlopePerPoint": 1.38462e-05,
+          "cap": 0.045,
+          "displayCap": 0.045,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 2,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00173077,
+          "exactSlopePerPoint": 1.73077e-05,
+          "cap": 0.054,
+          "displayCap": 0.054,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 3,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00225,
+          "exactSlopePerPoint": 2.25e-05,
+          "cap": 0.0675,
+          "displayCap": 0.068,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 4,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00276923,
+          "exactSlopePerPoint": 2.76923e-05,
+          "cap": 0.081,
+          "displayCap": 0.081,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 5,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00311538,
+          "exactSlopePerPoint": 3.11538e-05,
+          "cap": 0.09,
+          "displayCap": 0.09,
+          "thresholdSourceValue": 2600.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500208-50020801-1-木",
+      "petId": "500208",
+      "petName": "松野鹿",
+      "petSkillId": "50020801",
+      "petSkillName": "森野囚笼",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "1",
+      "sourceAttrName": "攻击",
+      "targetAttrId": "1",
+      "targetAttrName": "攻击",
+      "targetElement": "木",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "pct",
+      "scope": "elementAllies",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 8,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00138462,
+          "exactSlopePerPoint": 1.38462e-05,
+          "cap": 0.045,
+          "displayCap": 0.045,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 2,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00173077,
+          "exactSlopePerPoint": 1.73077e-05,
+          "cap": 0.054,
+          "displayCap": 0.054,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 3,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00225,
+          "exactSlopePerPoint": 2.25e-05,
+          "cap": 0.0675,
+          "displayCap": 0.068,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 4,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00276923,
+          "exactSlopePerPoint": 2.76923e-05,
+          "cap": 0.081,
+          "displayCap": 0.081,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 5,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00311538,
+          "exactSlopePerPoint": 3.11538e-05,
+          "cap": 0.09,
+          "displayCap": 0.09,
+          "thresholdSourceValue": 2600.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500209-50020901-1-木",
+      "petId": "500209",
+      "petName": "森境鹿",
+      "petSkillId": "50020901",
+      "petSkillName": "森境束缚",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "1",
+      "sourceAttrName": "攻击",
+      "targetAttrId": "1",
+      "targetAttrName": "攻击",
+      "targetElement": "木",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "pct",
+      "scope": "elementAllies",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 8,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00138462,
+          "exactSlopePerPoint": 1.38462e-05,
+          "cap": 0.045,
+          "displayCap": 0.045,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 2,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00173077,
+          "exactSlopePerPoint": 1.73077e-05,
+          "cap": 0.054,
+          "displayCap": 0.054,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 3,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00225,
+          "exactSlopePerPoint": 2.25e-05,
+          "cap": 0.0675,
+          "displayCap": 0.068,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 4,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00276923,
+          "exactSlopePerPoint": 2.76923e-05,
+          "cap": 0.081,
+          "displayCap": 0.081,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 5,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00311538,
+          "exactSlopePerPoint": 3.11538e-05,
+          "cap": 0.09,
+          "displayCap": 0.09,
+          "thresholdSourceValue": 2600.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500244-50024401-1",
+      "petId": "500244",
+      "petName": "焰哞哞",
+      "petSkillId": "50024401",
+      "petSkillName": "焰哞冲击",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "1",
+      "sourceAttrName": "攻击",
+      "targetAttrId": "1",
+      "targetAttrName": "攻击",
+      "targetElement": null,
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "pct",
+      "scope": "selfAndPartner",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00138462,
+          "exactSlopePerPoint": 1.38462e-05,
+          "cap": 0.045,
+          "displayCap": 0.045,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 2,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00173077,
+          "exactSlopePerPoint": 1.73077e-05,
+          "cap": 0.054,
+          "displayCap": 0.054,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 3,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00225,
+          "exactSlopePerPoint": 2.25e-05,
+          "cap": 0.0675,
+          "displayCap": 0.068,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 4,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00276923,
+          "exactSlopePerPoint": 2.76923e-05,
+          "cap": 0.081,
+          "displayCap": 0.081,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 5,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00311538,
+          "exactSlopePerPoint": 3.11538e-05,
+          "cap": 0.09,
+          "displayCap": 0.09,
+          "thresholdSourceValue": 2600.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500245-50024501-1",
+      "petId": "500245",
+      "petName": "焰牛牛",
+      "petSkillId": "50024501",
+      "petSkillName": "焰牛冲击",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "1",
+      "sourceAttrName": "攻击",
+      "targetAttrId": "1",
+      "targetAttrName": "攻击",
+      "targetElement": null,
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "pct",
+      "scope": "selfAndPartner",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00138462,
+          "exactSlopePerPoint": 1.38462e-05,
+          "cap": 0.045,
+          "displayCap": 0.045,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 2,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00173077,
+          "exactSlopePerPoint": 1.73077e-05,
+          "cap": 0.054,
+          "displayCap": 0.054,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 3,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00225,
+          "exactSlopePerPoint": 2.25e-05,
+          "cap": 0.0675,
+          "displayCap": 0.068,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 4,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00276923,
+          "exactSlopePerPoint": 2.76923e-05,
+          "cap": 0.081,
+          "displayCap": 0.081,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 5,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00311538,
+          "exactSlopePerPoint": 3.11538e-05,
+          "cap": 0.09,
+          "displayCap": 0.09,
+          "thresholdSourceValue": 2600.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500246-50024601-1",
+      "petId": "500246",
+      "petName": "烈焰角牛",
+      "petSkillId": "50024601",
+      "petSkillName": "烈焰冲击",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "1",
+      "sourceAttrName": "攻击",
+      "targetAttrId": "1",
+      "targetAttrName": "攻击",
+      "targetElement": null,
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "pct",
+      "scope": "selfAndPartner",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00138462,
+          "exactSlopePerPoint": 1.38462e-05,
+          "cap": 0.045,
+          "displayCap": 0.045,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 2,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00173077,
+          "exactSlopePerPoint": 1.73077e-05,
+          "cap": 0.054,
+          "displayCap": 0.054,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 3,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00225,
+          "exactSlopePerPoint": 2.25e-05,
+          "cap": 0.0675,
+          "displayCap": 0.068,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 4,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00276923,
+          "exactSlopePerPoint": 2.76923e-05,
+          "cap": 0.081,
+          "displayCap": 0.081,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 5,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00311538,
+          "exactSlopePerPoint": 3.11538e-05,
+          "cap": 0.09,
+          "displayCap": 0.09,
+          "thresholdSourceValue": 2600.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500360-50036001-7-暗",
+      "petId": "500360",
+      "petName": "怯影之翼",
+      "petSkillId": "50036001",
+      "petSkillName": "暗影爪袭",
+      "petSkillSource": "battle",
+      "duelSupported": true,
+      "sourceAttrId": "1",
+      "sourceAttrName": "攻击",
+      "targetAttrId": "7",
+      "targetAttrName": "暴击率",
+      "targetElement": "暗",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "selfAndElementPartner",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.00230769,
+          "exactSlopePerPoint": 2.30769e-05,
+          "cap": 0.075,
+          "displayCap": 0.075,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 2,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.00288462,
+          "exactSlopePerPoint": 2.88462e-05,
+          "cap": 0.09,
+          "displayCap": 0.09,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 3,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.00375,
+          "exactSlopePerPoint": 3.75e-05,
+          "cap": 0.1125,
+          "displayCap": 0.113,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 4,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.00461538,
+          "exactSlopePerPoint": 4.61538e-05,
+          "cap": 0.135,
+          "displayCap": 0.135,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 5,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.00519231,
+          "exactSlopePerPoint": 5.19231e-05,
+          "cap": 0.15,
+          "displayCap": 0.15,
+          "thresholdSourceValue": 2600.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500095-50009501-70-暗",
+      "petId": "500095",
+      "petName": "雾粘蛙",
+      "petSkillId": "50009501",
+      "petSkillName": "烟雾毒舌",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "1",
+      "sourceAttrName": "攻击",
+      "targetAttrId": "70",
+      "targetAttrName": "暗属性伤害减免",
+      "targetElement": "暗",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "enemy",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.00230769,
+          "exactSlopePerPoint": -2.30769e-05,
+          "cap": -0.075,
+          "displayCap": -0.075,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 2,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.00288462,
+          "exactSlopePerPoint": -2.88462e-05,
+          "cap": -0.09,
+          "displayCap": -0.09,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 3,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.00375,
+          "exactSlopePerPoint": -3.75e-05,
+          "cap": -0.1125,
+          "displayCap": -0.113,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 4,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.00461538,
+          "exactSlopePerPoint": -4.61538e-05,
+          "cap": -0.135,
+          "displayCap": -0.135,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 5,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.00519231,
+          "exactSlopePerPoint": -5.19231e-05,
+          "cap": -0.15,
+          "displayCap": -0.15,
+          "thresholdSourceValue": 2600.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500096-50009601-70-暗",
+      "petId": "500096",
+      "petName": "雾球蛙",
+      "petSkillId": "50009601",
+      "petSkillName": "雾球毒舌",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "1",
+      "sourceAttrName": "攻击",
+      "targetAttrId": "70",
+      "targetAttrName": "暗属性伤害减免",
+      "targetElement": "暗",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "enemy",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.00230769,
+          "exactSlopePerPoint": -2.30769e-05,
+          "cap": -0.075,
+          "displayCap": -0.075,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 2,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.00288462,
+          "exactSlopePerPoint": -2.88462e-05,
+          "cap": -0.09,
+          "displayCap": -0.09,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 3,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.00375,
+          "exactSlopePerPoint": -3.75e-05,
+          "cap": -0.1125,
+          "displayCap": -0.113,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 4,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.00461538,
+          "exactSlopePerPoint": -4.61538e-05,
+          "cap": -0.135,
+          "displayCap": -0.135,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 5,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.00519231,
+          "exactSlopePerPoint": -5.19231e-05,
+          "cap": -0.15,
+          "displayCap": -0.15,
+          "thresholdSourceValue": 2600.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500213-50021301-70-暗",
+      "petId": "500213",
+      "petName": "菇噜噜",
+      "petSkillId": "50021301",
+      "petSkillName": "菇噜噜噜",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "1",
+      "sourceAttrName": "攻击",
+      "targetAttrId": "70",
+      "targetAttrName": "暗属性伤害减免",
+      "targetElement": "暗",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "enemy",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.00230769,
+          "exactSlopePerPoint": -2.30769e-05,
+          "cap": -0.075,
+          "displayCap": -0.075,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 2,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.00288462,
+          "exactSlopePerPoint": -2.88462e-05,
+          "cap": -0.09,
+          "displayCap": -0.09,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 3,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.00375,
+          "exactSlopePerPoint": -3.75e-05,
+          "cap": -0.1125,
+          "displayCap": -0.113,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 4,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.00461538,
+          "exactSlopePerPoint": -4.61538e-05,
+          "cap": -0.135,
+          "displayCap": -0.135,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 5,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.00519231,
+          "exactSlopePerPoint": -5.19231e-05,
+          "cap": -0.15,
+          "displayCap": -0.15,
+          "thresholdSourceValue": 2600.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500602-50060201-70-暗",
+      "petId": "500602",
+      "petName": "宝箱怪",
+      "petSkillId": "50060201",
+      "petSkillName": "幽幽雾气",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "1",
+      "sourceAttrName": "攻击",
+      "targetAttrId": "70",
+      "targetAttrName": "暗属性伤害减免",
+      "targetElement": "暗",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "enemy",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.00230769,
+          "exactSlopePerPoint": -2.30769e-05,
+          "cap": -0.075,
+          "displayCap": -0.075,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 2,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.00288462,
+          "exactSlopePerPoint": -2.88462e-05,
+          "cap": -0.09,
+          "displayCap": -0.09,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 3,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.00375,
+          "exactSlopePerPoint": -3.75e-05,
+          "cap": -0.1125,
+          "displayCap": -0.113,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 4,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.00461538,
+          "exactSlopePerPoint": -4.61538e-05,
+          "cap": -0.135,
+          "displayCap": -0.135,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 5,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.00519231,
+          "exactSlopePerPoint": -5.19231e-05,
+          "cap": -0.15,
+          "displayCap": -0.15,
+          "thresholdSourceValue": 2600.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500819-50081901-68-雷",
+      "petId": "500819",
+      "petName": "噼啪丁",
+      "petSkillId": "50081901",
+      "petSkillName": "噼啪种子",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "1",
+      "sourceAttrName": "攻击",
+      "targetAttrId": "68",
+      "targetAttrName": "雷属性伤害减免",
+      "targetElement": "雷",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "enemy",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.00230769,
+          "exactSlopePerPoint": -2.30769e-05,
+          "cap": -0.075,
+          "displayCap": -0.075,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 2,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.00288462,
+          "exactSlopePerPoint": -2.88462e-05,
+          "cap": -0.09,
+          "displayCap": -0.09,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 3,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.00375,
+          "exactSlopePerPoint": -3.75e-05,
+          "cap": -0.1125,
+          "displayCap": -0.113,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 4,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.00461538,
+          "exactSlopePerPoint": -4.61538e-05,
+          "cap": -0.135,
+          "displayCap": -0.135,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 5,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.00519231,
+          "exactSlopePerPoint": -5.19231e-05,
+          "cap": -0.15,
+          "displayCap": -0.15,
+          "thresholdSourceValue": 2600.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500820-50082001-68-雷",
+      "petId": "500820",
+      "petName": "雷雷云",
+      "petSkillId": "50082001",
+      "petSkillName": "雷云种子",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "1",
+      "sourceAttrName": "攻击",
+      "targetAttrId": "68",
+      "targetAttrName": "雷属性伤害减免",
+      "targetElement": "雷",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "enemy",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.00230769,
+          "exactSlopePerPoint": -2.30769e-05,
+          "cap": -0.075,
+          "displayCap": -0.075,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 2,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.00288462,
+          "exactSlopePerPoint": -2.88462e-05,
+          "cap": -0.09,
+          "displayCap": -0.09,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 3,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.00375,
+          "exactSlopePerPoint": -3.75e-05,
+          "cap": -0.1125,
+          "displayCap": -0.113,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 4,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.00461538,
+          "exactSlopePerPoint": -4.61538e-05,
+          "cap": -0.135,
+          "displayCap": -0.135,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 5,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.00519231,
+          "exactSlopePerPoint": -5.19231e-05,
+          "cap": -0.15,
+          "displayCap": -0.15,
+          "thresholdSourceValue": 2600.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500714-50071401-1",
+      "petId": "500714",
+      "petName": "蓝角刺",
+      "petSkillId": "50071401",
+      "petSkillName": "蓝角旋转",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "1",
+      "sourceAttrName": "攻击",
+      "targetAttrId": "1",
+      "targetAttrName": "攻击",
+      "targetElement": null,
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "pct",
+      "scope": "enemy",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.00230769,
+          "exactSlopePerPoint": -2.30769e-05,
+          "cap": -0.075,
+          "displayCap": -0.075,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 2,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.00288462,
+          "exactSlopePerPoint": -2.88462e-05,
+          "cap": -0.09,
+          "displayCap": -0.09,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 3,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.00375,
+          "exactSlopePerPoint": -3.75e-05,
+          "cap": -0.1125,
+          "displayCap": -0.113,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 4,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.00461538,
+          "exactSlopePerPoint": -4.61538e-05,
+          "cap": -0.135,
+          "displayCap": -0.135,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 5,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.00519231,
+          "exactSlopePerPoint": -5.19231e-05,
+          "cap": -0.15,
+          "displayCap": -0.15,
+          "thresholdSourceValue": 2600.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500715-50071501-1",
+      "petId": "500715",
+      "petName": "蓝晶刺",
+      "petSkillId": "50071501",
+      "petSkillName": "蓝晶旋转",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "1",
+      "sourceAttrName": "攻击",
+      "targetAttrId": "1",
+      "targetAttrName": "攻击",
+      "targetElement": null,
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "pct",
+      "scope": "enemy",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.00230769,
+          "exactSlopePerPoint": -2.30769e-05,
+          "cap": -0.075,
+          "displayCap": -0.075,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 2,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.00288462,
+          "exactSlopePerPoint": -2.88462e-05,
+          "cap": -0.09,
+          "displayCap": -0.09,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 3,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.00375,
+          "exactSlopePerPoint": -3.75e-05,
+          "cap": -0.1125,
+          "displayCap": -0.113,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 4,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.00461538,
+          "exactSlopePerPoint": -4.61538e-05,
+          "cap": -0.135,
+          "displayCap": -0.135,
+          "thresholdSourceValue": 2600.0
+        },
+        {
+          "level": 5,
+          "base": -0.015,
+          "exactSlopePerUnit": -0.00519231,
+          "exactSlopePerPoint": -5.19231e-05,
+          "cap": -0.15,
+          "displayCap": -0.15,
+          "thresholdSourceValue": 2600.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500083-50008303-3",
+      "petId": "500083",
+      "petName": "滚地犰",
+      "petSkillId": "50008303",
+      "petSkillName": "火热跃击",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "3",
+      "sourceAttrName": "防御",
+      "targetAttrId": "3",
+      "targetAttrName": "防御",
+      "targetElement": null,
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "pct",
+      "scope": "allAllies",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.018,
+          "exactSlopePerPoint": 0.00018,
+          "cap": 0.18,
+          "displayCap": 0.18,
+          "thresholdSourceValue": 800.0
+        },
+        {
+          "level": 2,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.0225,
+          "exactSlopePerPoint": 0.000225,
+          "cap": 0.216,
+          "displayCap": 0.216,
+          "thresholdSourceValue": 800.0
+        },
+        {
+          "level": 3,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.02925,
+          "exactSlopePerPoint": 0.0002925,
+          "cap": 0.27,
+          "displayCap": 0.27,
+          "thresholdSourceValue": 800.0
+        },
+        {
+          "level": 4,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.036,
+          "exactSlopePerPoint": 0.00036,
+          "cap": 0.324,
+          "displayCap": 0.324,
+          "thresholdSourceValue": 800.0
+        },
+        {
+          "level": 5,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.0405,
+          "exactSlopePerPoint": 0.000405,
+          "cap": 0.36,
+          "displayCap": 0.36,
+          "thresholdSourceValue": 800.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500084-50008403-3",
+      "petId": "500084",
+      "petName": "覆甲犰",
+      "petSkillId": "50008403",
+      "petSkillName": "炎火跃击",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "3",
+      "sourceAttrName": "防御",
+      "targetAttrId": "3",
+      "targetAttrName": "防御",
+      "targetElement": null,
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "pct",
+      "scope": "allAllies",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.018,
+          "exactSlopePerPoint": 0.00018,
+          "cap": 0.18,
+          "displayCap": 0.18,
+          "thresholdSourceValue": 800.0
+        },
+        {
+          "level": 2,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.0225,
+          "exactSlopePerPoint": 0.000225,
+          "cap": 0.216,
+          "displayCap": 0.216,
+          "thresholdSourceValue": 800.0
+        },
+        {
+          "level": 3,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.02925,
+          "exactSlopePerPoint": 0.0002925,
+          "cap": 0.27,
+          "displayCap": 0.27,
+          "thresholdSourceValue": 800.0
+        },
+        {
+          "level": 4,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.036,
+          "exactSlopePerPoint": 0.00036,
+          "cap": 0.324,
+          "displayCap": 0.324,
+          "thresholdSourceValue": 800.0
+        },
+        {
+          "level": 5,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.0405,
+          "exactSlopePerPoint": 0.000405,
+          "cap": 0.36,
+          "displayCap": 0.36,
+          "thresholdSourceValue": 800.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500085-50008503-3",
+      "petId": "500085",
+      "petName": "熔岩犰",
+      "petSkillId": "50008503",
+      "petSkillName": "炽火陨星",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "3",
+      "sourceAttrName": "防御",
+      "targetAttrId": "3",
+      "targetAttrName": "防御",
+      "targetElement": null,
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "pct",
+      "scope": "allAllies",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.018,
+          "exactSlopePerPoint": 0.00018,
+          "cap": 0.18,
+          "displayCap": 0.18,
+          "thresholdSourceValue": 800.0
+        },
+        {
+          "level": 2,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.0225,
+          "exactSlopePerPoint": 0.000225,
+          "cap": 0.216,
+          "displayCap": 0.216,
+          "thresholdSourceValue": 800.0
+        },
+        {
+          "level": 3,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.02925,
+          "exactSlopePerPoint": 0.0002925,
+          "cap": 0.27,
+          "displayCap": 0.27,
+          "thresholdSourceValue": 800.0
+        },
+        {
+          "level": 4,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.036,
+          "exactSlopePerPoint": 0.00036,
+          "cap": 0.324,
+          "displayCap": 0.324,
+          "thresholdSourceValue": 800.0
+        },
+        {
+          "level": 5,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.0405,
+          "exactSlopePerPoint": 0.000405,
+          "cap": 0.36,
+          "displayCap": 0.36,
+          "thresholdSourceValue": 800.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500097-50009701-3-水",
+      "petId": "500097",
+      "petName": "水岩灵",
+      "petSkillId": "50009701",
+      "petSkillName": "水波冲击",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "3",
+      "sourceAttrName": "防御",
+      "targetAttrId": "3",
+      "targetAttrName": "防御",
+      "targetElement": "水",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "pct",
+      "scope": "elementAllies",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.018,
+          "exactSlopePerPoint": 0.00018,
+          "cap": 0.18,
+          "displayCap": 0.18,
+          "thresholdSourceValue": 800.0
+        },
+        {
+          "level": 2,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.0225,
+          "exactSlopePerPoint": 0.000225,
+          "cap": 0.216,
+          "displayCap": 0.216,
+          "thresholdSourceValue": 800.0
+        },
+        {
+          "level": 3,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.02925,
+          "exactSlopePerPoint": 0.0002925,
+          "cap": 0.27,
+          "displayCap": 0.27,
+          "thresholdSourceValue": 800.0
+        },
+        {
+          "level": 4,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.036,
+          "exactSlopePerPoint": 0.00036,
+          "cap": 0.324,
+          "displayCap": 0.324,
+          "thresholdSourceValue": 800.0
+        },
+        {
+          "level": 5,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.0405,
+          "exactSlopePerPoint": 0.000405,
+          "cap": 0.36,
+          "displayCap": 0.36,
+          "thresholdSourceValue": 800.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500098-50009801-3-水",
+      "petId": "500098",
+      "petName": "水岩卫",
+      "petSkillId": "50009801",
+      "petSkillName": "水波奔涌",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "3",
+      "sourceAttrName": "防御",
+      "targetAttrId": "3",
+      "targetAttrName": "防御",
+      "targetElement": "水",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "pct",
+      "scope": "elementAllies",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.018,
+          "exactSlopePerPoint": 0.00018,
+          "cap": 0.18,
+          "displayCap": 0.18,
+          "thresholdSourceValue": 800.0
+        },
+        {
+          "level": 2,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.0225,
+          "exactSlopePerPoint": 0.000225,
+          "cap": 0.216,
+          "displayCap": 0.216,
+          "thresholdSourceValue": 800.0
+        },
+        {
+          "level": 3,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.02925,
+          "exactSlopePerPoint": 0.0002925,
+          "cap": 0.27,
+          "displayCap": 0.27,
+          "thresholdSourceValue": 800.0
+        },
+        {
+          "level": 4,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.036,
+          "exactSlopePerPoint": 0.00036,
+          "cap": 0.324,
+          "displayCap": 0.324,
+          "thresholdSourceValue": 800.0
+        },
+        {
+          "level": 5,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.0405,
+          "exactSlopePerPoint": 0.000405,
+          "cap": 0.36,
+          "displayCap": 0.36,
+          "thresholdSourceValue": 800.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500133-50013302-3",
+      "petId": "500133",
+      "petName": "加多利",
+      "petSkillId": "50013302",
+      "petSkillName": "援护之助",
+      "petSkillSource": "battle",
+      "duelSupported": true,
+      "sourceAttrId": "3",
+      "sourceAttrName": "防御",
+      "targetAttrId": "3",
+      "targetAttrName": "防御",
+      "targetElement": null,
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "pct",
+      "scope": "fieldAllies",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 15,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.018,
+          "exactSlopePerPoint": 0.00018,
+          "cap": 0.18,
+          "displayCap": 0.18,
+          "thresholdSourceValue": 800.0
+        },
+        {
+          "level": 2,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.0225,
+          "exactSlopePerPoint": 0.000225,
+          "cap": 0.216,
+          "displayCap": 0.216,
+          "thresholdSourceValue": 800.0
+        },
+        {
+          "level": 3,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.02925,
+          "exactSlopePerPoint": 0.0002925,
+          "cap": 0.27,
+          "displayCap": 0.27,
+          "thresholdSourceValue": 800.0
+        },
+        {
+          "level": 4,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.036,
+          "exactSlopePerPoint": 0.00036,
+          "cap": 0.324,
+          "displayCap": 0.324,
+          "thresholdSourceValue": 800.0
+        },
+        {
+          "level": 5,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.0405,
+          "exactSlopePerPoint": 0.000405,
+          "cap": 0.36,
+          "displayCap": 0.36,
+          "thresholdSourceValue": 800.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500134-50013402-3",
+      "petId": "500134",
+      "petName": "加杜",
+      "petSkillId": "50013402",
+      "petSkillName": "援护之域",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "3",
+      "sourceAttrName": "防御",
+      "targetAttrId": "3",
+      "targetAttrName": "防御",
+      "targetElement": null,
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "pct",
+      "scope": "fieldAllies",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 15,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.018,
+          "exactSlopePerPoint": 0.00018,
+          "cap": 0.18,
+          "displayCap": 0.18,
+          "thresholdSourceValue": 800.0
+        },
+        {
+          "level": 2,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.0225,
+          "exactSlopePerPoint": 0.000225,
+          "cap": 0.216,
+          "displayCap": 0.216,
+          "thresholdSourceValue": 800.0
+        },
+        {
+          "level": 3,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.02925,
+          "exactSlopePerPoint": 0.0002925,
+          "cap": 0.27,
+          "displayCap": 0.27,
+          "thresholdSourceValue": 800.0
+        },
+        {
+          "level": 4,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.036,
+          "exactSlopePerPoint": 0.00036,
+          "cap": 0.324,
+          "displayCap": 0.324,
+          "thresholdSourceValue": 800.0
+        },
+        {
+          "level": 5,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.0405,
+          "exactSlopePerPoint": 0.000405,
+          "cap": 0.36,
+          "displayCap": 0.36,
+          "thresholdSourceValue": 800.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500752-50075201-3",
+      "petId": "500752",
+      "petName": "盖娅",
+      "petSkillId": "50075201",
+      "petSkillName": "彩虹之雨",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "3",
+      "sourceAttrName": "防御",
+      "targetAttrId": "3",
+      "targetAttrName": "防御",
+      "targetElement": null,
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "pct",
+      "scope": "fieldAllies",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 10,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.018,
+          "exactSlopePerPoint": 0.00018,
+          "cap": 0.18,
+          "displayCap": 0.18,
+          "thresholdSourceValue": 800.0
+        },
+        {
+          "level": 2,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.0225,
+          "exactSlopePerPoint": 0.000225,
+          "cap": 0.216,
+          "displayCap": 0.216,
+          "thresholdSourceValue": 800.0
+        },
+        {
+          "level": 3,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.02925,
+          "exactSlopePerPoint": 0.0002925,
+          "cap": 0.27,
+          "displayCap": 0.27,
+          "thresholdSourceValue": 800.0
+        },
+        {
+          "level": 4,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.036,
+          "exactSlopePerPoint": 0.00036,
+          "cap": 0.324,
+          "displayCap": 0.324,
+          "thresholdSourceValue": 800.0
+        },
+        {
+          "level": 5,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.0405,
+          "exactSlopePerPoint": 0.000405,
+          "cap": 0.36,
+          "displayCap": 0.36,
+          "thresholdSourceValue": 800.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500135-5101309-1",
+      "petId": "500135",
+      "petName": "普隆",
+      "sharedPetIds": [
+        "500135",
+        "500137"
+      ],
+      "sharedPetNames": [
+        "普隆",
+        "磐甲兽"
+      ],
+      "petSkillId": "5101309",
+      "petSkillName": "磐岩护甲",
+      "petSkillSource": "trait",
+      "duelSupported": false,
+      "sourceAttrId": "3",
+      "sourceAttrName": "防御",
+      "targetAttrId": "1",
+      "targetAttrName": "攻击",
+      "targetElement": "地",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "elementAllies",
+      "maxStacks": 1,
+      "durationSeconds": null,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0,
+          "exactSlopePerPoint": 0.3,
+          "ratio": 0.3,
+          "cap": null
+        }
+      ],
+      "bugId": "bug-3-puyilong-reads-target-def",
+      "liveBehavior": {
+        "sourceEntity": "buffedTargetAlly",
+        "injectMode": "fixedAdd",
+        "readsTargetStage2Def": true,
+        "summary": "实际错读受增益地属性友方自身的第二阶防御力×30%并直接注入第三阶固定攻击力（fixedAdd），而非读取普隆/磐甲兽防御。"
+      },
+      "fixedBehavior": {
+        "sourceEntity": "casterPet",
+        "injectMode": "fixedAdd",
+        "readsTargetStage2Def": false,
+        "summary": "应读取普隆/磐甲兽自身第二阶防御力×30%固定增加地属性友方攻击力。"
+      }
+    },
+    {
+      "id": "conv-pet-500051-50005102-3",
+      "petId": "500051",
+      "petName": "岩甲蜥",
+      "petSkillId": "50005102",
+      "petSkillName": "岩甲突击",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "5",
+      "sourceAttrName": "生命",
+      "targetAttrId": "3",
+      "targetAttrName": "防御",
+      "targetElement": null,
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "pct",
+      "scope": "allAllies",
+      "unitSize": 1000.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.00411429,
+          "exactSlopePerPoint": 4.1143e-06,
+          "cap": 0.18,
+          "displayCap": 0.18,
+          "thresholdSourceValue": 35000.0
+        },
+        {
+          "level": 2,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.00514286,
+          "exactSlopePerPoint": 5.1429e-06,
+          "cap": 0.216,
+          "displayCap": 0.216,
+          "thresholdSourceValue": 35000.0
+        },
+        {
+          "level": 3,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.00668571,
+          "exactSlopePerPoint": 6.6857e-06,
+          "cap": 0.27,
+          "displayCap": 0.27,
+          "thresholdSourceValue": 35000.0
+        },
+        {
+          "level": 4,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.00822857,
+          "exactSlopePerPoint": 8.2286e-06,
+          "cap": 0.324,
+          "displayCap": 0.324,
+          "thresholdSourceValue": 35000.0
+        },
+        {
+          "level": 5,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.00925714,
+          "exactSlopePerPoint": 9.2571e-06,
+          "cap": 0.36,
+          "displayCap": 0.36,
+          "thresholdSourceValue": 35000.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500052-50005202-3",
+      "petId": "500052",
+      "petName": "穿甲蜥",
+      "petSkillId": "50005202",
+      "petSkillName": "穿甲突击",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "5",
+      "sourceAttrName": "生命",
+      "targetAttrId": "3",
+      "targetAttrName": "防御",
+      "targetElement": null,
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "pct",
+      "scope": "allAllies",
+      "unitSize": 1000.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.00411429,
+          "exactSlopePerPoint": 4.1143e-06,
+          "cap": 0.18,
+          "displayCap": 0.18,
+          "thresholdSourceValue": 35000.0
+        },
+        {
+          "level": 2,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.00514286,
+          "exactSlopePerPoint": 5.1429e-06,
+          "cap": 0.216,
+          "displayCap": 0.216,
+          "thresholdSourceValue": 35000.0
+        },
+        {
+          "level": 3,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.00668571,
+          "exactSlopePerPoint": 6.6857e-06,
+          "cap": 0.27,
+          "displayCap": 0.27,
+          "thresholdSourceValue": 35000.0
+        },
+        {
+          "level": 4,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.00822857,
+          "exactSlopePerPoint": 8.2286e-06,
+          "cap": 0.324,
+          "displayCap": 0.324,
+          "thresholdSourceValue": 35000.0
+        },
+        {
+          "level": 5,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.00925714,
+          "exactSlopePerPoint": 9.2571e-06,
+          "cap": 0.36,
+          "displayCap": 0.36,
+          "thresholdSourceValue": 35000.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500053-50005302-3",
+      "petId": "500053",
+      "petName": "钻山蜥",
+      "petSkillId": "50005302",
+      "petSkillName": "钻山猛击",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "5",
+      "sourceAttrName": "生命",
+      "targetAttrId": "3",
+      "targetAttrName": "防御",
+      "targetElement": null,
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "pct",
+      "scope": "allAllies",
+      "unitSize": 1000.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.00411429,
+          "exactSlopePerPoint": 4.1143e-06,
+          "cap": 0.18,
+          "displayCap": 0.18,
+          "thresholdSourceValue": 35000.0
+        },
+        {
+          "level": 2,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.00514286,
+          "exactSlopePerPoint": 5.1429e-06,
+          "cap": 0.216,
+          "displayCap": 0.216,
+          "thresholdSourceValue": 35000.0
+        },
+        {
+          "level": 3,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.00668571,
+          "exactSlopePerPoint": 6.6857e-06,
+          "cap": 0.27,
+          "displayCap": 0.27,
+          "thresholdSourceValue": 35000.0
+        },
+        {
+          "level": 4,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.00822857,
+          "exactSlopePerPoint": 8.2286e-06,
+          "cap": 0.324,
+          "displayCap": 0.324,
+          "thresholdSourceValue": 35000.0
+        },
+        {
+          "level": 5,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.00925714,
+          "exactSlopePerPoint": 9.2571e-06,
+          "cap": 0.36,
+          "displayCap": 0.36,
+          "thresholdSourceValue": 35000.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500537-50053701-3",
+      "petId": "500537",
+      "petName": "柯瑞夏",
+      "petSkillId": "50053701",
+      "petSkillName": "丰收领域",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "5",
+      "sourceAttrName": "生命",
+      "targetAttrId": "3",
+      "targetAttrName": "防御",
+      "targetElement": null,
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "pct",
+      "scope": "fieldAllies",
+      "unitSize": 1000.0,
+      "maxStacks": 1,
+      "durationSeconds": 7.5,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.00411429,
+          "exactSlopePerPoint": 4.1143e-06,
+          "cap": 0.18,
+          "displayCap": 0.18,
+          "thresholdSourceValue": 35000.0
+        },
+        {
+          "level": 2,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.00514286,
+          "exactSlopePerPoint": 5.1429e-06,
+          "cap": 0.216,
+          "displayCap": 0.216,
+          "thresholdSourceValue": 35000.0
+        },
+        {
+          "level": 3,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.00668571,
+          "exactSlopePerPoint": 6.6857e-06,
+          "cap": 0.27,
+          "displayCap": 0.27,
+          "thresholdSourceValue": 35000.0
+        },
+        {
+          "level": 4,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.00822857,
+          "exactSlopePerPoint": 8.2286e-06,
+          "cap": 0.324,
+          "displayCap": 0.324,
+          "thresholdSourceValue": 35000.0
+        },
+        {
+          "level": 5,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.00925714,
+          "exactSlopePerPoint": 9.2571e-06,
+          "cap": 0.36,
+          "displayCap": 0.36,
+          "thresholdSourceValue": 35000.0
+        }
+      ],
+      "bugId": "bug-5-keruixia-icon-swap",
+      "liveBehavior": {
+        "iconSwappedWith": "500537_atk",
+        "actualEffectTarget": "3",
+        "summary": "丰收领域加防文案/图标误挂为加攻图标，数值引擎实际生效加防3.6%~18%/36%。"
+      },
+      "fixedBehavior": {
+        "iconSwappedWith": null,
+        "actualEffectTarget": "3",
+        "summary": "正确匹配防御加成图标与加防数值。"
+      }
+    },
+    {
+      "id": "conv-pet-500537-50053701-1",
+      "petId": "500537",
+      "petName": "柯瑞夏",
+      "petSkillId": "50053701",
+      "petSkillName": "丰收领域",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "5",
+      "sourceAttrName": "生命",
+      "targetAttrId": "1",
+      "targetAttrName": "攻击",
+      "targetElement": null,
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "pct",
+      "scope": "fieldAllies",
+      "unitSize": 1000.0,
+      "maxStacks": 1,
+      "durationSeconds": 7.5,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.00171429,
+          "exactSlopePerPoint": 1.7143e-06,
+          "cap": 0.075,
+          "displayCap": 0.075,
+          "thresholdSourceValue": 35000.0
+        },
+        {
+          "level": 2,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.00214286,
+          "exactSlopePerPoint": 2.1429e-06,
+          "cap": 0.09,
+          "displayCap": 0.09,
+          "thresholdSourceValue": 35000.0
+        },
+        {
+          "level": 3,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.00278571,
+          "exactSlopePerPoint": 2.7857e-06,
+          "cap": 0.1125,
+          "displayCap": 0.113,
+          "thresholdSourceValue": 35000.0
+        },
+        {
+          "level": 4,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.00342857,
+          "exactSlopePerPoint": 3.4286e-06,
+          "cap": 0.135,
+          "displayCap": 0.135,
+          "thresholdSourceValue": 35000.0
+        },
+        {
+          "level": 5,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.00385714,
+          "exactSlopePerPoint": 3.8571e-06,
+          "cap": 0.15,
+          "displayCap": 0.15,
+          "thresholdSourceValue": 35000.0
+        }
+      ],
+      "bugId": "bug-5-keruixia-icon-swap",
+      "liveBehavior": {
+        "iconSwappedWith": "500537_def",
+        "actualEffectTarget": "1",
+        "summary": "丰收领域加攻文案/图标误挂为加防图标，数值引擎实际生效加攻1.5%~7.5%/15%。"
+      },
+      "fixedBehavior": {
+        "iconSwappedWith": null,
+        "actualEffectTarget": "1",
+        "summary": "正确匹配攻击加成图标与加攻数值。"
+      }
+    },
+    {
+      "id": "conv-pet-500138-50013801-229-火",
+      "petId": "500138",
+      "petName": "红宝虫",
+      "petSkillId": "50013801",
+      "petSkillName": "宝石飞射",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "5",
+      "sourceAttrName": "生命",
+      "targetAttrId": "229",
+      "targetAttrName": "超限强度",
+      "targetElement": "火",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "pct",
+      "scope": "elementAllies",
+      "unitSize": 1000.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.00171429,
+          "exactSlopePerPoint": 1.7143e-06,
+          "cap": 0.075,
+          "displayCap": 0.075,
+          "thresholdSourceValue": 35000.0
+        },
+        {
+          "level": 2,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.00214286,
+          "exactSlopePerPoint": 2.1429e-06,
+          "cap": 0.09,
+          "displayCap": 0.09,
+          "thresholdSourceValue": 35000.0
+        },
+        {
+          "level": 3,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.00278571,
+          "exactSlopePerPoint": 2.7857e-06,
+          "cap": 0.1125,
+          "displayCap": 0.113,
+          "thresholdSourceValue": 35000.0
+        },
+        {
+          "level": 4,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.00342857,
+          "exactSlopePerPoint": 3.4286e-06,
+          "cap": 0.135,
+          "displayCap": 0.135,
+          "thresholdSourceValue": 35000.0
+        },
+        {
+          "level": 5,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.00385714,
+          "exactSlopePerPoint": 3.8571e-06,
+          "cap": 0.15,
+          "displayCap": 0.15,
+          "thresholdSourceValue": 35000.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500139-50013901-229-火",
+      "petId": "500139",
+      "petName": "赤晶甲",
+      "petSkillId": "50013901",
+      "petSkillName": "赤晶飞射",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "5",
+      "sourceAttrName": "生命",
+      "targetAttrId": "229",
+      "targetAttrName": "超限强度",
+      "targetElement": "火",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "pct",
+      "scope": "elementAllies",
+      "unitSize": 1000.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.00171429,
+          "exactSlopePerPoint": 1.7143e-06,
+          "cap": 0.075,
+          "displayCap": 0.075,
+          "thresholdSourceValue": 35000.0
+        },
+        {
+          "level": 2,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.00214286,
+          "exactSlopePerPoint": 2.1429e-06,
+          "cap": 0.09,
+          "displayCap": 0.09,
+          "thresholdSourceValue": 35000.0
+        },
+        {
+          "level": 3,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.00278571,
+          "exactSlopePerPoint": 2.7857e-06,
+          "cap": 0.1125,
+          "displayCap": 0.113,
+          "thresholdSourceValue": 35000.0
+        },
+        {
+          "level": 4,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.00342857,
+          "exactSlopePerPoint": 3.4286e-06,
+          "cap": 0.135,
+          "displayCap": 0.135,
+          "thresholdSourceValue": 35000.0
+        },
+        {
+          "level": 5,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.00385714,
+          "exactSlopePerPoint": 3.8571e-06,
+          "cap": 0.15,
+          "displayCap": 0.15,
+          "thresholdSourceValue": 35000.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500140-50014001-229-火",
+      "petId": "500140",
+      "petName": "炎晶甲",
+      "petSkillId": "50014001",
+      "petSkillName": "炎晶爆袭",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "5",
+      "sourceAttrName": "生命",
+      "targetAttrId": "229",
+      "targetAttrName": "超限强度",
+      "targetElement": "火",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "pct",
+      "scope": "elementAllies",
+      "unitSize": 1000.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.00171429,
+          "exactSlopePerPoint": 1.7143e-06,
+          "cap": 0.075,
+          "displayCap": 0.075,
+          "thresholdSourceValue": 35000.0
+        },
+        {
+          "level": 2,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.00214286,
+          "exactSlopePerPoint": 2.1429e-06,
+          "cap": 0.09,
+          "displayCap": 0.09,
+          "thresholdSourceValue": 35000.0
+        },
+        {
+          "level": 3,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.00278571,
+          "exactSlopePerPoint": 2.7857e-06,
+          "cap": 0.1125,
+          "displayCap": 0.113,
+          "thresholdSourceValue": 35000.0
+        },
+        {
+          "level": 4,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.00342857,
+          "exactSlopePerPoint": 3.4286e-06,
+          "cap": 0.135,
+          "displayCap": 0.135,
+          "thresholdSourceValue": 35000.0
+        },
+        {
+          "level": 5,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.00385714,
+          "exactSlopePerPoint": 3.8571e-06,
+          "cap": 0.15,
+          "displayCap": 0.15,
+          "thresholdSourceValue": 35000.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500206-50020601-1",
+      "petId": "500206",
+      "petName": "驮驮龙",
+      "petSkillId": "50020601",
+      "petSkillName": "震地回响",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "5",
+      "sourceAttrName": "生命",
+      "targetAttrId": "1",
+      "targetAttrName": "攻击",
+      "targetElement": null,
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "pct",
+      "scope": "allAllies",
+      "unitSize": 1000.0,
+      "maxStacks": 1,
+      "durationSeconds": 8,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00102857,
+          "exactSlopePerPoint": 1.0286e-06,
+          "cap": 0.045,
+          "displayCap": 0.045,
+          "thresholdSourceValue": 35000.0
+        },
+        {
+          "level": 2,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00128571,
+          "exactSlopePerPoint": 1.2857e-06,
+          "cap": 0.054,
+          "displayCap": 0.054,
+          "thresholdSourceValue": 35000.0
+        },
+        {
+          "level": 3,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00167143,
+          "exactSlopePerPoint": 1.6714e-06,
+          "cap": 0.0675,
+          "displayCap": 0.068,
+          "thresholdSourceValue": 35000.0
+        },
+        {
+          "level": 4,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00205714,
+          "exactSlopePerPoint": 2.0571e-06,
+          "cap": 0.081,
+          "displayCap": 0.081,
+          "thresholdSourceValue": 35000.0
+        },
+        {
+          "level": 5,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00231429,
+          "exactSlopePerPoint": 2.3143e-06,
+          "cap": 0.09,
+          "displayCap": 0.09,
+          "thresholdSourceValue": 35000.0
+        }
+      ],
+      "note": "离场条件生效期内不重算"
+    },
+    {
+      "id": "conv-pet-500364-50036401-57-水",
+      "petId": "500364",
+      "petName": "阿玛尔蒂亚",
+      "petSkillId": "50036401",
+      "petSkillName": "辉光甘泉",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "5",
+      "sourceAttrName": "生命",
+      "targetAttrId": "57",
+      "targetAttrName": "水属性伤害增幅",
+      "targetElement": "水",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "allAllies",
+      "unitSize": 1000.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.027,
+          "exactSlopePerUnit": 0.00308571,
+          "exactSlopePerPoint": 3.0857e-06,
+          "cap": 0.135,
+          "displayCap": 0.135,
+          "thresholdSourceValue": 35000.0
+        },
+        {
+          "level": 2,
+          "base": 0.027,
+          "exactSlopePerUnit": 0.00385714,
+          "exactSlopePerPoint": 3.8571e-06,
+          "cap": 0.162,
+          "displayCap": 0.162,
+          "thresholdSourceValue": 35000.0
+        },
+        {
+          "level": 3,
+          "base": 0.027,
+          "exactSlopePerUnit": 0.00501429,
+          "exactSlopePerPoint": 5.0143e-06,
+          "cap": 0.2025,
+          "displayCap": 0.203,
+          "thresholdSourceValue": 35000.0
+        },
+        {
+          "level": 4,
+          "base": 0.027,
+          "exactSlopePerUnit": 0.00617143,
+          "exactSlopePerPoint": 6.1714e-06,
+          "cap": 0.243,
+          "displayCap": 0.243,
+          "thresholdSourceValue": 35000.0
+        },
+        {
+          "level": 5,
+          "base": 0.027,
+          "exactSlopePerUnit": 0.00694286,
+          "exactSlopePerPoint": 6.9429e-06,
+          "cap": 0.27,
+          "displayCap": 0.27,
+          "thresholdSourceValue": 35000.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500364-50036401-59-光",
+      "petId": "500364",
+      "petName": "阿玛尔蒂亚",
+      "petSkillId": "50036401",
+      "petSkillName": "辉光甘泉",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "5",
+      "sourceAttrName": "生命",
+      "targetAttrId": "59",
+      "targetAttrName": "光属性伤害增幅",
+      "targetElement": "光",
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "allAllies",
+      "unitSize": 1000.0,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.027,
+          "exactSlopePerUnit": 0.00308571,
+          "exactSlopePerPoint": 3.0857e-06,
+          "cap": 0.135,
+          "displayCap": 0.135,
+          "thresholdSourceValue": 35000.0
+        },
+        {
+          "level": 2,
+          "base": 0.027,
+          "exactSlopePerUnit": 0.00385714,
+          "exactSlopePerPoint": 3.8571e-06,
+          "cap": 0.162,
+          "displayCap": 0.162,
+          "thresholdSourceValue": 35000.0
+        },
+        {
+          "level": 3,
+          "base": 0.027,
+          "exactSlopePerUnit": 0.00501429,
+          "exactSlopePerPoint": 5.0143e-06,
+          "cap": 0.2025,
+          "displayCap": 0.203,
+          "thresholdSourceValue": 35000.0
+        },
+        {
+          "level": 4,
+          "base": 0.027,
+          "exactSlopePerUnit": 0.00617143,
+          "exactSlopePerPoint": 6.1714e-06,
+          "cap": 0.243,
+          "displayCap": 0.243,
+          "thresholdSourceValue": 35000.0
+        },
+        {
+          "level": 5,
+          "base": 0.027,
+          "exactSlopePerUnit": 0.00694286,
+          "exactSlopePerPoint": 6.9429e-06,
+          "cap": 0.27,
+          "displayCap": 0.27,
+          "thresholdSourceValue": 35000.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500752-50075205-24",
+      "petId": "500752",
+      "petName": "盖娅",
+      "petSkillId": "50075205",
+      "petSkillName": "潮雨祝福",
+      "petSkillSource": "mount",
+      "duelSupported": false,
+      "sourceAttrId": "5",
+      "sourceAttrName": "生命",
+      "targetAttrId": "24",
+      "targetAttrName": "受到治疗加成",
+      "targetElement": null,
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "fieldAllies",
+      "unitSize": 1000.0,
+      "maxStacks": 1,
+      "durationSeconds": 10,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.00668571,
+          "exactSlopePerPoint": 6.6857e-06,
+          "cap": 0.27,
+          "displayCap": 0.27,
+          "thresholdSourceValue": 35000.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500752-50075205-3",
+      "petId": "500752",
+      "petName": "盖娅",
+      "petSkillId": "50075205",
+      "petSkillName": "潮雨祝福",
+      "petSkillSource": "mount",
+      "duelSupported": false,
+      "sourceAttrId": "5",
+      "sourceAttrName": "生命",
+      "targetAttrId": "3",
+      "targetAttrName": "防御",
+      "targetElement": null,
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "pct",
+      "scope": "fieldAllies",
+      "unitSize": 1000.0,
+      "maxStacks": 1,
+      "durationSeconds": 10,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.036,
+          "exactSlopePerUnit": 0.00668571,
+          "exactSlopePerPoint": 6.6857e-06,
+          "cap": 0.27,
+          "displayCap": 0.27,
+          "thresholdSourceValue": 35000.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500258-50025801-7",
+      "petId": "500258",
+      "petName": "小芽狐",
+      "petSkillId": "50025801",
+      "petSkillName": "芽之息",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "7",
+      "sourceAttrName": "暴击率",
+      "targetAttrId": "7",
+      "targetAttrName": "暴击率",
+      "targetElement": null,
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "allAllies",
+      "unitSize": 0.1,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00514286,
+          "exactSlopePerPoint": 0.0514286,
+          "cap": 0.045,
+          "displayCap": 0.045,
+          "thresholdSourceValue": 0.7
+        },
+        {
+          "level": 2,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00642857,
+          "exactSlopePerPoint": 0.0642857,
+          "cap": 0.054,
+          "displayCap": 0.054,
+          "thresholdSourceValue": 0.7
+        },
+        {
+          "level": 3,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00835714,
+          "exactSlopePerPoint": 0.0835714,
+          "cap": 0.0675,
+          "displayCap": 0.068,
+          "thresholdSourceValue": 0.7
+        },
+        {
+          "level": 4,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.01028571,
+          "exactSlopePerPoint": 0.1028571,
+          "cap": 0.081,
+          "displayCap": 0.081,
+          "thresholdSourceValue": 0.7
+        },
+        {
+          "level": 5,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.01157143,
+          "exactSlopePerPoint": 0.1157143,
+          "cap": 0.09,
+          "displayCap": 0.09,
+          "thresholdSourceValue": 0.7
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500259-50025901-7",
+      "petId": "500259",
+      "petName": "蓬尾狐",
+      "petSkillId": "50025901",
+      "petSkillName": "蓬尾之息",
+      "petSkillSource": "battle",
+      "duelSupported": true,
+      "sourceAttrId": "7",
+      "sourceAttrName": "暴击率",
+      "targetAttrId": "7",
+      "targetAttrName": "暴击率",
+      "targetElement": null,
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "allAllies",
+      "unitSize": 0.1,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00514286,
+          "exactSlopePerPoint": 0.0514286,
+          "cap": 0.045,
+          "displayCap": 0.045,
+          "thresholdSourceValue": 0.7
+        },
+        {
+          "level": 2,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00642857,
+          "exactSlopePerPoint": 0.0642857,
+          "cap": 0.054,
+          "displayCap": 0.054,
+          "thresholdSourceValue": 0.7
+        },
+        {
+          "level": 3,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00835714,
+          "exactSlopePerPoint": 0.0835714,
+          "cap": 0.0675,
+          "displayCap": 0.068,
+          "thresholdSourceValue": 0.7
+        },
+        {
+          "level": 4,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.01028571,
+          "exactSlopePerPoint": 0.1028571,
+          "cap": 0.081,
+          "displayCap": 0.081,
+          "thresholdSourceValue": 0.7
+        },
+        {
+          "level": 5,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.01157143,
+          "exactSlopePerPoint": 0.1157143,
+          "cap": 0.09,
+          "displayCap": 0.09,
+          "thresholdSourceValue": 0.7
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500260-50026001-7",
+      "petId": "500260",
+      "petName": "萝冠灵狐",
+      "petSkillId": "50026001",
+      "petSkillName": "萝冠之息",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "7",
+      "sourceAttrName": "暴击率",
+      "targetAttrId": "7",
+      "targetAttrName": "暴击率",
+      "targetElement": null,
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "allAllies",
+      "unitSize": 0.1,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00514286,
+          "exactSlopePerPoint": 0.0514286,
+          "cap": 0.045,
+          "displayCap": 0.045,
+          "thresholdSourceValue": 0.7
+        },
+        {
+          "level": 2,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00642857,
+          "exactSlopePerPoint": 0.0642857,
+          "cap": 0.054,
+          "displayCap": 0.054,
+          "thresholdSourceValue": 0.7
+        },
+        {
+          "level": 3,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.00835714,
+          "exactSlopePerPoint": 0.0835714,
+          "cap": 0.0675,
+          "displayCap": 0.068,
+          "thresholdSourceValue": 0.7
+        },
+        {
+          "level": 4,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.01028571,
+          "exactSlopePerPoint": 0.1028571,
+          "cap": 0.081,
+          "displayCap": 0.081,
+          "thresholdSourceValue": 0.7
+        },
+        {
+          "level": 5,
+          "base": 0.009,
+          "exactSlopePerUnit": 0.01157143,
+          "exactSlopePerPoint": 0.1157143,
+          "cap": 0.09,
+          "displayCap": 0.09,
+          "thresholdSourceValue": 0.7
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500557-50055701-8",
+      "petId": "500557",
+      "petName": "小黑小白",
+      "petSkillId": "50055701",
+      "petSkillName": "恶灵吸取",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "7",
+      "sourceAttrName": "暴击率",
+      "targetAttrId": "8",
+      "targetAttrName": "暴击伤害",
+      "targetElement": null,
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "pct",
+      "scope": "allAllies",
+      "unitSize": 0.1,
+      "maxStacks": 1,
+      "durationSeconds": 12,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.00857143,
+          "exactSlopePerPoint": 0.0857143,
+          "cap": 0.075,
+          "displayCap": 0.075,
+          "thresholdSourceValue": 0.7
+        },
+        {
+          "level": 2,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.01071429,
+          "exactSlopePerPoint": 0.1071429,
+          "cap": 0.09,
+          "displayCap": 0.09,
+          "thresholdSourceValue": 0.7
+        },
+        {
+          "level": 3,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.01392857,
+          "exactSlopePerPoint": 0.1392857,
+          "cap": 0.1125,
+          "displayCap": 0.113,
+          "thresholdSourceValue": 0.7
+        },
+        {
+          "level": 4,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.01714286,
+          "exactSlopePerPoint": 0.1714286,
+          "cap": 0.135,
+          "displayCap": 0.135,
+          "thresholdSourceValue": 0.7
+        },
+        {
+          "level": 5,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.01928571,
+          "exactSlopePerPoint": 0.1928571,
+          "cap": 0.15,
+          "displayCap": 0.15,
+          "thresholdSourceValue": 0.7
+        }
+      ],
+      "bugId": "bug-4-blackwhite-critdmg-pct",
+      "liveBehavior": {
+        "injectMode": "pct",
+        "multipliesTargetBase150": true,
+        "summary": "对目标暴击伤害走三阶百分比变动(放大150%暴伤基数，Lv5满配+15%等效150%×1.15=172.5%，收益+22.5%而非+15.0%)。"
+      },
+      "fixedBehavior": {
+        "injectMode": "fixedAdd",
+        "multipliesTargetBase150": false,
+        "summary": "应走三阶固定加算，直接提高 +7.5%~+15.0% 暴击伤害。"
+      }
+    },
+    {
+      "id": "conv-pet-500558-50055801-8",
+      "petId": "500558",
+      "petName": "黑白无安",
+      "petSkillId": "50055801",
+      "petSkillName": "摄灵领域",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "7",
+      "sourceAttrName": "暴击率",
+      "targetAttrId": "8",
+      "targetAttrName": "暴击伤害",
+      "targetElement": null,
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "pct",
+      "scope": "allAllies",
+      "unitSize": 0.1,
+      "maxStacks": 1,
+      "durationSeconds": 16,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.00857143,
+          "exactSlopePerPoint": 0.0857143,
+          "cap": 0.075,
+          "displayCap": 0.075,
+          "thresholdSourceValue": 0.7
+        },
+        {
+          "level": 2,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.01071429,
+          "exactSlopePerPoint": 0.1071429,
+          "cap": 0.09,
+          "displayCap": 0.09,
+          "thresholdSourceValue": 0.7
+        },
+        {
+          "level": 3,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.01392857,
+          "exactSlopePerPoint": 0.1392857,
+          "cap": 0.1125,
+          "displayCap": 0.113,
+          "thresholdSourceValue": 0.7
+        },
+        {
+          "level": 4,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.01714286,
+          "exactSlopePerPoint": 0.1714286,
+          "cap": 0.135,
+          "displayCap": 0.135,
+          "thresholdSourceValue": 0.7
+        },
+        {
+          "level": 5,
+          "base": 0.015,
+          "exactSlopePerUnit": 0.01928571,
+          "exactSlopePerPoint": 0.1928571,
+          "cap": 0.15,
+          "displayCap": 0.15,
+          "thresholdSourceValue": 0.7
+        }
+      ],
+      "bugId": "bug-4-blackwhite-critdmg-pct",
+      "liveBehavior": {
+        "injectMode": "pct",
+        "multipliesTargetBase150": true,
+        "summary": "对目标暴击伤害走三阶百分比变动(放大150%暴伤基数，Lv5满配+15%等效150%×1.15=172.5%，收益+22.5%而非+15.0%)。"
+      },
+      "fixedBehavior": {
+        "injectMode": "fixedAdd",
+        "multipliesTargetBase150": false,
+        "summary": "应走三阶固定加算，直接提高 +7.5%~+15.0% 暴击伤害。"
+      }
+    },
+    {
+      "id": "conv-pet-500896-50089601-222",
+      "petId": "500896",
+      "petName": "蒜绒",
+      "petSkillId": "50089601",
+      "petSkillName": "蒜香四溢",
+      "petSkillSource": "battle",
+      "duelSupported": false,
+      "sourceAttrId": "230",
+      "sourceAttrName": "破韧值",
+      "targetAttrId": "222",
+      "targetAttrName": "架势条破坏效率",
+      "targetElement": null,
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "self",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 5,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.075,
+          "exactSlopePerUnit": 0.025,
+          "exactSlopePerPoint": 0.00025,
+          "cap": 0.375,
+          "displayCap": 0.375,
+          "thresholdSourceValue": 1200.0
+        },
+        {
+          "level": 2,
+          "base": 0.075,
+          "exactSlopePerUnit": 0.03125,
+          "exactSlopePerPoint": 0.0003125,
+          "cap": 0.45,
+          "displayCap": 0.45,
+          "thresholdSourceValue": 1200.0
+        },
+        {
+          "level": 3,
+          "base": 0.075,
+          "exactSlopePerUnit": 0.040625,
+          "exactSlopePerPoint": 0.00040625,
+          "cap": 0.5625,
+          "displayCap": 0.562,
+          "thresholdSourceValue": 1200.0
+        },
+        {
+          "level": 4,
+          "base": 0.075,
+          "exactSlopePerUnit": 0.05,
+          "exactSlopePerPoint": 0.0005,
+          "cap": 0.675,
+          "displayCap": 0.675,
+          "thresholdSourceValue": 1200.0
+        },
+        {
+          "level": 5,
+          "base": 0.075,
+          "exactSlopePerUnit": 0.05625,
+          "exactSlopePerPoint": 0.0005625,
+          "cap": 0.75,
+          "displayCap": 0.75,
+          "thresholdSourceValue": 1200.0
+        }
+      ]
+    },
+    {
+      "id": "conv-pet-500897-50089701-222",
+      "petId": "500897",
+      "petName": "蒜鸟",
+      "petSkillId": "50089701",
+      "petSkillName": "充分入味",
+      "petSkillSource": "battle",
+      "duelSupported": true,
+      "sourceAttrId": "230",
+      "sourceAttrName": "破韧值",
+      "targetAttrId": "222",
+      "targetAttrName": "架势条破坏效率",
+      "targetElement": null,
+      "readStage": "stage2",
+      "injectStage": "stage3",
+      "injectMode": "fixedAdd",
+      "scope": "self",
+      "unitSize": 100.0,
+      "maxStacks": 1,
+      "durationSeconds": 5,
+      "levels": [
+        {
+          "level": 1,
+          "base": 0.075,
+          "exactSlopePerUnit": 0.025,
+          "exactSlopePerPoint": 0.00025,
+          "cap": 0.375,
+          "displayCap": 0.375,
+          "thresholdSourceValue": 1200.0
+        },
+        {
+          "level": 2,
+          "base": 0.075,
+          "exactSlopePerUnit": 0.03125,
+          "exactSlopePerPoint": 0.0003125,
+          "cap": 0.45,
+          "displayCap": 0.45,
+          "thresholdSourceValue": 1200.0
+        },
+        {
+          "level": 3,
+          "base": 0.075,
+          "exactSlopePerUnit": 0.040625,
+          "exactSlopePerPoint": 0.00040625,
+          "cap": 0.5625,
+          "displayCap": 0.562,
+          "thresholdSourceValue": 1200.0
+        },
+        {
+          "level": 4,
+          "base": 0.075,
+          "exactSlopePerUnit": 0.05,
+          "exactSlopePerPoint": 0.0005,
+          "cap": 0.675,
+          "displayCap": 0.675,
+          "thresholdSourceValue": 1200.0
+        },
+        {
+          "level": 5,
+          "base": 0.075,
+          "exactSlopePerUnit": 0.05625,
+          "exactSlopePerPoint": 0.0005625,
+          "cap": 0.75,
+          "displayCap": 0.75,
+          "thresholdSourceValue": 1200.0
+        }
+      ]
+    }
+  ]
+}

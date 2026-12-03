@@ -1,0 +1,3341 @@
+{
+  "schemaVersion": "azpr-override-skill-overrides/1",
+  "source": "蓝原数据机制导论.pdf v2.11 §1.4, §1.10, §1.11, §2.1~2.5, §3.4, §3.6, §8.5 & CN_PC_3217420",
+  "xiaerHeavy2Hit3": {
+    "heroId": "109002",
+    "heroName": "夏儿",
+    "skillId": "10900201",
+    "skillName": "流水贯石",
+    "constellation1Id": "9",
+    "constellation2Id": "10",
+    "constellation2BaseZoneFactor": 1.15,
+    "constellation4Id": "12",
+    "constellation4GenZoneBonus": 0.1,
+    "replacementZone": "base_multiplier_zone",
+    "actionTags": [
+      "重击",
+      "物理"
+    ],
+    "element": "光",
+    "eightSecondTagCarriesStats": false,
+    "notes": "重击2第3段投枪+630%并非通用增伤区加算，而是在基础倍率区将Lv12基础420%直接替换为1050%(且存在文案未写的>=2印记无8秒标记隐藏档630%)；2阶定弦15%同样直乘基础倍率区，4阶定弦10%进入通用增伤区。",
+    "levels": [
+      {
+        "level": 1,
+        "heavy2Hit1Base": 0.7,
+        "heavy2Hits2_4_5_6EachBase": 0.2,
+        "heavy2Hit3_lt2Marks": 2.0,
+        "heavy2Hit3_ge2Marks_no8sTag": 3.0,
+        "heavy2Hit3_ge2Marks_with8sTag": 5.0,
+        "c1ExtraHit1": 0.3,
+        "c1ExtraHit3": 0.8
+      },
+      {
+        "level": 2,
+        "heavy2Hit1Base": 0.77,
+        "heavy2Hits2_4_5_6EachBase": 0.22,
+        "heavy2Hit3_lt2Marks": 2.2,
+        "heavy2Hit3_ge2Marks_no8sTag": 3.3,
+        "heavy2Hit3_ge2Marks_with8sTag": 5.5,
+        "c1ExtraHit1": 0.33,
+        "c1ExtraHit3": 0.88
+      },
+      {
+        "level": 3,
+        "heavy2Hit1Base": 0.84,
+        "heavy2Hits2_4_5_6EachBase": 0.24,
+        "heavy2Hit3_lt2Marks": 2.4,
+        "heavy2Hit3_ge2Marks_no8sTag": 3.6,
+        "heavy2Hit3_ge2Marks_with8sTag": 6.0,
+        "c1ExtraHit1": 0.36,
+        "c1ExtraHit3": 0.96
+      },
+      {
+        "level": 4,
+        "heavy2Hit1Base": 0.91,
+        "heavy2Hits2_4_5_6EachBase": 0.26,
+        "heavy2Hit3_lt2Marks": 2.6,
+        "heavy2Hit3_ge2Marks_no8sTag": 3.9,
+        "heavy2Hit3_ge2Marks_with8sTag": 6.5,
+        "c1ExtraHit1": 0.39,
+        "c1ExtraHit3": 1.04
+      },
+      {
+        "level": 5,
+        "heavy2Hit1Base": 0.98,
+        "heavy2Hits2_4_5_6EachBase": 0.28,
+        "heavy2Hit3_lt2Marks": 2.8,
+        "heavy2Hit3_ge2Marks_no8sTag": 4.2,
+        "heavy2Hit3_ge2Marks_with8sTag": 7.0,
+        "c1ExtraHit1": 0.42,
+        "c1ExtraHit3": 1.12
+      },
+      {
+        "level": 6,
+        "heavy2Hit1Base": 1.05,
+        "heavy2Hits2_4_5_6EachBase": 0.3,
+        "heavy2Hit3_lt2Marks": 3.0,
+        "heavy2Hit3_ge2Marks_no8sTag": 4.5,
+        "heavy2Hit3_ge2Marks_with8sTag": 7.5,
+        "c1ExtraHit1": 0.45,
+        "c1ExtraHit3": 1.2
+      },
+      {
+        "level": 7,
+        "heavy2Hit1Base": 1.12,
+        "heavy2Hits2_4_5_6EachBase": 0.32,
+        "heavy2Hit3_lt2Marks": 3.2,
+        "heavy2Hit3_ge2Marks_no8sTag": 4.8,
+        "heavy2Hit3_ge2Marks_with8sTag": 8.0,
+        "c1ExtraHit1": 0.48,
+        "c1ExtraHit3": 1.28
+      },
+      {
+        "level": 8,
+        "heavy2Hit1Base": 1.19,
+        "heavy2Hits2_4_5_6EachBase": 0.34,
+        "heavy2Hit3_lt2Marks": 3.4,
+        "heavy2Hit3_ge2Marks_no8sTag": 5.1,
+        "heavy2Hit3_ge2Marks_with8sTag": 8.5,
+        "c1ExtraHit1": 0.51,
+        "c1ExtraHit3": 1.36
+      },
+      {
+        "level": 9,
+        "heavy2Hit1Base": 1.26,
+        "heavy2Hits2_4_5_6EachBase": 0.36,
+        "heavy2Hit3_lt2Marks": 3.6,
+        "heavy2Hit3_ge2Marks_no8sTag": 5.4,
+        "heavy2Hit3_ge2Marks_with8sTag": 9.0,
+        "c1ExtraHit1": 0.54,
+        "c1ExtraHit3": 1.44
+      },
+      {
+        "level": 10,
+        "heavy2Hit1Base": 1.33,
+        "heavy2Hits2_4_5_6EachBase": 0.38,
+        "heavy2Hit3_lt2Marks": 3.8,
+        "heavy2Hit3_ge2Marks_no8sTag": 5.7,
+        "heavy2Hit3_ge2Marks_with8sTag": 9.5,
+        "c1ExtraHit1": 0.57,
+        "c1ExtraHit3": 1.52
+      },
+      {
+        "level": 11,
+        "heavy2Hit1Base": 1.4,
+        "heavy2Hits2_4_5_6EachBase": 0.4,
+        "heavy2Hit3_lt2Marks": 4.0,
+        "heavy2Hit3_ge2Marks_no8sTag": 6.0,
+        "heavy2Hit3_ge2Marks_with8sTag": 10.0,
+        "c1ExtraHit1": 0.6,
+        "c1ExtraHit3": 1.6
+      },
+      {
+        "level": 12,
+        "heavy2Hit1Base": 1.47,
+        "heavy2Hits2_4_5_6EachBase": 0.42,
+        "heavy2Hit3_lt2Marks": 4.2,
+        "heavy2Hit3_ge2Marks_no8sTag": 6.3,
+        "heavy2Hit3_ge2Marks_with8sTag": 10.5,
+        "c1ExtraHit1": 0.63,
+        "c1ExtraHit3": 1.68
+      }
+    ],
+    "verificationStatus": "verified"
+  },
+  "overdriveAndMarkRouting": {
+    "fireOverdriveBurn": {
+      "id": "overdrive-fire-blast-burn",
+      "name": "火超限·烈焰 6跳持续灼烧",
+      "damageTrack": "overdrive",
+      "element": "火",
+      "durationSeconds": 6.1,
+      "tickIntervalSeconds": 1.0,
+      "tickCount": 6,
+      "multPerStackPerTick": 0.1,
+      "maxStacksPerTick": 0.5,
+      "maxStacksSixTicksTotal": 3.0,
+      "appliedTags": [
+        "火",
+        "持续伤害"
+      ],
+      "hasOverdriveCategoryTag": false,
+      "skipsGenericOverdriveDmgIncrease": true,
+      "skipsBodyPartMult": true,
+      "skipsNonOverdriveBreakVuln": true,
+      "eatsBaseBreakVuln": true,
+      "independentOverdriveCritPerTick": true,
+      "overdriveCritMult": 2.0,
+      "benefitsFrom": [
+        "无标签全伤(如水印记)",
+        "火属性增伤",
+        "持续伤害增伤/易伤",
+        "无标签超限强度%(如基因「愉快」)"
+      ],
+      "verificationStatus": "verified"
+    },
+    "lightMarkPeriodic": {
+      "id": "tuning-light-peace-periodic",
+      "name": "光印记·平和 5秒周期伤害",
+      "damageTrack": "overdrive",
+      "element": "光",
+      "intervalSeconds": 5.0,
+      "multPerStack": 0.01,
+      "maxStacksMult": 0.05,
+      "appliedTags": [
+        "常规伤害",
+        "光"
+      ],
+      "hasOverdriveCategoryTag": false,
+      "skipsGenericOverdriveDmgIncrease": true,
+      "eatsZheguangBiaopi": true,
+      "skipsBodyPartMult": true,
+      "skipsNonOverdriveBreakVuln": true,
+      "eatsBaseBreakVuln": true,
+      "overdriveCritMult": 2.0,
+      "verificationStatus": "verified"
+    },
+    "lightOverdriveFollowupTrue": {
+      "id": "overdrive-light-expose-true",
+      "name": "光超限·暴晒 额外真实伤害",
+      "damageTrack": "true",
+      "element": null,
+      "multPerStack": 0.3,
+      "maxStacksMult": 1.5,
+      "appliedTags": [
+        "真伤"
+      ],
+      "hasLightElementTag": false,
+      "hasOverdriveCategoryTag": false,
+      "skipsDefenseElemGenCritSuppressCounter": true,
+      "skipsZheguangBiaopi": true,
+      "eatsNormalMasteryOver4000": true,
+      "eatsBodyPartMult": true,
+      "eatsDualBreakVuln": true,
+      "consumesShieldFirst": true,
+      "triggersNormalBreakBugged": false,
+      "verificationStatus": "verified"
+    }
+  },
+  "overdrivePctExceptions": [
+    {
+      "id": "override-trait-5101311-zheguangbiaopi",
+      "petId": "500206",
+      "petName": "驮驮龙",
+      "traitId": "5101311",
+      "traitName": "折光表皮",
+      "textSummary": "友方全体造成的光超限伤害提高22%。",
+      "targetScope": "allAllies",
+      "attrId": "229",
+      "attrName": "超限强度",
+      "injectStage": "stage3",
+      "injectMode": "pct",
+      "value": 0.22,
+      "requiredDamageTags": [
+        "光"
+      ],
+      "appliesTo": [
+        "光超限主爆发",
+        "光印记5s周期伤害",
+        "光属性常规技能(/4000微小增益)"
+      ],
+      "doesNotApplyTo": [
+        "光超限额外真伤(无光标签)",
+        "战斗内固定超限强度点数"
+      ],
+      "verificationStatus": "verified"
+    },
+    {
+      "id": "override-factor-yukuai-tier1",
+      "factorId": "532044",
+      "factorName": "愉快·普通",
+      "textSummary": "敌方架势被破坏时，自身造成的超限伤害提高50%。",
+      "targetScope": "self",
+      "attrId": "229",
+      "injectStage": "stage3",
+      "injectMode": "pct",
+      "value": 0.5,
+      "condition": "targetBroken",
+      "requiredDamageTags": [],
+      "verificationStatus": "verified"
+    },
+    {
+      "id": "override-factor-yukuai-tier2",
+      "factorId": "532045",
+      "factorName": "愉快·优良",
+      "textSummary": "敌方架势被破坏时，自身造成的超限伤害提高75%。",
+      "targetScope": "self",
+      "attrId": "229",
+      "injectStage": "stage3",
+      "injectMode": "pct",
+      "value": 0.75,
+      "condition": "targetBroken",
+      "requiredDamageTags": [],
+      "verificationStatus": "verified"
+    },
+    {
+      "id": "override-factor-yukuai-tier3",
+      "factorId": "532046",
+      "factorName": "愉快·卓越",
+      "textSummary": "敌方架势被破坏时，自身造成的超限伤害提高100%。",
+      "targetScope": "self",
+      "attrId": "229",
+      "injectStage": "stage3",
+      "injectMode": "pct",
+      "value": 1.0,
+      "condition": "targetBroken",
+      "requiredDamageTags": [],
+      "verificationStatus": "verified"
+    }
+  ],
+  "generalOverdriveWordingFixes": [
+    {
+      "id": "override-hero-10900161-moyin-stargift",
+      "heroId": "109001",
+      "heroName": "末音",
+      "skillId": "10900161",
+      "skillName": "哈库茵之耀",
+      "uiTextClaim": "自身最终超限伤害提高20%",
+      "actualAttrId": "21",
+      "actualZone": "general_damage_bonus",
+      "value": 0.2,
+      "requiredDamageTags": [
+        "超限"
+      ],
+      "dilutesAdditivelyWithGenDmgBonus": true,
+      "appliesToFireBurnOrLightPeriodic": false,
+      "verificationStatus": "verified"
+    }
+  ],
+  "petDuelOverrides": [
+    {
+      "id": "override-duel-50003705-flamesheep-ult",
+      "petId": "500037",
+      "petName": "焰羊羊",
+      "petSkillId": "50003705",
+      "skillName": "焰羊冲锋",
+      "mode": "arena",
+      "staleUiTextMultiplier": 4.43,
+      "liveMultiplier": 2.8,
+      "energyCost": 470,
+      "verificationStatus": "verified"
+    }
+  ],
+  "coopAndCounterMechanics": {
+    "counterBreakProfessionRatio": {
+      "tier10PercentHeroIds": [
+        "111001",
+        "112001",
+        "199003"
+      ],
+      "tier7PercentDefaultHeroIds": [
+        "101003",
+        "101007",
+        "101008",
+        "101010",
+        "101014",
+        "102001",
+        "103002",
+        "107001",
+        "107002",
+        "107003",
+        "108001",
+        "108002",
+        "108003",
+        "108005",
+        "109001",
+        "109002",
+        "112002",
+        "199001",
+        "199002",
+        "199008"
+      ],
+      "note": "阿比(107003)虽为破坏职业，实装反制技绑定为7.0%标准档。",
+      "verificationStatus": "verified"
+    },
+    "coopStarResonance": {
+      "twoPlayerFinisher": {
+        "name": "裂界轰鸣",
+        "damageTrack": "normal",
+        "element": "火",
+        "clientReadScale": 1.0,
+        "lightHits": 9,
+        "lightA": 2500,
+        "lightB": 1111,
+        "lightCoeff": 0.027775,
+        "finisherHits": 1,
+        "finisherA": 2500,
+        "finisherB": 10000,
+        "finisherCoeff": 0.25,
+        "totalCoeff": 0.499975,
+        "heroEnergyPerHit": 0.5799,
+        "petEnergyPerHit": 2.2799
+      },
+      "threePlayerFinisher": {
+        "name": "星辉裁决",
+        "damageTrack": "normal",
+        "element": "火",
+        "clientReadScale": 1.0,
+        "lightHits": 8,
+        "lightA": 3333,
+        "lightB": 1250,
+        "lightCoeff": 0.0416625,
+        "finisherHits": 1,
+        "finisherA": 3333,
+        "finisherB": 10000,
+        "finisherCoeff": 0.3333,
+        "totalCoeff": 0.6666,
+        "heroEnergyPerHit": 0.5799,
+        "petEnergyPerHit": 2.2799
+      },
+      "verificationStatus": "verified"
+    }
+  },
+  "pendingSkillVerificationsSummary": {
+    "totalNonVerifiedSkills": 76,
+    "partialCount": 44,
+    "pendingCount": 32,
+    "note": "源自 data/raw-cache/details/hero/*.json.gz 技能Lv1~12 breakInfo；多数待核对项为破韧性倍率或部分衍生动作段倍率。"
+  },
+  "pendingSkillVerifications": [
+    {
+      "heroId": "101003",
+      "heroName": "寒悠悠",
+      "skillId": "10100301",
+      "skillName": "鸢回影",
+      "kind": "普攻",
+      "verificationStatus": "partial",
+      "totalSegments": 6,
+      "verifiedSegmentsCount": 1,
+      "pendingSegmentsCount": 5,
+      "pendingSegments": [
+        {
+          "label": "普攻 · 1",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "重击 · 2",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        },
+        {
+          "label": "重击 · 3",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        },
+        {
+          "label": "重击 · 4",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        },
+        {
+          "label": "闪击 · 5",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        }
+      ]
+    },
+    {
+      "heroId": "101003",
+      "heroName": "寒悠悠",
+      "skillId": "10100312",
+      "skillName": "花照夜",
+      "kind": "星鸣技",
+      "verificationStatus": "partial",
+      "totalSegments": 2,
+      "verifiedSegmentsCount": 1,
+      "pendingSegmentsCount": 1,
+      "pendingSegments": [
+        {
+          "label": "星鸣技 · 1",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        }
+      ]
+    },
+    {
+      "heroId": "101003",
+      "heroName": "寒悠悠",
+      "skillId": "10100313",
+      "skillName": "沐星雨",
+      "kind": "星决技",
+      "verificationStatus": "pending",
+      "totalSegments": 1,
+      "verifiedSegmentsCount": 0,
+      "pendingSegmentsCount": 1,
+      "pendingSegments": [
+        {
+          "label": "星决技 · 1",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        }
+      ]
+    },
+    {
+      "heroId": "101003",
+      "heroName": "寒悠悠",
+      "skillId": "10100322",
+      "skillName": "缚风烟",
+      "kind": "星携技",
+      "verificationStatus": "partial",
+      "totalSegments": 3,
+      "verifiedSegmentsCount": 1,
+      "pendingSegmentsCount": 2,
+      "pendingSegments": [
+        {
+          "label": "极限反击 · 2",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        },
+        {
+          "label": "精准防御 · 3",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        }
+      ]
+    },
+    {
+      "heroId": "101007",
+      "heroName": "芃芃",
+      "skillId": "10100701",
+      "skillName": "芃式截拳",
+      "kind": "普攻",
+      "verificationStatus": "partial",
+      "totalSegments": 5,
+      "verifiedSegmentsCount": 2,
+      "pendingSegmentsCount": 3,
+      "pendingSegments": [
+        {
+          "label": "普攻 · 1",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "重击 · 3",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "跃击 · 5",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        }
+      ]
+    },
+    {
+      "heroId": "101007",
+      "heroName": "芃芃",
+      "skillId": "10100722",
+      "skillName": "来打我啊！",
+      "kind": "星携技",
+      "verificationStatus": "partial",
+      "totalSegments": 3,
+      "verifiedSegmentsCount": 1,
+      "pendingSegmentsCount": 2,
+      "pendingSegments": [
+        {
+          "label": "极限反击 · 2",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        },
+        {
+          "label": "精准防御 · 3",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        }
+      ]
+    },
+    {
+      "heroId": "101008",
+      "heroName": "佩佩",
+      "skillId": "10100801",
+      "skillName": "佩式拳掌",
+      "kind": "普攻",
+      "verificationStatus": "partial",
+      "totalSegments": 6,
+      "verifiedSegmentsCount": 2,
+      "pendingSegmentsCount": 4,
+      "pendingSegments": [
+        {
+          "label": "普攻 · 1",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "重击 · 3",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "重击 · 4",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "跃击 · 6",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        }
+      ]
+    },
+    {
+      "heroId": "101008",
+      "heroName": "佩佩",
+      "skillId": "10100812",
+      "skillName": "聚阴纳阳",
+      "kind": "星鸣技",
+      "verificationStatus": "pending",
+      "totalSegments": 3,
+      "verifiedSegmentsCount": 0,
+      "pendingSegmentsCount": 3,
+      "pendingSegments": [
+        {
+          "label": "星鸣技 · 1",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "星鸣技 · 2",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "星结合击 · 3",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        }
+      ]
+    },
+    {
+      "heroId": "101008",
+      "heroName": "佩佩",
+      "skillId": "10100813",
+      "skillName": "佩佩元气弹",
+      "kind": "星决技",
+      "verificationStatus": "pending",
+      "totalSegments": 2,
+      "verifiedSegmentsCount": 0,
+      "pendingSegmentsCount": 2,
+      "pendingSegments": [
+        {
+          "label": "星决技 · 1",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "星决技 · 2",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        }
+      ]
+    },
+    {
+      "heroId": "101008",
+      "heroName": "佩佩",
+      "skillId": "10100821",
+      "skillName": "侠佩掌",
+      "kind": "星携技",
+      "verificationStatus": "partial",
+      "totalSegments": 3,
+      "verifiedSegmentsCount": 2,
+      "pendingSegmentsCount": 1,
+      "pendingSegments": [
+        {
+          "label": "精准防御 · 3",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        }
+      ]
+    },
+    {
+      "heroId": "101008",
+      "heroName": "佩佩",
+      "skillId": "10100862",
+      "skillName": "被动技能2",
+      "kind": "普攻",
+      "verificationStatus": "pending",
+      "totalSegments": 0,
+      "verifiedSegmentsCount": 0,
+      "pendingSegmentsCount": 0,
+      "pendingSegments": []
+    },
+    {
+      "heroId": "101010",
+      "heroName": "涂山小玉",
+      "skillId": "10101001",
+      "skillName": "画扇春",
+      "kind": "普攻",
+      "verificationStatus": "partial",
+      "totalSegments": 8,
+      "verifiedSegmentsCount": 1,
+      "pendingSegmentsCount": 7,
+      "pendingSegments": [
+        {
+          "label": "普攻 · 1",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "普攻 · 2",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "重击 · 3",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "重击 · 4",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        },
+        {
+          "label": "重击 · 5",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "重击 · 6",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "跃击 · 8",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        }
+      ]
+    },
+    {
+      "heroId": "101010",
+      "heroName": "涂山小玉",
+      "skillId": "10101021",
+      "skillName": "驭仙风",
+      "kind": "星携技",
+      "verificationStatus": "partial",
+      "totalSegments": 3,
+      "verifiedSegmentsCount": 1,
+      "pendingSegmentsCount": 2,
+      "pendingSegments": [
+        {
+          "label": "星携技 · 1",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        },
+        {
+          "label": "完美招架 · 3",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        }
+      ]
+    },
+    {
+      "heroId": "101010",
+      "heroName": "涂山小玉",
+      "skillId": "10101062",
+      "skillName": "被动技能2",
+      "kind": "普攻",
+      "verificationStatus": "pending",
+      "totalSegments": 0,
+      "verifiedSegmentsCount": 0,
+      "pendingSegmentsCount": 0,
+      "pendingSegments": []
+    },
+    {
+      "heroId": "101014",
+      "heroName": "兰香子",
+      "skillId": "10101401",
+      "skillName": "湮魂",
+      "kind": "普攻",
+      "verificationStatus": "partial",
+      "totalSegments": 3,
+      "verifiedSegmentsCount": 1,
+      "pendingSegmentsCount": 2,
+      "pendingSegments": [
+        {
+          "label": "普攻 · 1",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "闪击 · 2",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        }
+      ]
+    },
+    {
+      "heroId": "101014",
+      "heroName": "兰香子",
+      "skillId": "10101412",
+      "skillName": "幽寒柩",
+      "kind": "星鸣技",
+      "verificationStatus": "partial",
+      "totalSegments": 6,
+      "verifiedSegmentsCount": 1,
+      "pendingSegmentsCount": 5,
+      "pendingSegments": [
+        {
+          "label": "星鸣技 · 1",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "星鸣技 · 2",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "星鸣技 · 3",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "木棺第三型",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "木棺第三型",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        }
+      ]
+    },
+    {
+      "heroId": "101014",
+      "heroName": "兰香子",
+      "skillId": "10101413",
+      "skillName": "深窟幽兰",
+      "kind": "星决技",
+      "verificationStatus": "partial",
+      "totalSegments": 2,
+      "verifiedSegmentsCount": 1,
+      "pendingSegmentsCount": 1,
+      "pendingSegments": [
+        {
+          "label": "星决技 · 2",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        }
+      ]
+    },
+    {
+      "heroId": "101014",
+      "heroName": "兰香子",
+      "skillId": "10101422",
+      "skillName": "护影箓",
+      "kind": "星携技",
+      "verificationStatus": "pending",
+      "totalSegments": 3,
+      "verifiedSegmentsCount": 0,
+      "pendingSegmentsCount": 3,
+      "pendingSegments": [
+        {
+          "label": "星携技 · 1",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        },
+        {
+          "label": "极限反击 · 2",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        },
+        {
+          "label": "精准防御 · 3",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        }
+      ]
+    },
+    {
+      "heroId": "102001",
+      "heroName": "莉莉",
+      "skillId": "10200101",
+      "skillName": "皇家枪术",
+      "kind": "普攻",
+      "verificationStatus": "partial",
+      "totalSegments": 4,
+      "verifiedSegmentsCount": 3,
+      "pendingSegmentsCount": 1,
+      "pendingSegments": [
+        {
+          "label": "普攻 · 1",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        }
+      ]
+    },
+    {
+      "heroId": "103002",
+      "heroName": "红宝石",
+      "skillId": "10300201",
+      "skillName": "灵感的火花",
+      "kind": "普攻",
+      "verificationStatus": "partial",
+      "totalSegments": 4,
+      "verifiedSegmentsCount": 1,
+      "pendingSegmentsCount": 3,
+      "pendingSegments": [
+        {
+          "label": "普攻 · 1",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "普攻 · 2",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "闪击 · 3",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        }
+      ]
+    },
+    {
+      "heroId": "103002",
+      "heroName": "红宝石",
+      "skillId": "10300212",
+      "skillName": "艺术的舞曲",
+      "kind": "星鸣技",
+      "verificationStatus": "partial",
+      "totalSegments": 2,
+      "verifiedSegmentsCount": 1,
+      "pendingSegmentsCount": 1,
+      "pendingSegments": [
+        {
+          "label": "星结合击 · 2",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        }
+      ]
+    },
+    {
+      "heroId": "103002",
+      "heroName": "红宝石",
+      "skillId": "10300213",
+      "skillName": "封印，解除！",
+      "kind": "星决技",
+      "verificationStatus": "pending",
+      "totalSegments": 1,
+      "verifiedSegmentsCount": 0,
+      "pendingSegmentsCount": 1,
+      "pendingSegments": [
+        {
+          "label": "星决技 · 1",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        }
+      ]
+    },
+    {
+      "heroId": "103002",
+      "heroName": "红宝石",
+      "skillId": "10300221",
+      "skillName": "一瞬的灼热",
+      "kind": "星携技",
+      "verificationStatus": "partial",
+      "totalSegments": 3,
+      "verifiedSegmentsCount": 2,
+      "pendingSegmentsCount": 1,
+      "pendingSegments": [
+        {
+          "label": "星携技 · 1",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        }
+      ]
+    },
+    {
+      "heroId": "107001",
+      "heroName": "西芙莉雅",
+      "skillId": "10700101",
+      "skillName": "疾风之箭",
+      "kind": "普攻",
+      "verificationStatus": "pending",
+      "totalSegments": 8,
+      "verifiedSegmentsCount": 0,
+      "pendingSegmentsCount": 8,
+      "pendingSegments": [
+        {
+          "label": "普攻 · 1",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "普攻 · 2",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "普攻 · 3",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "重击 · 4",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "重击 · 5",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "重击 · 6",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "闪击 · 7",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        },
+        {
+          "label": "跃击 · 8",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        }
+      ]
+    },
+    {
+      "heroId": "107001",
+      "heroName": "西芙莉雅",
+      "skillId": "10700112",
+      "skillName": "穿流之舞",
+      "kind": "星鸣技",
+      "verificationStatus": "pending",
+      "totalSegments": 4,
+      "verifiedSegmentsCount": 0,
+      "pendingSegmentsCount": 4,
+      "pendingSegments": [
+        {
+          "label": "星鸣技 · 1",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "星鸣技 · 2",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "星鸣技 · 3",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "星结合击 · 4",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        }
+      ]
+    },
+    {
+      "heroId": "107001",
+      "heroName": "西芙莉雅",
+      "skillId": "10700121",
+      "skillName": "余音之痕",
+      "kind": "星携技",
+      "verificationStatus": "pending",
+      "totalSegments": 5,
+      "verifiedSegmentsCount": 0,
+      "pendingSegmentsCount": 5,
+      "pendingSegments": [
+        {
+          "label": "星携技 · 1",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        },
+        {
+          "label": "星携技 · 2",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        },
+        {
+          "label": "极限反击 · 3",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        },
+        {
+          "label": "极限反击 · 4",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "精准防御 · 5",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        }
+      ]
+    },
+    {
+      "heroId": "107001",
+      "heroName": "西芙莉雅",
+      "skillId": "10700162",
+      "skillName": "被动技能2",
+      "kind": "普攻",
+      "verificationStatus": "pending",
+      "totalSegments": 0,
+      "verifiedSegmentsCount": 0,
+      "pendingSegmentsCount": 0,
+      "pendingSegments": []
+    },
+    {
+      "heroId": "107002",
+      "heroName": "米砂",
+      "skillId": "10700201",
+      "skillName": "轻语",
+      "kind": "普攻",
+      "verificationStatus": "partial",
+      "totalSegments": 4,
+      "verifiedSegmentsCount": 1,
+      "pendingSegmentsCount": 3,
+      "pendingSegments": [
+        {
+          "label": "普攻 · 1",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "闪击 · 3",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        },
+        {
+          "label": "跃击 · 4",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        }
+      ]
+    },
+    {
+      "heroId": "107002",
+      "heroName": "米砂",
+      "skillId": "10700212",
+      "skillName": "浮茵",
+      "kind": "星鸣技",
+      "verificationStatus": "pending",
+      "totalSegments": 2,
+      "verifiedSegmentsCount": 0,
+      "pendingSegmentsCount": 2,
+      "pendingSegments": [
+        {
+          "label": "星鸣技 · 1",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "星结合击 · 2",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        }
+      ]
+    },
+    {
+      "heroId": "107002",
+      "heroName": "米砂",
+      "skillId": "10700222",
+      "skillName": "林隙留影",
+      "kind": "星携技",
+      "verificationStatus": "pending",
+      "totalSegments": 2,
+      "verifiedSegmentsCount": 0,
+      "pendingSegmentsCount": 2,
+      "pendingSegments": [
+        {
+          "label": "极限反击 · 1",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        },
+        {
+          "label": "精准防御 · 2",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        }
+      ]
+    },
+    {
+      "heroId": "107003",
+      "heroName": "阿比",
+      "skillId": "10700301",
+      "skillName": "阿比快打",
+      "kind": "普攻",
+      "verificationStatus": "partial",
+      "totalSegments": 7,
+      "verifiedSegmentsCount": 4,
+      "pendingSegmentsCount": 3,
+      "pendingSegments": [
+        {
+          "label": "普攻 · 1",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "重击 · 4",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "重击 · 5",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        }
+      ]
+    },
+    {
+      "heroId": "107003",
+      "heroName": "阿比",
+      "skillId": "10700313",
+      "skillName": "饿龙吐息",
+      "kind": "星决技",
+      "verificationStatus": "pending",
+      "totalSegments": 2,
+      "verifiedSegmentsCount": 0,
+      "pendingSegmentsCount": 2,
+      "pendingSegments": [
+        {
+          "label": "星决技 · 1",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "星决技 · 2",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        }
+      ]
+    },
+    {
+      "heroId": "107003",
+      "heroName": "阿比",
+      "skillId": "10700321",
+      "skillName": "阿比咆哮",
+      "kind": "星携技",
+      "verificationStatus": "partial",
+      "totalSegments": 3,
+      "verifiedSegmentsCount": 2,
+      "pendingSegmentsCount": 1,
+      "pendingSegments": [
+        {
+          "label": "完美招架 · 3",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        }
+      ]
+    },
+    {
+      "heroId": "108001",
+      "heroName": "忒拉拉",
+      "skillId": "10800101",
+      "skillName": "狼行焰影",
+      "kind": "普攻",
+      "verificationStatus": "partial",
+      "totalSegments": 5,
+      "verifiedSegmentsCount": 2,
+      "pendingSegmentsCount": 3,
+      "pendingSegments": [
+        {
+          "label": "普攻 · 1",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "重击 · 3",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "跃击 · 5",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        }
+      ]
+    },
+    {
+      "heroId": "108001",
+      "heroName": "忒拉拉",
+      "skillId": "10800113",
+      "skillName": "灼焰烈舞",
+      "kind": "星决技",
+      "verificationStatus": "pending",
+      "totalSegments": 2,
+      "verifiedSegmentsCount": 0,
+      "pendingSegmentsCount": 2,
+      "pendingSegments": [
+        {
+          "label": "星决技 · 1",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "星决技 · 2",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        }
+      ]
+    },
+    {
+      "heroId": "108001",
+      "heroName": "忒拉拉",
+      "skillId": "10800121",
+      "skillName": "奔野之狼",
+      "kind": "星携技",
+      "verificationStatus": "partial",
+      "totalSegments": 3,
+      "verifiedSegmentsCount": 2,
+      "pendingSegmentsCount": 1,
+      "pendingSegments": [
+        {
+          "label": "精准防御 · 3",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        }
+      ]
+    },
+    {
+      "heroId": "108002",
+      "heroName": "璐璐卡",
+      "skillId": "10800201",
+      "skillName": "涟漪之舞",
+      "kind": "普攻",
+      "verificationStatus": "partial",
+      "totalSegments": 6,
+      "verifiedSegmentsCount": 1,
+      "pendingSegmentsCount": 5,
+      "pendingSegments": [
+        {
+          "label": "普攻 · 1",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "重击 · 2",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "重击 · 3",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "重击 · 4",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "闪击 · 5",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        }
+      ]
+    },
+    {
+      "heroId": "108002",
+      "heroName": "璐璐卡",
+      "skillId": "10800212",
+      "skillName": "洑流之源",
+      "kind": "星鸣技",
+      "verificationStatus": "partial",
+      "totalSegments": 2,
+      "verifiedSegmentsCount": 1,
+      "pendingSegmentsCount": 1,
+      "pendingSegments": [
+        {
+          "label": "星鸣技 · 1",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        }
+      ]
+    },
+    {
+      "heroId": "108002",
+      "heroName": "璐璐卡",
+      "skillId": "10800213",
+      "skillName": "万灵的誓约",
+      "kind": "星决技",
+      "verificationStatus": "partial",
+      "totalSegments": 5,
+      "verifiedSegmentsCount": 1,
+      "pendingSegmentsCount": 4,
+      "pendingSegments": [
+        {
+          "label": "降临",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "啃咬",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "撕裂",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "冰锥",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        }
+      ]
+    },
+    {
+      "heroId": "108002",
+      "heroName": "璐璐卡",
+      "skillId": "10800222",
+      "skillName": "幽浪之声",
+      "kind": "星携技",
+      "verificationStatus": "pending",
+      "totalSegments": 2,
+      "verifiedSegmentsCount": 0,
+      "pendingSegmentsCount": 2,
+      "pendingSegments": [
+        {
+          "label": "极限反击 · 1",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        },
+        {
+          "label": "精准防御 · 2",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        }
+      ]
+    },
+    {
+      "heroId": "108003",
+      "heroName": "米蒂",
+      "skillId": "10800301",
+      "skillName": "破空箭",
+      "kind": "普攻",
+      "verificationStatus": "pending",
+      "totalSegments": 8,
+      "verifiedSegmentsCount": 0,
+      "pendingSegmentsCount": 8,
+      "pendingSegments": [
+        {
+          "label": "普攻 · 1",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "重击 · 2",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        },
+        {
+          "label": "重击 · 3",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "重击 · 4",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "重击 · 5",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "重击 · 6",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "闪击 · 7",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        },
+        {
+          "label": "跃击 · 8",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        }
+      ]
+    },
+    {
+      "heroId": "108003",
+      "heroName": "米蒂",
+      "skillId": "10800312",
+      "skillName": "迅风箭",
+      "kind": "星鸣技",
+      "verificationStatus": "partial",
+      "totalSegments": 2,
+      "verifiedSegmentsCount": 1,
+      "pendingSegmentsCount": 1,
+      "pendingSegments": [
+        {
+          "label": "星鸣技 · 1",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        }
+      ]
+    },
+    {
+      "heroId": "108003",
+      "heroName": "米蒂",
+      "skillId": "10800313",
+      "skillName": "雷电强袭",
+      "kind": "星决技",
+      "verificationStatus": "pending",
+      "totalSegments": 2,
+      "verifiedSegmentsCount": 0,
+      "pendingSegmentsCount": 2,
+      "pendingSegments": [
+        {
+          "label": "星决技 · 1",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "星决技 · 2",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        }
+      ]
+    },
+    {
+      "heroId": "108003",
+      "heroName": "米蒂",
+      "skillId": "10800322",
+      "skillName": "唤雷箭",
+      "kind": "星携技",
+      "verificationStatus": "partial",
+      "totalSegments": 3,
+      "verifiedSegmentsCount": 1,
+      "pendingSegmentsCount": 2,
+      "pendingSegments": [
+        {
+          "label": "星携技 · 1",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        },
+        {
+          "label": "精准防御 · 3",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        }
+      ]
+    },
+    {
+      "heroId": "108005",
+      "heroName": "卡塔露",
+      "skillId": "10800501",
+      "skillName": "坚盾乱打",
+      "kind": "普攻",
+      "verificationStatus": "partial",
+      "totalSegments": 5,
+      "verifiedSegmentsCount": 2,
+      "pendingSegmentsCount": 3,
+      "pendingSegments": [
+        {
+          "label": "普攻 · 1",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "普攻 · 2",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "跃击 · 5",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        }
+      ]
+    },
+    {
+      "heroId": "108005",
+      "heroName": "卡塔露",
+      "skillId": "10800512",
+      "skillName": "掩身冲锋",
+      "kind": "星鸣技",
+      "verificationStatus": "partial",
+      "totalSegments": 2,
+      "verifiedSegmentsCount": 1,
+      "pendingSegmentsCount": 1,
+      "pendingSegments": [
+        {
+          "label": "星鸣技 · 1",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        }
+      ]
+    },
+    {
+      "heroId": "108005",
+      "heroName": "卡塔露",
+      "skillId": "10800513",
+      "skillName": "弯角的意志",
+      "kind": "星决技",
+      "verificationStatus": "pending",
+      "totalSegments": 1,
+      "verifiedSegmentsCount": 0,
+      "pendingSegmentsCount": 1,
+      "pendingSegments": [
+        {
+          "label": "星决技 · 1",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        }
+      ]
+    },
+    {
+      "heroId": "108005",
+      "heroName": "卡塔露",
+      "skillId": "10800522",
+      "skillName": "不屈者",
+      "kind": "星携技",
+      "verificationStatus": "partial",
+      "totalSegments": 3,
+      "verifiedSegmentsCount": 1,
+      "pendingSegmentsCount": 2,
+      "pendingSegments": [
+        {
+          "label": "星携技 · 1",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "极限反击 · 2",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        }
+      ]
+    },
+    {
+      "heroId": "109001",
+      "heroName": "末音",
+      "skillId": "10900101",
+      "skillName": "哈库茵剑舞",
+      "kind": "普攻",
+      "verificationStatus": "partial",
+      "totalSegments": 5,
+      "verifiedSegmentsCount": 3,
+      "pendingSegmentsCount": 2,
+      "pendingSegments": [
+        {
+          "label": "普攻 · 1",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "普攻 · 2",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        }
+      ]
+    },
+    {
+      "heroId": "109001",
+      "heroName": "末音",
+      "skillId": "10900112",
+      "skillName": "涌雷动之跃",
+      "kind": "星鸣技",
+      "verificationStatus": "partial",
+      "totalSegments": 3,
+      "verifiedSegmentsCount": 2,
+      "pendingSegmentsCount": 1,
+      "pendingSegments": [
+        {
+          "label": "星鸣技 · 2",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        }
+      ]
+    },
+    {
+      "heroId": "109001",
+      "heroName": "末音",
+      "skillId": "10900121",
+      "skillName": "凝飓风之旋",
+      "kind": "星携技",
+      "verificationStatus": "partial",
+      "totalSegments": 4,
+      "verifiedSegmentsCount": 3,
+      "pendingSegmentsCount": 1,
+      "pendingSegments": [
+        {
+          "label": "星携技 · 2",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        }
+      ]
+    },
+    {
+      "heroId": "109001",
+      "heroName": "末音",
+      "skillId": "10900162",
+      "skillName": "被动技能2",
+      "kind": "普攻",
+      "verificationStatus": "pending",
+      "totalSegments": 0,
+      "verifiedSegmentsCount": 0,
+      "pendingSegmentsCount": 0,
+      "pendingSegments": []
+    },
+    {
+      "heroId": "109002",
+      "heroName": "夏儿",
+      "skillId": "10900201",
+      "skillName": "流水贯石",
+      "kind": "普攻",
+      "verificationStatus": "partial",
+      "totalSegments": 6,
+      "verifiedSegmentsCount": 4,
+      "pendingSegmentsCount": 2,
+      "pendingSegments": [
+        {
+          "label": "普攻 · 1",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "重击 · 4",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        }
+      ]
+    },
+    {
+      "heroId": "111001",
+      "heroName": "法兰塔",
+      "skillId": "11100101",
+      "skillName": "疾风投羽",
+      "kind": "普攻",
+      "verificationStatus": "partial",
+      "totalSegments": 6,
+      "verifiedSegmentsCount": 3,
+      "pendingSegmentsCount": 3,
+      "pendingSegments": [
+        {
+          "label": "普攻 · 1",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "普攻 · 2",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "普攻 · 3",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        }
+      ]
+    },
+    {
+      "heroId": "111001",
+      "heroName": "法兰塔",
+      "skillId": "11100113",
+      "skillName": "风暴再临",
+      "kind": "星决技",
+      "verificationStatus": "pending",
+      "totalSegments": 2,
+      "verifiedSegmentsCount": 0,
+      "pendingSegmentsCount": 2,
+      "pendingSegments": [
+        {
+          "label": "星决技 · 1",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "星决技 · 2",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        }
+      ]
+    },
+    {
+      "heroId": "111001",
+      "heroName": "法兰塔",
+      "skillId": "11100121",
+      "skillName": "追猎之翼",
+      "kind": "星携技",
+      "verificationStatus": "partial",
+      "totalSegments": 3,
+      "verifiedSegmentsCount": 1,
+      "pendingSegmentsCount": 2,
+      "pendingSegments": [
+        {
+          "label": "星携技 · 1",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "完美招架 · 3",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        }
+      ]
+    },
+    {
+      "heroId": "112001",
+      "heroName": "姬瑟贝露",
+      "skillId": "11200101",
+      "skillName": "女仆的清扫",
+      "kind": "普攻",
+      "verificationStatus": "partial",
+      "totalSegments": 10,
+      "verifiedSegmentsCount": 3,
+      "pendingSegmentsCount": 7,
+      "pendingSegments": [
+        {
+          "label": "普攻 · 1",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "重击 · 3",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "重击 · 4",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "重击 · 5",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "重击 · 6",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "重击 · 7",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "重击 · 8",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        }
+      ]
+    },
+    {
+      "heroId": "112001",
+      "heroName": "姬瑟贝露",
+      "skillId": "11200113",
+      "skillName": "女仆的逐客令",
+      "kind": "星决技",
+      "verificationStatus": "pending",
+      "totalSegments": 2,
+      "verifiedSegmentsCount": 0,
+      "pendingSegmentsCount": 2,
+      "pendingSegments": [
+        {
+          "label": "星决技 · 1",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "星决技 · 2",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        }
+      ]
+    },
+    {
+      "heroId": "112001",
+      "heroName": "姬瑟贝露",
+      "skillId": "11200121",
+      "skillName": "女仆的心得",
+      "kind": "星携技",
+      "verificationStatus": "partial",
+      "totalSegments": 3,
+      "verifiedSegmentsCount": 2,
+      "pendingSegmentsCount": 1,
+      "pendingSegments": [
+        {
+          "label": "星携技 · 1",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        }
+      ]
+    },
+    {
+      "heroId": "112002",
+      "heroName": "艾妮丝",
+      "skillId": "11200201",
+      "skillName": "慈爱的惩戒",
+      "kind": "普攻",
+      "verificationStatus": "pending",
+      "totalSegments": 5,
+      "verifiedSegmentsCount": 0,
+      "pendingSegmentsCount": 5,
+      "pendingSegments": [
+        {
+          "label": "普攻 · 1",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "重击 · 2",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "重击 · 3",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "闪击 · 4",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        },
+        {
+          "label": "跃击 · 5",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        }
+      ]
+    },
+    {
+      "heroId": "112002",
+      "heroName": "艾妮丝",
+      "skillId": "11200212",
+      "skillName": "不许捣乱哦",
+      "kind": "星鸣技",
+      "verificationStatus": "partial",
+      "totalSegments": 2,
+      "verifiedSegmentsCount": 1,
+      "pendingSegmentsCount": 1,
+      "pendingSegments": [
+        {
+          "label": "星鸣技 · 1",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        }
+      ]
+    },
+    {
+      "heroId": "112002",
+      "heroName": "艾妮丝",
+      "skillId": "11200213",
+      "skillName": "治疗时间到",
+      "kind": "星决技",
+      "verificationStatus": "pending",
+      "totalSegments": 1,
+      "verifiedSegmentsCount": 0,
+      "pendingSegmentsCount": 1,
+      "pendingSegments": [
+        {
+          "label": "星决技 · 1",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        }
+      ]
+    },
+    {
+      "heroId": "112002",
+      "heroName": "艾妮丝",
+      "skillId": "11200222",
+      "skillName": "后勤保障",
+      "kind": "星携技",
+      "verificationStatus": "pending",
+      "totalSegments": 2,
+      "verifiedSegmentsCount": 0,
+      "pendingSegmentsCount": 2,
+      "pendingSegments": [
+        {
+          "label": "极限反击 · 1",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        },
+        {
+          "label": "精准防御 · 2",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        }
+      ]
+    },
+    {
+      "heroId": "112002",
+      "heroName": "艾妮丝",
+      "skillId": "11200262",
+      "skillName": "被动技能2",
+      "kind": "普攻",
+      "verificationStatus": "pending",
+      "totalSegments": 0,
+      "verifiedSegmentsCount": 0,
+      "pendingSegmentsCount": 0,
+      "pendingSegments": []
+    },
+    {
+      "heroId": "199001",
+      "heroName": "星临者（女）",
+      "skillId": "19900101",
+      "skillName": "跃动之星",
+      "kind": "普攻",
+      "verificationStatus": "partial",
+      "totalSegments": 6,
+      "verifiedSegmentsCount": 3,
+      "pendingSegmentsCount": 3,
+      "pendingSegments": [
+        {
+          "label": "普攻 · 1",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "重击 · 3",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        },
+        {
+          "label": "重击 · 4",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        }
+      ]
+    },
+    {
+      "heroId": "199001",
+      "heroName": "星临者（女）",
+      "skillId": "19900112",
+      "skillName": "明耀之光",
+      "kind": "星鸣技",
+      "verificationStatus": "partial",
+      "totalSegments": 3,
+      "verifiedSegmentsCount": 1,
+      "pendingSegmentsCount": 2,
+      "pendingSegments": [
+        {
+          "label": "星鸣技 · 1",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        },
+        {
+          "label": "星鸣技 · 2",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        }
+      ]
+    },
+    {
+      "heroId": "199001",
+      "heroName": "星临者（女）",
+      "skillId": "19900162",
+      "skillName": "被动技能2",
+      "kind": "普攻",
+      "verificationStatus": "pending",
+      "totalSegments": 0,
+      "verifiedSegmentsCount": 0,
+      "pendingSegmentsCount": 0,
+      "pendingSegments": []
+    },
+    {
+      "heroId": "199002",
+      "heroName": "星临者（男）",
+      "skillId": "19900201",
+      "skillName": "跃动之星",
+      "kind": "普攻",
+      "verificationStatus": "partial",
+      "totalSegments": 6,
+      "verifiedSegmentsCount": 3,
+      "pendingSegmentsCount": 3,
+      "pendingSegments": [
+        {
+          "label": "普攻 · 1",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "重击 · 3",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        },
+        {
+          "label": "重击 · 4",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        }
+      ]
+    },
+    {
+      "heroId": "199002",
+      "heroName": "星临者（男）",
+      "skillId": "19900212",
+      "skillName": "明耀之光",
+      "kind": "星鸣技",
+      "verificationStatus": "partial",
+      "totalSegments": 3,
+      "verifiedSegmentsCount": 1,
+      "pendingSegmentsCount": 2,
+      "pendingSegments": [
+        {
+          "label": "星鸣技 · 1",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        },
+        {
+          "label": "星鸣技 · 2",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        }
+      ]
+    },
+    {
+      "heroId": "199002",
+      "heroName": "星临者（男）",
+      "skillId": "19900262",
+      "skillName": "被动技能2",
+      "kind": "普攻",
+      "verificationStatus": "pending",
+      "totalSegments": 0,
+      "verifiedSegmentsCount": 0,
+      "pendingSegmentsCount": 0,
+      "pendingSegments": []
+    },
+    {
+      "heroId": "199003",
+      "heroName": "诺诺",
+      "skillId": "19900301",
+      "skillName": "咻咻嘿咻",
+      "kind": "普攻",
+      "verificationStatus": "partial",
+      "totalSegments": 3,
+      "verifiedSegmentsCount": 2,
+      "pendingSegmentsCount": 1,
+      "pendingSegments": [
+        {
+          "label": "普攻 · 1",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        }
+      ]
+    },
+    {
+      "heroId": "199003",
+      "heroName": "诺诺",
+      "skillId": "19900313",
+      "skillName": "呼拉拉猛锤",
+      "kind": "星决技",
+      "verificationStatus": "pending",
+      "totalSegments": 1,
+      "verifiedSegmentsCount": 0,
+      "pendingSegmentsCount": 1,
+      "pendingSegments": [
+        {
+          "label": "星决技 · 1",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        }
+      ]
+    },
+    {
+      "heroId": "199008",
+      "heroName": "枫糖",
+      "skillId": "19900801",
+      "skillName": "星喵舞步",
+      "kind": "普攻",
+      "verificationStatus": "pending",
+      "totalSegments": 5,
+      "verifiedSegmentsCount": 0,
+      "pendingSegmentsCount": 5,
+      "pendingSegments": [
+        {
+          "label": "普攻 · 1",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "重击 · 2",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        },
+        {
+          "label": "重击 · 3",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "闪击 · 4",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        },
+        {
+          "label": "跃击 · 5",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        }
+      ]
+    },
+    {
+      "heroId": "199008",
+      "heroName": "枫糖",
+      "skillId": "19900812",
+      "skillName": "闪亮旋风",
+      "kind": "星鸣技",
+      "verificationStatus": "partial",
+      "totalSegments": 2,
+      "verifiedSegmentsCount": 1,
+      "pendingSegmentsCount": 1,
+      "pendingSegments": [
+        {
+          "label": "星结合击 · 2",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        }
+      ]
+    },
+    {
+      "heroId": "199008",
+      "heroName": "枫糖",
+      "skillId": "19900813",
+      "skillName": "肉垫冲击",
+      "kind": "星决技",
+      "verificationStatus": "pending",
+      "totalSegments": 2,
+      "verifiedSegmentsCount": 0,
+      "pendingSegmentsCount": 2,
+      "pendingSegments": [
+        {
+          "label": "星决技 · 1",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "星决技 · 2",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        }
+      ]
+    },
+    {
+      "heroId": "199008",
+      "heroName": "枫糖",
+      "skillId": "19900822",
+      "skillName": "元气鼓舞",
+      "kind": "星携技",
+      "verificationStatus": "pending",
+      "totalSegments": 3,
+      "verifiedSegmentsCount": 0,
+      "pendingSegmentsCount": 3,
+      "pendingSegments": [
+        {
+          "label": "星携技 · 1",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        },
+        {
+          "label": "极限反击 · 2",
+          "status": "pending",
+          "result": "整招合计待核（旧站三测口径见伤害详细配置）"
+        },
+        {
+          "label": "完美招架 · 3",
+          "status": "pending",
+          "result": "破韧性倍率待核对"
+        }
+      ]
+    }
+  ],
+  "skillOverdriveTriggers": {
+    "10101001": [
+      {
+        "segmentIds": ["special_heavy", "enhanced_special_heavy"],
+        "element": "风",
+        "multiElementMode": "single",
+        "elementOptions": [
+          {
+            "element": "风",
+            "triggerCount": 1,
+            "defaultMarkStacks": 1,
+            "maxMarkStacks": 1,
+            "consumptionMode": "per-trigger"
+          }
+        ],
+        "triggerCount": 1,
+        "defaultMarkStacks": 1,
+        "maxMarkStacks": 1,
+        "constellationUpgrades": [
+          {
+            "minConstellation": 6,
+            "maxMarkStacks": 2,
+            "notes": "C6千里寄相思：施放特殊重击或强化特殊重击时至多可消耗2枚风印记"
+          }
+        ],
+        "sourceText": "可消耗1枚风印记造成1次超限伤害",
+        "confidence": "exact"
+      }
+    ],
+    "10101012": [
+      {
+        "segmentIds": ["skill"],
+        "element": "光",
+        "multiElementMode": "single",
+        "elementOptions": [
+          {
+            "element": "光",
+            "triggerCount": 1,
+            "defaultMarkStacks": 1,
+            "maxMarkStacks": 1,
+            "consumptionMode": "per-trigger"
+          }
+        ],
+        "triggerCount": 1,
+        "defaultMarkStacks": 1,
+        "maxMarkStacks": 1,
+        "sourceText": "可消耗1枚光印记，造成1次超限伤害",
+        "confidence": "exact"
+      }
+    ],
+    "10101013": [
+      {
+        "segmentIds": ["ultimate"],
+        "element": "风",
+        "multiElementMode": "simultaneous",
+        "elementOptions": [
+          {
+            "element": "风",
+            "triggerCount": 3,
+            "defaultMarkStacks": 1,
+            "maxMarkStacks": 1,
+            "consumptionMode": "per-mark"
+          },
+          {
+            "element": "光",
+            "triggerCount": 3,
+            "defaultMarkStacks": 1,
+            "maxMarkStacks": 1,
+            "consumptionMode": "per-mark"
+          }
+        ],
+        "triggerCount": 3,
+        "defaultMarkStacks": 1,
+        "maxMarkStacks": 3,
+        "sourceText": "可消耗至多3枚风印记与至多3枚光印记，每消耗1枚印记造成1次该印记对应属性的超限伤害",
+        "confidence": "exact",
+        "notes": "每消耗1枚印记分别触发1次1层对应属性超限伤害；默认按1风+1光或用户自选印记数量估算"
+      }
+    ],
+    "10101021": [
+      {
+        "segmentIds": ["coop"],
+        "element": "风",
+        "multiElementMode": "single",
+        "elementOptions": [
+          {
+            "element": "风",
+            "triggerCount": 1,
+            "defaultMarkStacks": 1,
+            "maxMarkStacks": 1,
+            "consumptionMode": "per-trigger"
+          }
+        ],
+        "triggerCount": 1,
+        "defaultMarkStacks": 1,
+        "maxMarkStacks": 1,
+        "sourceText": "命中敌方后，可消耗1枚风印记造成1次超限伤害",
+        "confidence": "exact"
+      }
+    ],
+    "10300212": [
+      {
+        "segmentIds": ["skill"],
+        "element": "火",
+        "multiElementMode": "single",
+        "elementOptions": [
+          {
+            "element": "火",
+            "triggerCount": 1,
+            "defaultMarkStacks": 1,
+            "maxMarkStacks": 1,
+            "consumptionMode": "per-trigger"
+          }
+        ],
+        "triggerCount": 1,
+        "defaultMarkStacks": 1,
+        "maxMarkStacks": 1,
+        "sourceText": "可消耗1枚火印记，造成1次超限伤害",
+        "confidence": "exact"
+      }
+    ],
+    "10300213": [
+      {
+        "segmentIds": ["ultimate"],
+        "element": "火",
+        "multiElementMode": "simultaneous",
+        "elementOptions": [
+          {
+            "element": "火",
+            "triggerCount": 1,
+            "defaultMarkStacks": 1,
+            "maxMarkStacks": 1,
+            "consumptionMode": "per-trigger"
+          },
+          {
+            "element": "雷",
+            "triggerCount": 1,
+            "defaultMarkStacks": 1,
+            "maxMarkStacks": 1,
+            "consumptionMode": "per-trigger"
+          }
+        ],
+        "triggerCount": 1,
+        "defaultMarkStacks": 1,
+        "maxMarkStacks": 1,
+        "sourceText": "可消耗1枚雷印记与1枚火印记，每消耗1枚印记造成1次该印记对应属性的超限伤害",
+        "confidence": "exact"
+      }
+    ],
+    "10300221": [
+      {
+        "segmentIds": ["coop"],
+        "element": "雷",
+        "multiElementMode": "single",
+        "elementOptions": [
+          {
+            "element": "雷",
+            "triggerCount": 1,
+            "defaultMarkStacks": 1,
+            "maxMarkStacks": 1,
+            "consumptionMode": "per-trigger"
+          }
+        ],
+        "triggerCount": 1,
+        "defaultMarkStacks": 1,
+        "maxMarkStacks": 1,
+        "sourceText": "可消耗1枚雷印记，造成1次超限伤害",
+        "confidence": "exact",
+        "notes": "文本明确消耗1枚雷印记（原始数据组另有未写进文本的火超限残余组[3]）"
+      }
+    ],
+    "10700101": [
+      {
+        "segmentIds": ["heavy", "heavy_bloom4"],
+        "element": "木",
+        "multiElementMode": "exclusive",
+        "elementOptions": [
+          {
+            "element": "木",
+            "triggerCount": 1,
+            "defaultMarkStacks": 1,
+            "maxMarkStacks": 1,
+            "consumptionMode": "per-trigger"
+          },
+          {
+            "element": "风",
+            "triggerCount": 1,
+            "defaultMarkStacks": 1,
+            "maxMarkStacks": 1,
+            "consumptionMode": "per-trigger"
+          }
+        ],
+        "triggerCount": 1,
+        "defaultMarkStacks": 1,
+        "maxMarkStacks": 1,
+        "sourceText": "拥有4层「绽放」效果时，重击可消耗1枚风印记或1枚木印记，造成1次对应属性超限伤害",
+        "confidence": "exact",
+        "conditionalNote": "需拥有4层「绽放」效果"
+      }
+    ],
+    "10700112": [
+      {
+        "segmentIds": ["skill"],
+        "element": "木",
+        "multiElementMode": "single",
+        "elementOptions": [
+          {
+            "element": "木",
+            "triggerCount": 1,
+            "defaultMarkStacks": 1,
+            "maxMarkStacks": 1,
+            "consumptionMode": "per-trigger"
+          }
+        ],
+        "triggerCount": 1,
+        "defaultMarkStacks": 1,
+        "maxMarkStacks": 1,
+        "sourceText": "第一击命中时，可消耗1枚木印记造成1次超限伤害",
+        "confidence": "exact"
+      }
+    ],
+    "10700113": [
+      {
+        "segmentIds": ["ultimate"],
+        "element": "木",
+        "multiElementMode": "simultaneous",
+        "elementOptions": [
+          {
+            "element": "风",
+            "triggerCount": 1,
+            "defaultMarkStacks": 2,
+            "maxMarkStacks": 2,
+            "consumptionMode": "per-trigger"
+          },
+          {
+            "element": "木",
+            "triggerCount": 1,
+            "defaultMarkStacks": 2,
+            "maxMarkStacks": 2,
+            "consumptionMode": "per-trigger"
+          }
+        ],
+        "triggerCount": 2,
+        "defaultMarkStacks": 2,
+        "maxMarkStacks": 2,
+        "constellationUpgrades": [
+          {
+            "minConstellation": 4,
+            "notes": "C4光隙透影：消耗风印记时额外获得1枚木印记并额外消耗1枚木印记造成1次超限伤害"
+          }
+        ],
+        "sourceText": "可消耗至多2枚风印记与至多2枚木印记，至多触发2次超限伤害，每次消耗单属性的全部印记，造成该属性的超限伤害",
+        "confidence": "exact"
+      }
+    ],
+    "10700213": [
+      {
+        "segmentIds": ["ultimate"],
+        "element": "木",
+        "multiElementMode": "exclusive",
+        "elementOptions": [
+          {
+            "element": "木",
+            "triggerCount": 1,
+            "defaultMarkStacks": 1,
+            "maxMarkStacks": 1,
+            "consumptionMode": "per-trigger"
+          },
+          {
+            "element": "风",
+            "triggerCount": 1,
+            "defaultMarkStacks": 1,
+            "maxMarkStacks": 1,
+            "consumptionMode": "per-trigger"
+          }
+        ],
+        "triggerCount": 1,
+        "defaultMarkStacks": 1,
+        "maxMarkStacks": 1,
+        "sourceText": "可消耗1枚木印记或1枚风印记，造成1次对应属性的超限伤害",
+        "confidence": "exact"
+      }
+    ],
+    "10700301": [
+      {
+        "segmentIds": ["heavy_3"],
+        "element": "水",
+        "multiElementMode": "exclusive",
+        "elementOptions": [
+          {
+            "element": "水",
+            "triggerCount": 1,
+            "defaultMarkStacks": 2,
+            "maxMarkStacks": 2,
+            "consumptionMode": "per-trigger"
+          },
+          {
+            "element": "木",
+            "triggerCount": 1,
+            "defaultMarkStacks": 2,
+            "maxMarkStacks": 2,
+            "consumptionMode": "per-trigger"
+          }
+        ],
+        "triggerCount": 1,
+        "defaultMarkStacks": 2,
+        "maxMarkStacks": 2,
+        "sourceText": "最后一段可消耗2枚水印记或2枚木印记，造成1次对应属性超限伤害",
+        "confidence": "exact"
+      }
+    ],
+    "10700313": [
+      {
+        "segmentIds": ["ultimate"],
+        "element": "水",
+        "multiElementMode": "exclusive",
+        "elementOptions": [
+          {
+            "element": "水",
+            "triggerCount": 1,
+            "defaultMarkStacks": 2,
+            "maxMarkStacks": 2,
+            "consumptionMode": "per-trigger"
+          },
+          {
+            "element": "木",
+            "triggerCount": 1,
+            "defaultMarkStacks": 2,
+            "maxMarkStacks": 2,
+            "consumptionMode": "per-trigger"
+          }
+        ],
+        "triggerCount": 1,
+        "defaultMarkStacks": 2,
+        "maxMarkStacks": 2,
+        "sourceText": "可消耗至多2枚水印记或至多2枚木印记，每次消耗单属性的全部印记，造成1次对应属性超限伤害",
+        "confidence": "exact"
+      }
+    ],
+    "10800101": [
+      {
+        "segmentIds": ["a5", "derived_heavy"],
+        "element": "火",
+        "multiElementMode": "single",
+        "elementOptions": [
+          {
+            "element": "火",
+            "triggerCount": 1,
+            "defaultMarkStacks": 1,
+            "maxMarkStacks": 1,
+            "consumptionMode": "per-trigger"
+          }
+        ],
+        "triggerCount": 1,
+        "defaultMarkStacks": 1,
+        "maxMarkStacks": 1,
+        "sourceText": "第五段攻击/派生重击命中敌方时，可消耗1枚火印记，造成1次超限伤害",
+        "confidence": "exact"
+      }
+    ],
+    "10800113": [
+      {
+        "segmentIds": ["ultimate"],
+        "element": "火",
+        "multiElementMode": "simultaneous",
+        "elementOptions": [
+          {
+            "element": "火",
+            "triggerCount": 1,
+            "defaultMarkStacks": 2,
+            "maxMarkStacks": 2,
+            "consumptionMode": "per-trigger"
+          },
+          {
+            "element": "风",
+            "triggerCount": 1,
+            "defaultMarkStacks": 2,
+            "maxMarkStacks": 2,
+            "consumptionMode": "per-trigger"
+          }
+        ],
+        "triggerCount": 2,
+        "defaultMarkStacks": 2,
+        "maxMarkStacks": 2,
+        "sourceText": "可消耗至多2枚火印记与至多2枚风印记，至多触发2次超限伤害，每次消耗单属性的全部印记，造成该属性的超限伤害",
+        "confidence": "exact"
+      }
+    ],
+    "10800213": [
+      {
+        "segmentIds": ["ultimate"],
+        "element": "水",
+        "multiElementMode": "exclusive",
+        "elementOptions": [
+          {
+            "element": "水",
+            "triggerCount": 1,
+            "defaultMarkStacks": 1,
+            "maxMarkStacks": 1,
+            "consumptionMode": "per-trigger"
+          },
+          {
+            "element": "冰",
+            "triggerCount": 1,
+            "defaultMarkStacks": 1,
+            "maxMarkStacks": 1,
+            "consumptionMode": "per-trigger"
+          }
+        ],
+        "triggerCount": 1,
+        "defaultMarkStacks": 1,
+        "maxMarkStacks": 1,
+        "sourceText": "可消耗1枚水印记或1枚冰印记，造成1次对应属性超限伤害",
+        "confidence": "exact"
+      }
+    ],
+    "10800512": [
+      {
+        "segmentIds": ["skill"],
+        "element": "地",
+        "multiElementMode": "exclusive",
+        "elementOptions": [
+          {
+            "element": "地",
+            "triggerCount": 1,
+            "defaultMarkStacks": 1,
+            "maxMarkStacks": 1,
+            "consumptionMode": "per-trigger"
+          },
+          {
+            "element": "火",
+            "triggerCount": 1,
+            "defaultMarkStacks": 1,
+            "maxMarkStacks": 1,
+            "consumptionMode": "per-trigger"
+          }
+        ],
+        "triggerCount": 1,
+        "defaultMarkStacks": 1,
+        "maxMarkStacks": 1,
+        "sourceText": "若拥有重击、精准防御或星决技获得的护盾，则最后一击可消耗1枚火印记或1枚地印记，造成1次对应属性超限伤害",
+        "confidence": "exact",
+        "conditionalNote": "需要护盾条件"
+      }
+    ],
+    "10900101": [
+      {
+        "segmentIds": ["a4"],
+        "element": "雷",
+        "multiElementMode": "single",
+        "elementOptions": [
+          {
+            "element": "雷",
+            "triggerCount": 1,
+            "defaultMarkStacks": 1,
+            "maxMarkStacks": 1,
+            "consumptionMode": "per-trigger"
+          }
+        ],
+        "triggerCount": 1,
+        "defaultMarkStacks": 1,
+        "maxMarkStacks": 1,
+        "sourceText": "拥有「璀璨」效果时，第四段攻击命中后，可消耗1枚雷印记造成1次超限伤害",
+        "confidence": "exact",
+        "conditionalNote": "需处于「璀璨」状态"
+      }
+    ],
+    "10900112": [
+      {
+        "segmentIds": ["skill_followup"],
+        "element": "雷",
+        "multiElementMode": "single",
+        "elementOptions": [
+          {
+            "element": "雷",
+            "triggerCount": 1,
+            "defaultMarkStacks": 1,
+            "maxMarkStacks": 1,
+            "consumptionMode": "per-trigger"
+          }
+        ],
+        "triggerCount": 1,
+        "defaultMarkStacks": 1,
+        "maxMarkStacks": 1,
+        "sourceText": "追击命中敌方后，可消耗1枚雷印记，造成1次超限伤害",
+        "confidence": "exact"
+      }
+    ],
+    "10900113": [
+      {
+        "segmentIds": ["ultimate"],
+        "element": "雷",
+        "multiElementMode": "simultaneous",
+        "elementOptions": [
+          {
+            "element": "雷",
+            "triggerCount": 1,
+            "defaultMarkStacks": 2,
+            "maxMarkStacks": 2,
+            "consumptionMode": "per-trigger"
+          },
+          {
+            "element": "风",
+            "triggerCount": 1,
+            "defaultMarkStacks": 2,
+            "maxMarkStacks": 2,
+            "consumptionMode": "per-trigger"
+          }
+        ],
+        "triggerCount": 2,
+        "defaultMarkStacks": 2,
+        "maxMarkStacks": 2,
+        "sourceText": "可消耗至多2枚雷印记与至多2枚风印记，至多触发2次超限伤害，每次消耗单属性的全部印记，造成该属性的超限伤害",
+        "confidence": "exact"
+      }
+    ],
+    "10900121": [
+      {
+        "segmentIds": ["coop", "parry"],
+        "element": "雷",
+        "multiElementMode": "single",
+        "elementOptions": [
+          {
+            "element": "雷",
+            "triggerCount": 1,
+            "defaultMarkStacks": 1,
+            "maxMarkStacks": 1,
+            "consumptionMode": "per-trigger"
+          }
+        ],
+        "triggerCount": 1,
+        "defaultMarkStacks": 1,
+        "maxMarkStacks": 1,
+        "sourceText": "星携技派生追击 / 完美招架反击命中敌方后，可消耗1枚雷印记造成1次超限伤害",
+        "confidence": "exact"
+      }
+    ],
+    "11100101": [
+      {
+        "segmentIds": ["pursuit_2", "pursuit_3"],
+        "element": "风",
+        "multiElementMode": "exclusive",
+        "elementOptions": [
+          {
+            "element": "风",
+            "triggerCount": 1,
+            "defaultMarkStacks": 1,
+            "maxMarkStacks": 1,
+            "consumptionMode": "per-trigger"
+          },
+          {
+            "element": "雷",
+            "triggerCount": 1,
+            "defaultMarkStacks": 1,
+            "maxMarkStacks": 1,
+            "consumptionMode": "per-trigger"
+          }
+        ],
+        "triggerCount": 1,
+        "defaultMarkStacks": 1,
+        "maxMarkStacks": 1,
+        "sourceText": "追击第二段或第三段命中敌方时，可消耗1枚风印记或1枚雷印记，造成1次对应属性超限伤害",
+        "confidence": "exact"
+      }
+    ],
+    "11100112": [
+      {
+        "segmentIds": ["skill"],
+        "element": "风",
+        "multiElementMode": "single",
+        "elementOptions": [
+          {
+            "element": "风",
+            "triggerCount": 1,
+            "defaultMarkStacks": 1,
+            "maxMarkStacks": 1,
+            "consumptionMode": "per-trigger"
+          }
+        ],
+        "triggerCount": 1,
+        "defaultMarkStacks": 1,
+        "maxMarkStacks": 1,
+        "sourceText": "原始动作组[4]包含风属性overdrive伤害，但技能文本仅说明获得2枚风印记、未写消耗印记触发超限",
+        "confidence": "inferred",
+        "notes": "文本与raw-group不一致，默认仅供参考不作必发断言"
+      }
+    ],
+    "11100113": [
+      {
+        "segmentIds": ["ultimate"],
+        "element": "风",
+        "multiElementMode": "exclusive",
+        "elementOptions": [
+          {
+            "element": "风",
+            "triggerCount": 1,
+            "defaultMarkStacks": 2,
+            "maxMarkStacks": 2,
+            "consumptionMode": "per-trigger"
+          },
+          {
+            "element": "雷",
+            "triggerCount": 1,
+            "defaultMarkStacks": 2,
+            "maxMarkStacks": 2,
+            "consumptionMode": "per-trigger"
+          }
+        ],
+        "triggerCount": 1,
+        "defaultMarkStacks": 2,
+        "maxMarkStacks": 2,
+        "sourceText": "可消耗2枚风印记或2枚雷印记，造成1次对应属性超限伤害",
+        "confidence": "exact"
+      }
+    ],
+    "11200101": [
+      {
+        "segmentIds": ["heavy_2_full"],
+        "element": "雷",
+        "multiElementMode": "exclusive",
+        "elementOptions": [
+          {
+            "element": "雷",
+            "triggerCount": 1,
+            "defaultMarkStacks": 1,
+            "maxMarkStacks": 1,
+            "consumptionMode": "per-trigger"
+          },
+          {
+            "element": "暗",
+            "triggerCount": 1,
+            "defaultMarkStacks": 1,
+            "maxMarkStacks": 1,
+            "consumptionMode": "per-trigger"
+          }
+        ],
+        "triggerCount": 1,
+        "defaultMarkStacks": 1,
+        "maxMarkStacks": 1,
+        "sourceText": "重击二型满蓄力可消耗1枚雷印记或1枚暗印记，造成1次对应属性超限伤害",
+        "confidence": "exact"
+      },
+      {
+        "segmentIds": ["heavy_3_full"],
+        "element": "雷",
+        "multiElementMode": "exclusive",
+        "elementOptions": [
+          {
+            "element": "雷",
+            "triggerCount": 2,
+            "defaultMarkStacks": 1,
+            "maxMarkStacks": 1,
+            "consumptionMode": "per-mark"
+          },
+          {
+            "element": "暗",
+            "triggerCount": 2,
+            "defaultMarkStacks": 1,
+            "maxMarkStacks": 1,
+            "consumptionMode": "per-mark"
+          }
+        ],
+        "triggerCount": 2,
+        "defaultMarkStacks": 1,
+        "maxMarkStacks": 2,
+        "sourceText": "重击三型满蓄力可消耗至多2枚雷印记或至多2枚暗印记，每消耗1枚印记造成1次该印记对应属性的超限伤害",
+        "confidence": "exact"
+      }
+    ],
+    "11200113": [
+      {
+        "segmentIds": ["ultimate"],
+        "element": "雷",
+        "multiElementMode": "exclusive",
+        "elementOptions": [
+          {
+            "element": "雷",
+            "triggerCount": 2,
+            "defaultMarkStacks": 1,
+            "maxMarkStacks": 1,
+            "consumptionMode": "per-mark"
+          },
+          {
+            "element": "暗",
+            "triggerCount": 2,
+            "defaultMarkStacks": 1,
+            "maxMarkStacks": 1,
+            "consumptionMode": "per-mark"
+          }
+        ],
+        "triggerCount": 2,
+        "defaultMarkStacks": 1,
+        "maxMarkStacks": 2,
+        "sourceText": "可消耗至多2枚雷印记或至多2枚暗印记，每消耗1枚印记造成1次该印记对应属性的超限伤害",
+        "confidence": "exact"
+      }
+    ],
+    "11200213": [
+      {
+        "segmentIds": ["ultimate"],
+        "element": "光",
+        "multiElementMode": "exclusive",
+        "elementOptions": [
+          {
+            "element": "光",
+            "triggerCount": 1,
+            "defaultMarkStacks": 1,
+            "maxMarkStacks": 1,
+            "consumptionMode": "per-trigger"
+          },
+          {
+            "element": "地",
+            "triggerCount": 1,
+            "defaultMarkStacks": 1,
+            "maxMarkStacks": 1,
+            "consumptionMode": "per-trigger"
+          }
+        ],
+        "triggerCount": 1,
+        "defaultMarkStacks": 1,
+        "maxMarkStacks": 1,
+        "sourceText": "定弦6与动作组[3][4][5]确认星决技消耗1枚光或地印记可触发超限伤害（基础Lv1描述仅提及耗印记加重击伤害）",
+        "confidence": "inferred"
+      }
+    ],
+    "19900301": [
+      {
+        "segmentIds": ["heavy_3"],
+        "element": "地",
+        "multiElementMode": "single",
+        "elementOptions": [
+          {
+            "element": "地",
+            "triggerCount": 1,
+            "defaultMarkStacks": 1,
+            "maxMarkStacks": 1,
+            "consumptionMode": "per-trigger"
+          }
+        ],
+        "triggerCount": 1,
+        "defaultMarkStacks": 1,
+        "maxMarkStacks": 1,
+        "sourceText": "蓄力段数达到三段时命中敌方，消耗1枚地印记造成1次超限伤害",
+        "confidence": "exact"
+      }
+    ],
+    "19900313": [
+      {
+        "segmentIds": ["ultimate"],
+        "element": "地",
+        "multiElementMode": "single",
+        "elementOptions": [
+          {
+            "element": "地",
+            "triggerCount": 1,
+            "defaultMarkStacks": 3,
+            "maxMarkStacks": 3,
+            "consumptionMode": "per-trigger"
+          }
+        ],
+        "triggerCount": 1,
+        "defaultMarkStacks": 3,
+        "maxMarkStacks": 3,
+        "sourceText": "命中敌方时，可消耗至多3枚地印记造成1次超限伤害",
+        "confidence": "exact"
+      }
+    ]
+  },
+  "skillSegmentOverrides": {
+    "10101001": {
+      "segments": [
+        { "id": "a1", "label": "A1", "category": "normal", "groupIndices": [1], "groupHitCounts": { "1": 1 }, "confidence": "confirmed" },
+        { "id": "a2", "label": "A2", "category": "normal", "groupIndices": [7, 8], "groupHitCounts": { "7": 1, "8": 3 }, "confidence": "confirmed" },
+        { "id": "a3", "label": "A3", "category": "normal", "groupIndices": [11], "groupHitCounts": { "11": 10 }, "confidence": "estimated", "notes": "原始子弹组[11]无hits记录；与A4[12]合计在Lv1=160%/Lv5=224%（此处按A3×10=112%、A4×4=112%拆分）" },
+        { "id": "a4", "label": "A4", "category": "normal", "groupIndices": [12], "groupHitCounts": { "12": 4 }, "confidence": "estimated", "notes": "原始子弹组[12]无hits记录；与A3[11]合计在Lv1=160%/Lv5=224%（此处按A4×4=112%拆分）" },
+        { "id": "a5", "label": "A5", "category": "normal", "groupIndices": [19], "groupHitCounts": { "19": 8 }, "confidence": "confirmed" },
+        { "id": "ea1", "label": "强化A1（与君结缘）", "category": "enhanced-normal", "groupIndices": [2, 3], "groupHitCounts": { "2": 6, "3": 3 }, "confidence": "confirmed" },
+        { "id": "ea2", "label": "强化A2（与君结缘）", "category": "enhanced-normal", "groupIndices": [13, 14, 15], "groupHitCounts": { "13": 2, "14": 2, "15": 8 }, "confidence": "confirmed" },
+        { "id": "ea3", "label": "强化A3（与君结缘）", "category": "enhanced-normal", "groupIndices": [20], "groupHitCounts": { "20": 5 }, "confidence": "confirmed" },
+        { "id": "heavy", "label": "重击", "category": "heavy", "groupIndices": [23, 24], "groupHitCounts": { "23": 5, "24": 2 }, "confidence": "reconciled", "notes": "重击子弹[24]结合官网总计203%(Lv5)/145%(Lv1)核对为2hit" },
+        { "id": "enhanced_heavy", "label": "强化重击", "category": "heavy", "groupIndices": [25, 26], "groupHitCounts": { "25": 1, "26": 4 }, "confidence": "confirmed" },
+        { "id": "special_heavy", "label": "特殊重击", "category": "special-heavy", "groupIndices": [30, 31], "groupHitCounts": { "30": 7, "31": 1 }, "confidence": "reconciled", "notes": "结合文本224%(Lv5)/160%(Lv1)及最后1hit标记核对为7+1 hit；命中消耗1枚风印记触发超限伤害" },
+        { "id": "enhanced_special_heavy", "label": "强化特殊重击", "category": "special-heavy", "groupIndices": [33, 34], "groupHitCounts": { "33": 11, "34": 1 }, "confidence": "reconciled", "notes": "结合文本302%(Lv5)/216%(Lv1)及最后1hit标记核对为11+1 hit(302.4%)；命中消耗1枚风印记触发超限伤害" },
+        { "id": "dash", "label": "闪击", "category": "dash", "groupIndices": [29], "groupHitCounts": { "29": 3 }, "confidence": "confirmed" },
+        { "id": "plunge", "label": "跃击", "category": "plunge", "groupIndices": [28], "groupHitCounts": { "28": 1 }, "confidence": "confirmed" }
+      ],
+      "summarySets": [
+        { "id": "normal_combo", "label": "普攻全套 (A1~A5)", "segmentIds": ["a1", "a2", "a3", "a4", "a5"], "isDefaultForm": true },
+        { "id": "enhanced_combo", "label": "强化普攻全套 (与君结缘 A1~A3)", "segmentIds": ["ea1", "ea2", "ea3"], "isDefaultForm": false }
+      ]
+    },
+    "10101012": {
+      "segments": [
+        { "id": "skill", "label": "星鸣技", "category": "skill", "groupIndices": [1, 2], "groupHitCounts": { "1": 3, "2": 5 }, "confidence": "confirmed" },
+        { "id": "coop_combo", "label": "星结合击", "category": "coop", "groupIndices": [5], "groupHitCounts": { "5": 1 }, "confidence": "confirmed" }
+      ]
+    },
+    "10101013": {
+      "segments": [
+        { "id": "ultimate", "label": "星决技", "category": "ultimate", "groupIndices": [1, 2, 4], "groupHitCounts": { "1": 5, "2": 4, "4": 3 }, "confidence": "confirmed" }
+      ]
+    },
+    "10101021": {
+      "segments": [
+        { "id": "coop", "label": "星携技", "category": "coop", "groupIndices": [1, 2], "groupHitCounts": { "1": 7, "2": 1 }, "confidence": "reconciled", "notes": "结合文本280%(Lv5)/200%(Lv1)核对为7+1 hit" },
+        { "id": "counter", "label": "极限反击", "category": "coop", "groupIndices": [5], "groupHitCounts": { "5": 8 }, "confidence": "confirmed" }
+      ],
+      "notes": "完美招架（Lv5 218% / Lv1 156%）仅在原始数据[6]有削韧组，无直伤倍率组，需手动输入customMult估算"
+    },
+    "10900201": {
+      "segments": [
+        { "id": "a1", "label": "A1", "category": "normal", "groupIndices": [1, 2], "groupHitCounts": { "1": 1, "2": 3 }, "confidence": "reconciled", "notes": "[2]名hit2~4，按3hit计共45%" },
+        { "id": "a2", "label": "A2", "category": "normal", "groupIndices": [3, 4], "groupHitCounts": { "3": 1, "4": 1 }, "confidence": "confirmed" },
+        { "id": "a2_alt", "label": "A2（长按派生）", "category": "normal", "groupIndices": [5, 6, 7], "groupHitCounts": { "5": 1, "6": 1, "7": 1 }, "confidence": "confirmed" },
+        { "id": "a3", "label": "A3", "category": "normal", "groupIndices": [8, 9], "groupHitCounts": { "8": 1, "9": 1 }, "confidence": "confirmed" },
+        { "id": "a4", "label": "A4", "category": "normal", "groupIndices": [12, 13], "groupHitCounts": { "12": 4, "13": 1 }, "confidence": "confirmed" },
+        { "id": "a5", "label": "A5", "category": "normal", "groupIndices": [14, 15, 16], "groupHitCounts": { "14": 3, "15": 1, "16": 5 }, "confidence": "confirmed" },
+        { "id": "heavy_1", "label": "重击（一型）", "category": "heavy", "groupIndices": [18, 24], "groupHitCounts": { "18": 5, "24": 1 }, "confidence": "confirmed" },
+        { "id": "heavy_2", "label": "强化重击（二型投枪）", "category": "special-heavy", "groupIndices": [25, 26, 27], "groupHitCounts": { "25": 1, "26": 4, "27": 1 }, "confidence": "confirmed", "notes": "受[27]三档印记倍率Override与定弦2×1.15独立乘区控制" },
+        { "id": "dash", "label": "闪击", "category": "dash", "groupIndices": [22, 23], "groupHitCounts": { "22": 4, "23": 1 }, "confidence": "confirmed" },
+        { "id": "plunge", "label": "跃击", "category": "plunge", "groupIndices": [21], "groupHitCounts": { "21": 1 }, "confidence": "confirmed" }
+      ],
+      "summarySets": [
+        { "id": "normal_combo", "label": "普攻可用段 (A1~A5)", "segmentIds": ["a1", "a2", "a3", "a4", "a5"], "isDefaultForm": true, "notes": "游戏内6段合计441%，原始数据缺失独立A6动作组" }
+      ]
+    },
+    "10100801": {
+      "segments": [
+        { "id": "a1", "label": "A1", "category": "normal", "groupIndices": [1], "groupHitCounts": { "1": 1 }, "confidence": "confirmed" },
+        { "id": "a2", "label": "A2", "category": "normal", "groupIndices": [2, 3], "groupHitCounts": { "2": 1, "3": 1 }, "confidence": "confirmed" },
+        { "id": "a3", "label": "A3", "category": "normal", "groupIndices": [4, 5], "groupHitCounts": { "4": 3, "5": 1 }, "confidence": "confirmed" },
+        { "id": "a4", "label": "A4", "category": "normal", "groupIndices": [6, 7, 8], "groupHitCounts": { "6": 2, "7": 1, "8": 4 }, "confidence": "reconciled", "notes": "结合普攻全套322%核对A4[8]为4 hit" },
+        { "id": "heavy", "label": "重击", "category": "heavy", "groupIndices": [9, 10], "groupHitCounts": { "9": 3, "10": 1 }, "confidence": "confirmed" },
+        { "id": "eheavy_1", "label": "强化重击·1段", "category": "special-heavy", "groupIndices": [13, 15], "groupHitCounts": { "13": 1, "15": 1 }, "confidence": "default" },
+        { "id": "eheavy_2", "label": "强化重击·2段", "category": "special-heavy", "groupIndices": [16, 18], "groupHitCounts": { "16": 1, "18": 1 }, "confidence": "default" },
+        { "id": "eheavy_3", "label": "强化重击·3段", "category": "special-heavy", "groupIndices": [19, 20, 22], "groupHitCounts": { "19": 2, "20": 1, "22": 2 }, "confidence": "default" },
+        { "id": "eheavy_4", "label": "强化重击·4段", "category": "special-heavy", "groupIndices": [23, 24, 25, 26, 28], "groupHitCounts": { "23": 1, "24": 3, "25": 2, "26": 1, "28": 2 }, "confidence": "default" },
+        { "id": "dash", "label": "闪击", "category": "dash", "groupIndices": [12], "groupHitCounts": { "12": 1 }, "confidence": "confirmed" },
+        { "id": "plunge", "label": "跃击", "category": "plunge", "groupIndices": [11], "groupHitCounts": { "11": 1 }, "confidence": "confirmed" }
+      ],
+      "summarySets": [
+        { "id": "normal_combo", "label": "普攻全套 (A1~A4)", "segmentIds": ["a1", "a2", "a3", "a4"], "isDefaultForm": true },
+        { "id": "eheavy_combo", "label": "强化重击全套 (1~4段)", "segmentIds": ["eheavy_1", "eheavy_2", "eheavy_3", "eheavy_4"], "isDefaultForm": false }
+      ]
+    },
+    "10700113": {
+      "segments": [
+        { "id": "ultimate", "label": "星决技（常规）", "category": "ultimate", "groupIndices": [1, 2, 3], "groupHitCounts": { "1": 1, "2": 4, "3": 1 }, "confidence": "confirmed" },
+        { "id": "ultimate_high", "label": "星决技（风残响层数强化）", "category": "ultimate", "groupIndices": [10, 11, 12], "groupHitCounts": { "10": 1, "11": 4, "12": 1 }, "confidence": "estimated", "notes": "忽略原始数据[4][5][6]的2000%/800%异常倍率行" }
+      ]
+    },
+    "10700301": {
+      "segments": [
+        { "id": "a1", "label": "A1", "category": "normal", "groupIndices": [1, 2], "groupHitCounts": { "1": 1, "2": 2 }, "confidence": "confirmed" },
+        { "id": "a2", "label": "A2", "category": "normal", "groupIndices": [3, 4], "groupHitCounts": { "3": 4, "4": 2 }, "confidence": "confirmed" },
+        { "id": "a3", "label": "A3", "category": "normal", "groupIndices": [5, 6], "groupHitCounts": { "5": 2, "6": 1 }, "confidence": "confirmed" },
+        { "id": "a4", "label": "A4", "category": "normal", "groupIndices": [7, 8], "groupHitCounts": { "7": 1, "8": 1 }, "confidence": "confirmed" },
+        { "id": "heavy_1", "label": "重击一型", "category": "heavy", "groupIndices": [29, 30], "groupHitCounts": { "29": 1, "30": 3 }, "confidence": "confirmed" },
+        { "id": "heavy_2", "label": "重击二型", "category": "heavy", "groupIndices": [31, 32], "groupHitCounts": { "31": 1, "32": 3 }, "confidence": "confirmed" },
+        { "id": "heavy_3", "label": "重击三型", "category": "special-heavy", "groupIndices": [35, 41], "groupHitCounts": { "35": 3, "41": 1 }, "confidence": "reconciled", "notes": "合计320%（Lv1）；最后一段可消耗2枚水/木印记触发超限伤害" },
+        { "id": "dash", "label": "闪击", "category": "dash", "groupIndices": [40], "groupHitCounts": { "40": 1 }, "confidence": "confirmed" },
+        { "id": "plunge", "label": "跃击", "category": "plunge", "groupIndices": [39], "groupHitCounts": { "39": 1 }, "confidence": "confirmed" }
+      ],
+      "summarySets": [
+        { "id": "normal_combo", "label": "普攻全套 (A1~A4)", "segmentIds": ["a1", "a2", "a3", "a4"], "isDefaultForm": true }
+      ]
+    },
+    "10700313": {
+      "segments": [
+        { "id": "ultimate", "label": "星决技", "category": "ultimate", "groupIndices": [1, 6], "groupHitCounts": { "1": 11, "6": 1 }, "confidence": "confirmed" }
+      ]
+    },
+    "10800101": {
+      "segments": [
+        { "id": "a1", "label": "A1", "category": "normal", "groupIndices": [1], "groupHitCounts": { "1": 2 }, "confidence": "confirmed" },
+        { "id": "a2", "label": "A2", "category": "normal", "groupIndices": [2, 3], "groupHitCounts": { "2": 2, "3": 2 }, "confidence": "confirmed" },
+        { "id": "a3", "label": "A3", "category": "normal", "groupIndices": [4, 5], "groupHitCounts": { "4": 4, "5": 3 }, "confidence": "confirmed" },
+        { "id": "a4", "label": "A4", "category": "normal", "groupIndices": [6, 7], "groupHitCounts": { "6": 4, "7": 4 }, "confidence": "reconciled", "notes": "结合全套334%核对为4+4 hit(92%)" },
+        { "id": "a5", "label": "A5", "category": "normal", "groupIndices": [8, 9], "groupHitCounts": { "8": 3, "9": 1 }, "confidence": "confirmed" },
+        { "id": "heavy", "label": "重击", "category": "heavy", "groupIndices": [12, 13], "groupHitCounts": { "12": 4, "13": 1 }, "confidence": "confirmed" },
+        { "id": "derived_heavy", "label": "派生重击", "category": "special-heavy", "groupIndices": [14, 16, 17, 20], "groupHitCounts": { "14": 6, "16": 6, "17": 1, "20": 3 }, "confidence": "reconciled", "notes": "合计360%(Lv1)；消耗1枚火印记触发超限伤害" },
+        { "id": "dash", "label": "闪击", "category": "dash", "groupIndices": [23], "groupHitCounts": { "23": 1 }, "confidence": "confirmed" },
+        { "id": "plunge", "label": "跃击", "category": "plunge", "groupIndices": [22], "groupHitCounts": { "22": 1 }, "confidence": "confirmed" }
+      ],
+      "summarySets": [
+        { "id": "normal_combo", "label": "普攻全套 (A1~A5)", "segmentIds": ["a1", "a2", "a3", "a4", "a5"], "isDefaultForm": true }
+      ]
+    },
+    "10800112": {
+      "segments": [
+        { "id": "skill", "label": "星鸣技", "category": "skill", "groupIndices": [1, 2, 3], "groupHitCounts": { "1": 4, "2": 1, "3": 4 }, "confidence": "confirmed" },
+        { "id": "coop_combo", "label": "星结合击", "category": "coop", "groupIndices": [8], "groupHitCounts": { "8": 1 }, "confidence": "confirmed" }
+      ]
+    },
+    "10800113": {
+      "segments": [
+        { "id": "ultimate", "label": "星决技", "category": "ultimate", "groupIndices": [1, 2], "groupHitCounts": { "1": 1, "2": 8 }, "confidence": "reconciled", "notes": "文本50%火+160%风(20%×8)" }
+      ]
+    },
+    "10800121": {
+      "segments": [
+        { "id": "coop", "label": "星携技", "category": "coop", "groupIndices": [1, 2, 3], "groupHitCounts": { "1": 4, "2": 1, "3": 4 }, "confidence": "confirmed" },
+        { "id": "counter", "label": "极限反击", "category": "coop", "groupIndices": [6, 7], "groupHitCounts": { "6": 4, "7": 3 }, "confidence": "confirmed" },
+        { "id": "parry", "label": "精准防御", "category": "coop", "groupIndices": [10, 11], "groupHitCounts": { "10": 4, "11": 1 }, "confidence": "confirmed" }
+      ]
+    },
+    "10900101": {
+      "segments": [
+        { "id": "a1", "label": "A1", "category": "normal", "groupIndices": [1, 2], "groupHitCounts": { "1": 1, "2": 1 }, "confidence": "confirmed" },
+        { "id": "a2", "label": "A2", "category": "normal", "groupIndices": [4, 5], "groupHitCounts": { "4": 3, "5": 1 }, "confidence": "confirmed" },
+        { "id": "a3", "label": "A3", "category": "normal", "groupIndices": [6, 7], "groupHitCounts": { "6": 5, "7": 4 }, "confidence": "confirmed" },
+        { "id": "a4", "label": "A4", "category": "normal", "groupIndices": [8, 9, 11], "groupHitCounts": { "8": 3, "9": 1, "11": 3 }, "confidence": "confirmed", "notes": "「璀璨」状态下命中可消耗1枚雷印记触发超限伤害" },
+        { "id": "a5", "label": "A5", "category": "normal", "groupIndices": [12, 13, 14], "groupHitCounts": { "12": 3, "13": 2, "14": 5 }, "confidence": "confirmed" },
+        { "id": "heavy", "label": "重击", "category": "heavy", "groupIndices": [16, 17, 18], "groupHitCounts": { "16": 1, "17": 1, "18": 1 }, "confidence": "confirmed" },
+        { "id": "dash", "label": "闪击", "category": "dash", "groupIndices": [20], "groupHitCounts": { "20": 1 }, "confidence": "confirmed" },
+        { "id": "plunge", "label": "跃击", "category": "plunge", "groupIndices": [19], "groupHitCounts": { "19": 1 }, "confidence": "confirmed" }
+      ],
+      "summarySets": [
+        { "id": "normal_combo", "label": "普攻全套 (A1~A5)", "segmentIds": ["a1", "a2", "a3", "a4", "a5"], "isDefaultForm": true }
+      ]
+    },
+    "10900112": {
+      "segments": [
+        { "id": "skill", "label": "星鸣技", "category": "skill", "groupIndices": [1, 2], "groupHitCounts": { "1": 3, "2": 1 }, "confidence": "confirmed" },
+        { "id": "skill_followup", "label": "星鸣技·追击", "category": "skill", "groupIndices": [6], "groupHitCounts": { "6": 3 }, "confidence": "confirmed" },
+        { "id": "coop_combo", "label": "星结合击", "category": "coop", "groupIndices": [5], "groupHitCounts": { "5": 1 }, "confidence": "confirmed" }
+      ]
+    },
+    "10900121": {
+      "segments": [
+        { "id": "coop", "label": "星携技", "category": "coop", "groupIndices": [1, 2], "groupHitCounts": { "1": 3, "2": 1 }, "confidence": "confirmed" },
+        { "id": "counter", "label": "极限反击", "category": "coop", "groupIndices": [5], "groupHitCounts": { "5": 3 }, "confidence": "confirmed" },
+        { "id": "parry", "label": "完美招架", "category": "coop", "groupIndices": [8, 9, 11], "groupHitCounts": { "8": 3, "9": 1, "11": 3 }, "confidence": "confirmed" }
+      ]
+    },
+    "11100101": {
+      "segments": [
+        { "id": "a1", "label": "A1", "category": "normal", "groupIndices": [1], "groupHitCounts": { "1": 2 }, "confidence": "confirmed" },
+        { "id": "a2", "label": "A2", "category": "normal", "groupIndices": [11, 12], "groupHitCounts": { "11": 5, "12": 1 }, "confidence": "confirmed" },
+        { "id": "a3", "label": "A3", "category": "normal", "groupIndices": [21, 22, 23], "groupHitCounts": { "21": 1, "22": 1, "23": 3 }, "confidence": "confirmed" },
+        { "id": "a4", "label": "A4", "category": "normal", "groupIndices": [24, 25], "groupHitCounts": { "24": 1, "25": 4 }, "confidence": "confirmed" },
+        { "id": "pursuit_1", "label": "追击一段", "category": "enhanced-normal", "groupIndices": [26, 27], "groupHitCounts": { "26": 1, "27": 4 }, "confidence": "reconciled", "notes": "105%(Lv1)" },
+        { "id": "pursuit_2", "label": "追击二段", "category": "enhanced-normal", "groupIndices": [28, 29, 30], "groupHitCounts": { "28": 3, "29": 1, "30": 7 }, "confidence": "reconciled", "notes": "约150%(Lv1)；可消耗1枚风/雷印记触发超限" },
+        { "id": "pursuit_3", "label": "追击三段", "category": "enhanced-normal", "groupIndices": [31, 33], "groupHitCounts": { "31": 1, "33": 3 }, "confidence": "reconciled", "notes": "180%(Lv1)；可消耗1枚风/雷印记触发超限" },
+        { "id": "heavy", "label": "重击", "category": "heavy", "groupIndices": [39, 40, 41], "groupHitCounts": { "39": 2, "40": 1, "41": 3 }, "confidence": "confirmed" },
+        { "id": "dash", "label": "闪击", "category": "dash", "groupIndices": [45], "groupHitCounts": { "45": 3 }, "confidence": "confirmed" },
+        { "id": "plunge", "label": "跃击", "category": "plunge", "groupIndices": [44], "groupHitCounts": { "44": 1 }, "confidence": "confirmed" }
+      ],
+      "summarySets": [
+        { "id": "normal_combo", "label": "普攻全套 (A1~A4)", "segmentIds": ["a1", "a2", "a3", "a4"], "isDefaultForm": true },
+        { "id": "pursuit_combo", "label": "三段追击全套", "segmentIds": ["pursuit_1", "pursuit_2", "pursuit_3"], "isDefaultForm": false }
+      ]
+    },
+    "11100113": {
+      "segments": [
+        { "id": "ultimate", "label": "星决技", "category": "ultimate", "groupIndices": [1, 2, 3, 5], "groupHitCounts": { "1": 2, "2": 2, "3": 1, "5": 3 }, "confidence": "confirmed" }
+      ]
+    },
+    "11200101": {
+      "segments": [
+        { "id": "a1", "label": "A1", "category": "normal", "groupIndices": [1], "groupHitCounts": { "1": 1 }, "confidence": "confirmed" },
+        { "id": "a2", "label": "A2", "category": "normal", "groupIndices": [2, 3], "groupHitCounts": { "2": 1, "3": 1 }, "confidence": "confirmed" },
+        { "id": "a3", "label": "A3", "category": "normal", "groupIndices": [4, 5], "groupHitCounts": { "4": 2, "5": 1 }, "confidence": "confirmed" },
+        { "id": "a4", "label": "A4", "category": "normal", "groupIndices": [6, 7], "groupHitCounts": { "6": 2, "7": 1 }, "confidence": "confirmed" },
+        { "id": "a5", "label": "A5", "category": "normal", "groupIndices": [8, 9, 10, 11], "groupHitCounts": { "8": 4, "9": 1, "10": 1, "11": 2 }, "confidence": "confirmed" },
+        { "id": "heavy", "label": "重击（一型）", "category": "heavy", "groupIndices": [12, 13, 14], "groupHitCounts": { "12": 2, "13": 1, "14": 2 }, "confidence": "confirmed" },
+        { "id": "heavy_2_early", "label": "重击二型（提前结束）", "category": "heavy", "groupIndices": [20], "groupHitCounts": { "20": 3 }, "confidence": "confirmed" },
+        { "id": "heavy_2_full", "label": "重击二型（满蓄力）", "category": "special-heavy", "groupIndices": [21, 22, 23], "groupHitCounts": { "21": 2, "22": 1, "23": 2 }, "confidence": "confirmed", "notes": "195%(Lv1)；消耗1枚雷/暗印记触发超限伤害" },
+        { "id": "heavy_3_early", "label": "重击三型（提前结束）", "category": "heavy", "groupIndices": [24], "groupHitCounts": { "24": 3 }, "confidence": "confirmed" },
+        { "id": "heavy_3_full", "label": "重击三型（满蓄力）", "category": "special-heavy", "groupIndices": [25, 26, 28, 29, 33], "groupHitCounts": { "25": 1, "26": 1, "28": 1, "29": 1, "33": 1 }, "confidence": "reconciled", "notes": "合计约275%（原始数据与文本290%略有15%差额）；可消耗至多2枚雷/暗印记触发超限伤害" },
+        { "id": "dash", "label": "闪击", "category": "dash", "groupIndices": [18, 19], "groupHitCounts": { "18": 1, "19": 2 }, "confidence": "confirmed" },
+        { "id": "plunge", "label": "跃击", "category": "plunge", "groupIndices": [17], "groupHitCounts": { "17": 1 }, "confidence": "confirmed" }
+      ],
+      "summarySets": [
+        { "id": "normal_combo", "label": "普攻全套 (A1~A5)", "segmentIds": ["a1", "a2", "a3", "a4", "a5"], "isDefaultForm": true }
+      ]
+    },
+    "19900301": {
+      "segments": [
+        { "id": "a1", "label": "A1", "category": "normal", "groupIndices": [1], "groupHitCounts": { "1": 2 }, "confidence": "confirmed" },
+        { "id": "a2", "label": "A2", "category": "normal", "groupIndices": [2], "groupHitCounts": { "2": 3 }, "confidence": "confirmed" },
+        { "id": "a3", "label": "A3", "category": "normal", "groupIndices": [3, 4], "groupHitCounts": { "3": 2, "4": 3 }, "confidence": "confirmed" },
+        { "id": "a4", "label": "A4", "category": "normal", "groupIndices": [5, 6], "groupHitCounts": { "5": 1, "6": 1 }, "confidence": "confirmed" },
+        { "id": "a5", "label": "A5", "category": "normal", "groupIndices": [7, 8, 9], "groupHitCounts": { "7": 1, "8": 1, "9": 4 }, "confidence": "confirmed" },
+        { "id": "heavy_1", "label": "重击（一段蓄力）", "category": "heavy", "groupIndices": [15, 16], "groupHitCounts": { "15": 1, "16": 3 }, "confidence": "confirmed" },
+        { "id": "heavy_2", "label": "重击（二段蓄力）", "category": "heavy", "groupIndices": [17, 18, 19], "groupHitCounts": { "17": 1, "18": 1, "19": 3 }, "confidence": "confirmed" },
+        { "id": "heavy_3", "label": "重击（三段蓄力）", "category": "special-heavy", "groupIndices": [20, 21, 24], "groupHitCounts": { "20": 1, "21": 1, "24": 3 }, "confidence": "confirmed", "notes": "命中消耗1枚地印记触发超限伤害" },
+        { "id": "dash", "label": "闪击", "category": "dash", "groupIndices": [13, 14], "groupHitCounts": { "13": 4, "14": 1 }, "confidence": "confirmed" },
+        { "id": "plunge", "label": "跃击", "category": "plunge", "groupIndices": [12], "groupHitCounts": { "12": 1 }, "confidence": "confirmed" }
+      ],
+      "summarySets": [
+        { "id": "normal_combo", "label": "普攻全套 (A1~A5)", "segmentIds": ["a1", "a2", "a3", "a4", "a5"], "isDefaultForm": true }
+      ]
+    },
+    "19900313": {
+      "segments": [
+        { "id": "ultimate", "label": "星决技", "category": "ultimate", "groupIndices": [1, 3, 4, 6], "groupHitCounts": { "1": 5, "3": 1, "4": 1, "6": 1 }, "confidence": "confirmed" }
+      ]
+    },
+    "10100701": {
+      "segments": [
+        { "id": "a1", "label": "A1", "category": "normal", "groupIndices": [1], "confidence": "default", "notes": "原始组[1]缺失hits，仅作基础段展示；已排除常量20%占位行[2~4]" },
+        { "id": "a2", "label": "A2", "category": "normal", "groupIndices": [5, 6], "groupHitCounts": { "5": 2, "6": 1 }, "confidence": "confirmed" },
+        { "id": "a3", "label": "A3", "category": "normal", "groupIndices": [7], "groupHitCounts": { "7": 1 }, "confidence": "confirmed" },
+        { "id": "a4", "label": "A4", "category": "normal", "groupIndices": [8, 9, 10, 11, 12], "groupHitCounts": { "8": 2, "9": 5, "10": 5, "11": 5, "12": 3 }, "confidence": "confirmed", "notes": "已排除无hits重复组[13~17]" },
+        { "id": "heavy", "label": "重击", "category": "heavy", "groupIndices": [21, 22, 23], "groupHitCounts": { "21": 1, "22": 2, "23": 1 }, "confidence": "confirmed" },
+        { "id": "derived_heavy", "label": "派生重击（A4后）", "category": "special-heavy", "groupIndices": [18, 19, 20], "groupHitCounts": { "18": 1, "19": 1, "20": 3 }, "confidence": "confirmed", "notes": "170%(Lv1)" },
+        { "id": "dash", "label": "闪击", "category": "dash", "groupIndices": [25], "groupHitCounts": { "25": 3 }, "confidence": "confirmed" },
+        { "id": "plunge", "label": "跃击", "category": "plunge", "groupIndices": [24], "groupHitCounts": { "24": 1 }, "confidence": "confirmed" }
+      ],
+      "summarySets": [
+        { "id": "normal_combo", "label": "普攻全套 (A1~A4)", "segmentIds": ["a1", "a2", "a3", "a4"], "isDefaultForm": true, "notes": "A1原始组缺多段hits记录，其余A2~A4已实装" }
+      ]
+    },
+    "10100712": {
+      "segments": [
+        { "id": "skill", "label": "星鸣技", "category": "skill", "groupIndices": [1, 2, 3], "groupHitCounts": { "1": 7, "2": 1, "3": 1 }, "confidence": "confirmed", "notes": "165%(Lv1)；已排除重复formWindow副本[4~6][8]" },
+        { "id": "coop_combo", "label": "星结合击", "category": "coop", "groupIndices": [9], "groupHitCounts": { "9": 1 }, "confidence": "confirmed" }
+      ]
+    },
+    "10100713": {
+      "segments": [
+        { "id": "ultimate", "label": "星决技", "category": "ultimate", "groupIndices": [1, 2, 3], "groupHitCounts": { "1": 4, "2": 4, "3": 1 }, "confidence": "confirmed", "notes": "750%(Lv1)；已排除重复组[5~7]" }
+      ]
+    },
+    "10100722": {
+      "segments": [
+        { "id": "coop", "label": "星携技", "category": "coop", "groupIndices": [1], "groupHitCounts": { "1": 4 }, "confidence": "confirmed" },
+        { "id": "counter", "label": "极限反击", "category": "coop", "groupIndices": [4], "groupHitCounts": { "4": 3 }, "confidence": "confirmed" }
+      ],
+      "notes": "精准防御(60% Lv1)缺失原生直伤动作组；已排除常量20%占位行[6][7]"
+    },
+    "10300201": {
+      "segments": [
+        { "id": "a1", "label": "A1", "category": "normal", "groupIndices": [1], "confidence": "default" },
+        { "id": "a2", "label": "A2", "category": "normal", "groupIndices": [3], "confidence": "default" },
+        { "id": "a3", "label": "A3", "category": "normal", "groupIndices": [5], "confidence": "default" },
+        { "id": "enhanced_1", "label": "强化普攻 1", "category": "enhanced-normal", "groupIndices": [2], "groupHitCounts": { "2": 1 }, "confidence": "confirmed" },
+        { "id": "enhanced_2", "label": "强化普攻 2", "category": "enhanced-normal", "groupIndices": [4], "groupHitCounts": { "4": 1 }, "confidence": "confirmed" },
+        { "id": "enhanced_3", "label": "强化普攻 3", "category": "enhanced-normal", "groupIndices": [6], "groupHitCounts": { "6": 1 }, "confidence": "confirmed" },
+        { "id": "enhanced_4", "label": "强化普攻 4（终结）", "category": "enhanced-normal", "groupIndices": [7, 8], "groupHitCounts": { "7": 1, "8": 4 }, "confidence": "confirmed" },
+        { "id": "dash", "label": "闪击", "category": "dash", "groupIndices": [14], "groupHitCounts": { "14": 3 }, "confidence": "confirmed" },
+        { "id": "plunge", "label": "跃击", "category": "plunge", "groupIndices": [13], "groupHitCounts": { "13": 1 }, "confidence": "confirmed" }
+      ],
+      "summarySets": [
+        { "id": "normal_combo", "label": "普攻可用段 (A1~A3)", "segmentIds": ["a1", "a2", "a3"], "isDefaultForm": true, "notes": "常规普攻子弹组缺失多段hits数；12连段强化普攻(920%)受弹药循环约束" }
+      ]
+    },
+    "10700101": {
+      "segments": [
+        { "id": "a1", "label": "A1", "category": "normal", "groupIndices": [1], "confidence": "default" },
+        { "id": "a2", "label": "A2", "category": "normal", "groupIndices": [4], "confidence": "default" },
+        { "id": "a3", "label": "A3", "category": "normal", "groupIndices": [7], "confidence": "default" },
+        { "id": "mobile_shot", "label": "移动射击", "category": "normal", "groupIndices": [3], "confidence": "default" },
+        { "id": "heavy", "label": "重击", "category": "heavy", "groupIndices": [9], "groupHitCounts": { "9": 2 }, "confidence": "reconciled", "notes": "48%(Lv1)" },
+        { "id": "heavy_bloom4", "label": "重击（4层绽放）", "category": "special-heavy", "groupIndices": [10], "groupHitCounts": { "10": 1 }, "confidence": "confirmed", "notes": "80%木属性范围伤害，可消耗1枚风/木印记触发超限伤害" },
+        { "id": "dash", "label": "闪击", "category": "dash", "groupIndices": [14], "groupHitCounts": { "14": 3 }, "confidence": "reconciled", "notes": "54%(Lv1)" },
+        { "id": "plunge", "label": "跃击", "category": "plunge", "groupIndices": [13], "groupHitCounts": { "13": 1 }, "confidence": "confirmed" },
+        { "id": "lumi_na", "label": "露米·普攻协助", "category": "other", "groupIndices": [26], "groupHitCounts": { "26": 3 }, "confidence": "reconciled" },
+        { "id": "lumi_heavy", "label": "露米·重击响应", "category": "other", "groupIndices": [28], "groupHitCounts": { "28": 5 }, "confidence": "reconciled" }
+      ],
+      "summarySets": [
+        { "id": "normal_combo", "label": "普攻可用段 (A1~A3)", "segmentIds": ["a1", "a2", "a3"], "isDefaultForm": true, "notes": "普攻子弹多段hits缺失；已隔离原表混入的E技能动作组[19~23]" }
+      ]
+    },
+    "10700112": {
+      "segments": [
+        { "id": "skill", "label": "星鸣技（后续木+风）", "category": "skill", "groupIndices": [12, 13, 14, 15, 16], "groupHitCounts": { "12": 1, "13": 1, "14": 1, "15": 1, "16": 5 }, "confidence": "reconciled", "notes": "80%木+75%风（15%×5）；第一击命中可消耗1枚木印记触发超限伤害" },
+        { "id": "lumi_skill", "label": "露米·星鸣技响应", "category": "skill", "groupIndices": [21], "groupHitCounts": { "21": 5 }, "confidence": "reconciled", "notes": "120%(Lv1)" },
+        { "id": "coop_combo", "label": "星结合击", "category": "coop", "groupIndices": [19], "groupHitCounts": { "19": 1 }, "confidence": "confirmed", "notes": "已排除[20]异常1000%占位组与60层条件副本" }
+      ]
+    },
+    "19900801": {
+      "segments": [
+        { "id": "a1", "label": "A1", "category": "normal", "groupIndices": [1, 2], "groupHitCounts": { "1": 2, "2": 2 }, "confidence": "confirmed" },
+        { "id": "a2", "label": "A2", "category": "normal", "groupIndices": [3], "groupHitCounts": { "3": 6 }, "confidence": "confirmed" },
+        { "id": "a3", "label": "A3", "category": "normal", "groupIndices": [4, 5], "groupHitCounts": { "4": 4, "5": 2 }, "confidence": "confirmed" },
+        { "id": "a4", "label": "A4", "category": "normal", "groupIndices": [6, 7], "groupHitCounts": { "6": 8, "7": 1 }, "confidence": "confirmed" },
+        { "id": "heavy", "label": "重击", "category": "heavy", "groupIndices": [13], "groupHitCounts": { "13": 5 }, "confidence": "reconciled", "notes": "至多30%(Lv1)" },
+        { "id": "true_dmg_proc", "label": "专属真实伤害（额外2%）", "category": "other", "groupIndices": [14], "groupHitCounts": { "14": 1 }, "confidence": "confirmed" },
+        { "id": "dash", "label": "闪击", "category": "dash", "groupIndices": [17, 18], "groupHitCounts": { "17": 3, "18": 1 }, "confidence": "confirmed" },
+        { "id": "plunge", "label": "跃击", "category": "plunge", "groupIndices": [16], "groupHitCounts": { "16": 1 }, "confidence": "confirmed" }
+      ],
+      "summarySets": [
+        { "id": "normal_combo", "label": "普攻全套 (A1~A4)", "segmentIds": ["a1", "a2", "a3", "a4"], "isDefaultForm": true }
+      ]
+    }
+  }
+}

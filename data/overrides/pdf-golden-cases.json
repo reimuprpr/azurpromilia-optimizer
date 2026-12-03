@@ -1,0 +1,815 @@
+{
+  "schemaVersion": "azpr-override-pdf-golden-cases/1",
+  "source": "蓝原数据机制导论.pdf v2.11",
+  "floatSemantics": "IEEE-754 float32 left-associative chain (Math.fround after every binary op), bankersRound at output",
+  "totalCases": 21,
+  "cases": [
+    {
+      "id": "pdf-1.11-ex1-normal-hit",
+      "section": "§1.11 算例一",
+      "page": "p.17-18",
+      "category": "damage-track1",
+      "mode": "standard",
+      "title": "常规直伤链式浮点、动作增伤并入通用区、常规精通与银行家舍入",
+      "inputs": {
+        "attackerLevel": 80,
+        "attackerElement": "火",
+        "attackerAtk": 1850,
+        "attackerOverdrive": 200.0,
+        "skillMult": 2.4,
+        "actionTags": ["普攻"],
+        "flatPen": 50,
+        "pctPen": 0.1,
+        "elemDmgBonus": 0.2,
+        "genDmgBonusUnlabeled": 0.1,
+        "actionDmgBonuses": { "普攻": 0.15 },
+        "isCrit": true,
+        "critDmg": 2.7,
+        "targetLevel": 85,
+        "targetElements": ["木"],
+        "targetDef": 900,
+        "targetElemRes": 0.05,
+        "targetGenDmgRed": 0.0,
+        "targetBroken": false,
+        "partMult": 1.0,
+        "worldConflictMult": 1.0,
+        "stageExemptsLvPressure": false,
+        "targetHasLvPressure": true
+      },
+      "expectedIntermediates": {
+        "baseDmg": 4440.0,
+        "effectiveDef": 765.0,
+        "atkLevelBase": 900.0,
+        "defZone": 0.5405405163764954,
+        "elemZone": 1.149999976158142,
+        "genZone": 1.25,
+        "masteryNormalZone": 1.0499999523162842,
+        "critZone": 2.700000047683716,
+        "lvSuppress": 0.8153727054595947,
+        "counterZone": 1.25,
+        "preRoundFloat32": 9968.6953125
+      },
+      "expected": {
+        "finalDamage": 9969
+      }
+    },
+    {
+      "id": "pdf-1.11-ex2-true-damage-and-shield",
+      "section": "§1.11 算例二",
+      "page": "p.18",
+      "category": "damage-track3-true",
+      "mode": "standard",
+      "title": "真实伤害的护盾优先扣减、常规精通、默认 1.50x 破韧易伤与 5197.4995 银行家舍入",
+      "inputs": {
+        "targetHp": 10000,
+        "targetShield": 3000,
+        "targetBroken": true,
+        "targetBaseBreakVuln": 0.5,
+        "targetNonOdBreakVuln": 0.0,
+        "attackerOverdrive": 200.0,
+        "partMult": 1.1,
+        "worldConflictMult": 1.0,
+        "normalScenarioOutputDamage": 4200,
+        "baseTrueDmg": 3000.0,
+        "nonLethalMinHp1": false
+      },
+      "expectedIntermediates": {
+        "masteryNormalZone": 1.0499999523162842,
+        "baseBreakZone": 1.5,
+        "trueDmgPreRoundFloat32": 5197.49951171875
+      },
+      "expected": {
+        "normalScenarioRemainingShield": 0,
+        "normalScenarioRemainingHp": 8800,
+        "finalTrueDamage": 5197,
+        "trueDmgRemainingShield": 0,
+        "trueDmgRemainingHp": 7803
+      }
+    },
+    {
+      "id": "pdf-1.11-ex3-pen-order-dlv10",
+      "section": "§1.11 算例三",
+      "page": "p.18",
+      "category": "damage-track1",
+      "mode": "standard",
+      "title": "跨 10 级攻坚、先固穿后百穿顺序与常规精通校验",
+      "inputs": {
+        "attackerLevel": 90,
+        "baseDmg": 3000.0,
+        "flatPen": 150,
+        "pctPen": 0.2,
+        "attackerOverdrive": 200.0,
+        "elemZone": 1.2,
+        "genZone": 1.3,
+        "critZone": 2.0,
+        "partMult": 1.0,
+        "counterZone": 1.0,
+        "targetLevel": 100,
+        "targetDef": 1150,
+        "targetBroken": false,
+        "worldConflictMult": 1.0,
+        "stageExemptsLvPressure": false,
+        "targetHasLvPressure": true
+      },
+      "expectedIntermediates": {
+        "effectiveDef": 800.0,
+        "atkLevelBase": 950.0,
+        "defZone": 0.5428571701049805,
+        "masteryNormalZone": 1.0499999523162842,
+        "lvSuppress": 0.6648326516151428,
+        "preRoundFloat32": 3547.015380859375
+      },
+      "expected": {
+        "finalDamage": 3547
+      }
+    },
+    {
+      "id": "pdf-1.11-ex4-hero-three-stage-atk",
+      "section": "§1.11 算例四",
+      "page": "p.18-19",
+      "category": "pipeline-hero-3stage",
+      "mode": "standard",
+      "title": "Lv 100 寒悠悠攻击力三阶管线（含好感度+18与可选Lv10牵绊反哺+100、5层火调谐、诺诺被动）",
+      "inputs": {
+        "heroId": "101003",
+        "heroName": "寒悠悠",
+        "level": 100,
+        "templateAtkBase": 726,
+        "heroAtkCoeff": 0.8747,
+        "linjieAtk": 120,
+        "starGiftTemplate": "A1",
+        "starGiftAtk": 224,
+        "soulId": "10241",
+        "soulName": "夜栖鸮语",
+        "soulBaseAtk": 604,
+        "soulPctAtk": 0.228,
+        "weaponId": "1469611",
+        "weaponName": "凌空",
+        "weaponQuality": 5,
+        "weaponPctAtk": 0.3,
+        "affinityLevel": 10,
+        "affinityFixedAtk": 18,
+        "petBondLevelOptional": 10,
+        "petBondFeedbackAtkOptional": 100,
+        "combatFireMarkStacks": 5,
+        "combatFireMarkPctAtk": 0.025,
+        "combatNonoPassivePctAtk": 0.15
+      },
+      "expected": {
+        "levelBaseAtkRounded": 635,
+        "stage1Atk": 1583,
+        "uiWhiteAtk": 1583,
+        "uiGreenAtkNoBondFeedback": 854,
+        "stage2AtkNoBondFeedback": 2436.823974609375,
+        "uiPanelAtkNoBondFeedback": 2437,
+        "stage3AtkFire5NoBondFeedback": 2497.74462890625,
+        "stage3AtkFire5AndNonoNoBondFeedback": 2863.26806640625,
+        "stage2AtkWithBond10Feedback": 2536.823974609375,
+        "uiPanelAtkWithBond10Feedback": 2537,
+        "stage3AtkFire5WithBond10Feedback": 2600.24462890625
+      }
+    },
+    {
+      "id": "pdf-1.11-ex5a-luluka-hp-conversion",
+      "section": "§1.11 算例五场景A",
+      "page": "p.19",
+      "category": "conversion-hero",
+      "mode": "standard",
+      "title": "Lv 100 璐璐卡【洑流之源】生命转化暴击率（二阶不断小数 15966.094727 + 战内+20%血隔离）",
+      "inputs": {
+        "heroId": "108002",
+        "heroName": "璐璐卡",
+        "skillId": "10800212",
+        "skillLevel": 11,
+        "templateHpBase": 3600,
+        "heroHpCoeff": 1.0965,
+        "linjieHp": 600,
+        "starGiftTemplate": "B3",
+        "starGiftHp": 2100,
+        "soulId": "10240",
+        "soulName": "林间舞会",
+        "soulBaseHp": 3420,
+        "soulPctHp": 0.285,
+        "armorFixedHp": 2520,
+        "affinityFixedHp": 110,
+        "petBondFeedbackHp": 400,
+        "heroBaseCritRate": 0.05,
+        "combatHpPctBuff": 0.2,
+        "conversionBase": 0.1,
+        "conversionSlopePerHp": 0.00000625,
+        "conversionCapTotal": 0.2
+      },
+      "expected": {
+        "levelBaseHpTrunc": 3947,
+        "stage1Hp": 10067,
+        "stage2HpExact": 15966.0947265625,
+        "uiPanelHpFloor": 15966,
+        "conversionCritRateBonus": 0.19978809356689453,
+        "stage3CritRateTotal": 0.24978809356689453,
+        "stage3CombatHpTruncWithPlus20PctBuff": 19159
+      }
+    },
+    {
+      "id": "pdf-1.11-ex5b-fudie-sifriya-overdrive-conv",
+      "section": "§1.11 算例五场景B",
+      "page": "p.19",
+      "category": "conversion-pet",
+      "mode": "standard",
+      "title": "Lv 100 浮蝶 Lv 5【浮蝶磷粉】精确斜率 1.26%/100 转化至西芙莉雅三阶超限百分比",
+      "inputs": {
+        "petId": "500044",
+        "petName": "浮蝶",
+        "petSkillId": "50004401",
+        "petSkillLevel": 5,
+        "petScaledOdBase": 336.433,
+        "petPulseOd": 336,
+        "petFactorOdFixed": 600,
+        "conversionBasePct": 0.021,
+        "conversionSlopePer100Od": 0.0126,
+        "conversionCapPct": 0.21,
+        "heroId": "107001",
+        "heroName": "西芙莉雅",
+        "heroStage2Od": 1189.0,
+        "heroStage3Atk": 1814.0,
+        "skillMult": 3.25,
+        "atkLevelBase": 1000.0,
+        "targetDef": 900.0,
+        "critMult": 1.5
+      },
+      "expectedIntermediates": {
+        "petStage2Od": 1272.4329833984375,
+        "conversionPct": 0.18132656812667847,
+        "heroStage3Od": 1404.59716796875,
+        "masteryNormalZone": 1.351149320602417,
+        "defZone": 0.5263158082962036,
+        "preRoundFloat32": 6288.71142578125
+      },
+      "expected": {
+        "finalDamage": 6289
+      }
+    },
+    {
+      "id": "pdf-1.11-ex6-xiaer-heavy2-hit3-tiers",
+      "section": "§1.11 算例六",
+      "page": "p.19-20",
+      "category": "skill-override",
+      "mode": "standard",
+      "title": "夏儿普攻【流水贯石】重击2第3段三档基础倍率替换与2阶定弦 x1.15 乘区定位",
+      "inputs": {
+        "heroId": "109002",
+        "heroName": "夏儿",
+        "skillId": "10900201",
+        "skillLevel": 12,
+        "attackerAtk3": 2000.0,
+        "hasConstellation2": true,
+        "constellation2BaseMultFactor": 1.15,
+        "defZone": 0.5,
+        "elemZone": 1.2,
+        "genZoneWithC4": 1.1,
+        "critZone": 2.0,
+        "attackerOverdrive": 0.0,
+        "partMult": 1.0,
+        "lvSuppress": 1.0,
+        "counterZone": 1.0
+      },
+      "branches": [
+        {
+          "branch": "A_lt2Marks",
+          "baseMult": 4.2,
+          "afterC2Mult": 4.83,
+          "sixHitTotalWithC2": 8.4525,
+          "expectedPreRound": 12751.19921875,
+          "expectedDamage": 12751
+        },
+        {
+          "branch": "C_hidden_ge2Marks_no8sTag",
+          "baseMult": 6.3,
+          "afterC2Mult": 7.245,
+          "sixHitTotalWithC2": 10.8675,
+          "expectedPreRound": 19126.80078125,
+          "expectedDamage": 19127
+        },
+        {
+          "branch": "B_ge2Marks_with8sTag",
+          "baseMult": 10.5,
+          "afterC2Mult": 12.075,
+          "sixHitTotalWithC2": 15.6975,
+          "expectedPreRound": 31878.001953125,
+          "expectedDamage": 31878
+        }
+      ]
+    },
+    {
+      "id": "pdf-2.5-ex1-fire-overdrive-burst",
+      "section": "§2.5 算例一",
+      "page": "p.25",
+      "category": "damage-track2-overdrive",
+      "mode": "standard",
+      "title": "火超限·烈焰 5 层主爆发（定标 100 + 超限会心 2.0x + 基础破韧易伤 1.50x）",
+      "inputs": {
+        "attackerLevel": 80,
+        "attackerElement": "火",
+        "attackerAtk3": 1850.0,
+        "attackerOverdrive3": 60.0,
+        "consumedMarks": 5,
+        "overdriveMultPerMark": 0.4,
+        "isOverdriveCrit": true,
+        "overdriveCritMult": 2.0,
+        "elemDmgBonus": 0.2,
+        "genDmgBonus": 0.1,
+        "targetLevel": 85,
+        "targetElements": ["木"],
+        "targetDef": 900.0,
+        "targetElemRes": 0.05,
+        "targetBroken": true,
+        "targetBaseBreakVuln": 0.5,
+        "targetNonOdBreakVuln": 0.0,
+        "partMultConfigured": 1.1
+      },
+      "expectedIntermediates": {
+        "baseDmg": 3700.0,
+        "defZone": 0.5,
+        "elemZone": 1.149999976158142,
+        "genZone": 1.100000023841858,
+        "masteryOverdriveZone": 1.600000023841858,
+        "partMultUsed": 1.0,
+        "lvSuppress": 0.8153727054595947,
+        "counterZone": 1.25,
+        "baseBreakZone": 1.5,
+        "preRoundFloat32": 11449.056640625
+      },
+      "expected": {
+        "finalDamage": 11449
+      }
+    },
+    {
+      "id": "pdf-2.5-ex2-fire-burn-and-light-true",
+      "section": "§2.5 算例二",
+      "page": "p.25-26",
+      "category": "damage-track2-and-track3",
+      "mode": "standard",
+      "title": "火超限 6 跳持续灼烧（缺超限标签不吃通用超限增伤）vs 光超限 150% 真伤追击",
+      "inputs": {
+        "attackerLevel": 80,
+        "attackerAtk3": 1850.0,
+        "attackerOverdrive3": 60.0,
+        "consumedMarks": 5,
+        "targetLevel": 85,
+        "targetDef": 900.0,
+        "targetElemRes": 0.05,
+        "elemDmgBonus": 0.2,
+        "targetBroken": true,
+        "targetBaseBreakVuln": 0.5,
+        "partMult": 1.0,
+        "lvSuppress": 0.8153727054595947,
+        "counterZone": 1.25
+      },
+      "subCases": [
+        {
+          "name": "fireBurn_globalUnlabeledPlus10_noOdCrit",
+          "track": "overdrive",
+          "baseDmg": 925.0,
+          "genBonus": 0.1,
+          "odCrit": 1.0,
+          "expectedPreRound": 1431.132080078125,
+          "expectedDamage": 1431
+        },
+        {
+          "name": "fireBurn_globalUnlabeledPlus10_withOdCrit",
+          "track": "overdrive",
+          "baseDmg": 925.0,
+          "genBonus": 0.1,
+          "odCrit": 2.0,
+          "expectedPreRound": 2862.26416015625,
+          "expectedDamage": 2862
+        },
+        {
+          "name": "fireBurn_overdriveTaggedPlus10_skipped_noOdCrit",
+          "track": "overdrive",
+          "baseDmg": 925.0,
+          "overdriveTaggedBonusSkipped": 0.1,
+          "genBonusApplied": 0.0,
+          "odCrit": 1.0,
+          "expectedPreRound": 1301.0291748046875,
+          "expectedDamage": 1301
+        },
+        {
+          "name": "fireBurn_overdriveTaggedPlus10_skipped_withOdCrit",
+          "track": "overdrive",
+          "baseDmg": 925.0,
+          "overdriveTaggedBonusSkipped": 0.1,
+          "genBonusApplied": 0.0,
+          "odCrit": 2.0,
+          "expectedPreRound": 2602.058349609375,
+          "expectedDamage": 2602
+        },
+        {
+          "name": "lightOverdriveExposeTrueDamage",
+          "track": "true",
+          "baseDmg": 2775.0,
+          "masteryNormalZone": 1.0149999856948853,
+          "baseBreakZone": 1.5,
+          "expectedPreRound": 4224.9375,
+          "expectedDamage": 4225
+        }
+      ]
+    },
+    {
+      "id": "pdf-2.5-ex3-wood-mark-overdrive-synergy",
+      "section": "§2.5 算例三",
+      "page": "p.26",
+      "category": "tuning-synergy",
+      "mode": "standard",
+      "title": "木印记·萌芽 (+1.0% 超会) 与 木超限·盛放 (+3.0% 超限强度) 期望推演",
+      "inputs": {
+        "stage2Overdrive": 200.0,
+        "baseOverdriveCritRate": 0.2,
+        "woodMarkStacks": 5,
+        "woodMarkCritAdd": 0.01,
+        "woodOverdrivePctBoost": 0.03
+      },
+      "expected": {
+        "preSynergyExpectedMult": 3.6,
+        "postSynergyStage3Od": 206.0,
+        "postSynergyOdCritRate": 0.21,
+        "postSynergyExpectedMult": 3.7026,
+        "relativeGainPct": 2.85
+      }
+    },
+    {
+      "id": "pdf-3.8-ex1-poise-conversion-same-lv",
+      "section": "§3.8 算例一",
+      "page": "p.34-35",
+      "category": "poise-break",
+      "mode": "standard",
+      "title": "常规技能伤害转化削韧实机推导（100 级首领 20,000 槽：诺诺 E vs 夏儿重击）",
+      "inputs": {
+        "targetLevel": 100,
+        "targetMaxPoise": 20000.0,
+        "dLv": 0
+      },
+      "subCases": [
+        {
+          "name": "Nono_E_19900312",
+          "heroId": "199003",
+          "attackerBreakValue": 770.0,
+          "skillBreakMult": 0.2083,
+          "skillCategoryBreakEff": 1.2,
+          "expectedFloat32": 192.4691925048828,
+          "expectedRounded": 192
+        },
+        {
+          "name": "Xiaer_Heavy_10900201",
+          "heroId": "109002",
+          "attackerBreakValue": 560.0,
+          "skillBreakMult": 1.4,
+          "skillCategoryBreakEff": 1.0,
+          "expectedFloat32": 784.0,
+          "expectedRounded": 784
+        }
+      ]
+    },
+    {
+      "id": "pdf-3.8-ex2-poise-level-pressure",
+      "section": "§3.8 算例二",
+      "page": "p.35",
+      "category": "poise-break-pressure",
+      "mode": "standard",
+      "title": "跨 5 级与跨 20 级削韧等级压制（0.96^ΔLv）衰减实机推导",
+      "inputs": {
+        "attackerLevel": 80,
+        "stageExemptsLvPressure": false,
+        "targetHasLvPressure": true
+      },
+      "subCases": [
+        { "name": "Nono_dLv5", "baseBreak": 192.4692, "dLv": 5, "expectedFloat32": 156.9341278076172, "expectedRounded": 157 },
+        { "name": "Xiaer_dLv5", "baseBreak": 784.0, "dLv": 5, "expectedFloat32": 639.252197265625, "expectedRounded": 639 },
+        { "name": "Nono_dLv20", "baseBreak": 192.4692, "dLv": 20, "expectedFloat32": 85.07185363769531, "expectedRounded": 85 },
+        { "name": "Xiaer_dLv20", "baseBreak": 784.0, "dLv": 20, "expectedFloat32": 346.5299072265625, "expectedRounded": 347 }
+      ]
+    },
+    {
+      "id": "pdf-3.8-ex3-counter-parry-exempt",
+      "section": "§3.8 算例三",
+      "page": "p.35-36",
+      "category": "counter-break",
+      "mode": "standard",
+      "title": "角色反制技百分比削韧（7% vs 10%，彻底豁免等级压制）",
+      "inputs": {
+        "attackerLevel": 80,
+        "counterSkillMult": 1.0,
+        "targetGenericBreakRecvEff": 1.0,
+        "targetNoElemBreakRecvEff": 1.0
+      },
+      "subCases": [
+        { "name": "tier7_vs_Lv85_Boss_17214", "targetMaxPoise": 17214.0, "ratio": 0.07, "expectedFloat32": 1204.97998046875, "expectedRounded": 1205 },
+        { "name": "tier10_vs_Lv85_Boss_17214", "targetMaxPoise": 17214.0, "ratio": 0.1, "expectedFloat32": 1721.4000244140625, "expectedRounded": 1721 },
+        { "name": "tier7_vs_Lv100_Boss_20000", "targetMaxPoise": 20000.0, "ratio": 0.07, "expectedFloat32": 1400.0, "expectedRounded": 1400 },
+        { "name": "tier10_vs_Lv100_Boss_20000", "targetMaxPoise": 20000.0, "ratio": 0.1, "expectedFloat32": 2000.0, "expectedRounded": 2000 }
+      ]
+    },
+    {
+      "id": "pdf-3.8-ex4-coop-resonance-2p-3p",
+      "section": "§3.8 算例四",
+      "page": "p.36-37",
+      "category": "coop-resonance",
+      "mode": "standard",
+      "title": "联机「星决联击」2P 裂界轰鸣 vs 3P 星辉裁决（常规火属性全乘区管线）",
+      "inputs": {
+        "serverAccumulatedBaseDmg": 100000.0,
+        "lastResponderLevel": 85,
+        "fireDmgBonus": 0.3,
+        "genDmgBonus": 0.2,
+        "overdrive": 400.0,
+        "isCrit": true,
+        "critDmg": 1.5,
+        "targetLevel": 85,
+        "targetDef": 800.0,
+        "targetFireRes": 0.0,
+        "targetBroken": true,
+        "baseBreakZone": 1.5,
+        "stageExemptsLvPressure": true
+      },
+      "expectedIntermediates": {
+        "defZone": 0.5362318754196167,
+        "masteryNormalZone": 1.100000023841858,
+        "combinedMultiplier": 2.070391297340393
+      },
+      "subCases": [
+        {
+          "name": "2P_LieJieHongMing",
+          "lightHits": 9,
+          "lightBase": 2777.5,
+          "lightPerHitExpected": 5751,
+          "finisherBase": 25000.0,
+          "finisherExpected": 51760,
+          "expectedTotalDamage": 103519,
+          "expectedHeroEnergy": 5.799,
+          "expectedPetEnergy": 22.799
+        },
+        {
+          "name": "3P_XingHuiCaiJue",
+          "lightHits": 8,
+          "lightBase": 4166.25,
+          "lightPerHitExpected": 8626,
+          "finisherBase": 33330.0,
+          "finisherExpected": 69006,
+          "expectedTotalDamage": 138014,
+          "expectedHeroEnergy": 5.2191,
+          "expectedPetEnergy": 20.5191
+        }
+      ]
+    },
+    {
+      "id": "pdf-7.4.3-pet-bond-inheritance-and-isolation",
+      "section": "§7.4.3 算例",
+      "page": "p.80",
+      "category": "pet-bond",
+      "mode": "standard",
+      "title": "Lv 100 满源脉迅狼 × 满配寒悠悠 Lv 10 牵绊 18% 继承与 +10% 因子隔离",
+      "inputs": {
+        "petId": "500001",
+        "petName": "迅狼",
+        "petLevel": 100,
+        "speciesLv100Base": { "1": 717.2, "3": 87.9984, "5": 4967.8344, "7": 0.3919, "229": 229.8136, "230": 160 },
+        "pulseTemplate": "critBreak",
+        "pulseAdd": { "1": 450, "3": 338, "5": 13500, "7": 0.3375, "230": 25 },
+        "heroId": "101003",
+        "heroStage2ExclFeedback": { "1": 2437, "3": 419, "5": 8854 },
+        "bondLevel": 10,
+        "petStage2PctAtkFactor": 0.1
+      },
+      "expected": {
+        "petStage1Atk": 1167.2,
+        "petStage1Def": 425.9984,
+        "petStage1HpTrunc": 18467,
+        "petStage1CritRate": 0.7294,
+        "petStage1Break": 185,
+        "petInheritedAtkFloor": 438,
+        "petInheritedDefFloor": 75,
+        "petInheritedHpFloor": 1593,
+        "petStage2AtkExact": 1721.92,
+        "petStage2AtkUi": 1722
+      }
+    },
+    {
+      "id": "pdf-7.8-ex1-weapon-quality-and-entry-stack",
+      "section": "§7.8 算例一",
+      "page": "p.87",
+      "category": "equipment-quality",
+      "mode": "standard",
+      "title": "5 星武器【旷野烈阳】五阶品级缩放 (160%~200%) 与同名【累势】Lv5+Lv5=Lv10 质变",
+      "inputs": {
+        "equipmentId": "1468111",
+        "equipmentName": "旷野烈阳",
+        "level": 15,
+        "baseMain1PctAtkBps": 1500,
+        "baseMain2FireDmgBps": 1800,
+        "affixId": "1001",
+        "affixName": "累势",
+        "piece1Level": 5,
+        "piece2Level": 5
+      },
+      "expected": {
+        "qualityResults": [
+          { "tier": 1, "mult": 1.6, "atkPctBps": 2400, "fireDmgBps": 2880 },
+          { "tier": 2, "mult": 1.7, "atkPctBps": 2550, "fireDmgBps": 3060 },
+          { "tier": 3, "mult": 1.8, "atkPctBps": 2700, "fireDmgBps": 3240 },
+          { "tier": 4, "mult": 1.9, "atkPctBps": 2850, "fireDmgBps": 3420 },
+          { "tier": 5, "mult": 2.0, "atkPctBps": 3000, "fireDmgBps": 3600 }
+        ],
+        "combinedAffixLevel": 10,
+        "affixFixedAtk": 390,
+        "affixMaxStacksGenDmgBonus": 0.12
+      }
+    },
+    {
+      "id": "pdf-7.8-ex2-enemy-species-scaling",
+      "section": "§7.8 算例二",
+      "page": "p.88",
+      "category": "enemy-stats",
+      "mode": "standard",
+      "title": "Lv 20 普通敌人物种基准比率计算推导（迅狼 vs 水灵仔）",
+      "inputs": {
+        "enemyLevel": 20,
+        "curveAtkBase": 189.0,
+        "curveHpBase": 1056.0,
+        "targets": [
+          { "name": "迅狼", "atkRatio": 1.206, "hpRatio": 0.8628, "expectedAtk": 227, "expectedHp": 911 },
+          { "name": "水灵仔", "atkRatio": 0.5899, "hpRatio": 0.9017, "expectedAtk": 111, "expectedHp": 952 }
+        ]
+      },
+      "expected": {
+        "swiftWolfAtk": 227,
+        "swiftWolfHp": 911,
+        "waterlingAtk": 111,
+        "waterlingHp": 952
+      }
+    },
+    {
+      "id": "pdf-7.8-ex3-boss-multi-hp-split",
+      "section": "§7.8 算例三",
+      "page": "p.88",
+      "category": "boss-hp-segments",
+      "mode": "standard",
+      "title": "Lv 70 首领多段血量权重切分 (2:2:1) 与余量吸纳",
+      "inputs": {
+        "totalHp": 1000000,
+        "weights": [2, 2, 1]
+      },
+      "expected": {
+        "segments": [400000, 400000, 200000],
+        "sum": 1000000
+      }
+    },
+    {
+      "id": "pdf-8.5-ex1-duel-pvp-swiftwolf-vs-icewolf",
+      "section": "§8.5 算例一",
+      "page": "p.94",
+      "category": "duel-damage",
+      "mode": "arena",
+      "title": "PVP 80 级「迅狼」战技暴击「小雪狼」（120s 狂热 + 浮点小数尾数 1 点精度校验）",
+      "inputs": {
+        "attackerPetId": "500001",
+        "attackerName": "迅狼",
+        "attackerLevel": 80,
+        "attackerElement": "风",
+        "duelLv80AtkBase": 3000.0,
+        "attackerAtkCoeff": 1.152,
+        "attackerAtkPotMult": 1.22,
+        "pulseStage2Atk": 200.0,
+        "duelLv80OdBase": 400.0,
+        "attackerOdCoeff": 0.9751,
+        "attackerOdPotMult": 1.22,
+        "skillMult": 1.6,
+        "isCrit": true,
+        "critDmg": 1.5,
+        "targetPetId": "500020",
+        "targetName": "小雪狼",
+        "targetLevel": 80,
+        "targetElements": ["冰"],
+        "duelLv80DefBase": 1200.0,
+        "targetDefCoeff": 0.9378,
+        "targetDefPotMult": 1.1,
+        "pulseStage2Def": 168.0,
+        "targetInherentAllRes": 0.1
+      },
+      "expectedIntermediates": {
+        "attackerAtk3": 4416.31982421875,
+        "attackerOd3": 475.8487854003906,
+        "masteryNormalZone": 1.1189621686935425,
+        "targetDef3": 1405.89599609375,
+        "defZone": 0.3903038203716278,
+        "counterZone": 1.3300000429153442
+      },
+      "subCases": [
+        { "name": "normal", "feverGenBonus": 0.0, "expectedFloat32": 5540.9482421875, "expectedDamage": 5541 },
+        { "name": "fever120s", "feverGenBonus": 0.25, "expectedFloat32": 6926.185546875, "expectedDamage": 6926 }
+      ]
+    },
+    {
+      "id": "pdf-8.5-ex2-duel-flamesheep-ult-and-hit-energy",
+      "section": "§8.5 算例二",
+      "page": "p.94-95",
+      "category": "duel-ult-and-energy",
+      "mode": "arena",
+      "title": "Lv 80 焰羊羊大招（实装 280% vs 文案 443%）顺逆克制对比与受击回能精算",
+      "inputs": {
+        "attackerPetId": "500037",
+        "attackerName": "焰羊羊",
+        "attackerDuelUltSkillId": "50003705",
+        "attackerLevel": 80,
+        "attackerElement": "火",
+        "duelLv80AtkBase": 3000.0,
+        "attackerAtkCoeff": 0.81,
+        "attackerAtkPotMult": 1.22,
+        "pulseStage2Atk": 200.0,
+        "duelLv80OdBase": 400.0,
+        "attackerOdCoeff": 0.9378,
+        "attackerOdPotMult": 1.22,
+        "skillMultLive": 2.8,
+        "isCrit": true,
+        "critDmg": 1.5
+      },
+      "expectedIntermediates": {
+        "attackerAtk3": 3164.60009765625,
+        "attackerOd3": 457.6463928222656,
+        "masteryNormalZone": 1.1144115924835205,
+        "preTaxBaseCritDmg": 13291.3203125
+      },
+      "subCases": [
+        {
+          "name": "disadvantage_vs_Waterling_500002",
+          "targetPetId": "500002",
+          "targetDefCoeff": 0.9005,
+          "targetDefPotMult": 1.1,
+          "pulseStage2Def": 168.0,
+          "targetDef3": 1356.6600341796875,
+          "defZone": 0.3988194763660431,
+          "counterZone": 0.6700000166893005,
+          "feverGenBonus": 0.0,
+          "energyRegenBonus": 0.0,
+          "expectedFloat32": 3562.1103515625,
+          "expectedDamage": 3562,
+          "expectedHitEnergy": 3.1926
+        },
+        {
+          "name": "advantage_fever240s_vs_IceWolf_500020",
+          "targetPetId": "500020",
+          "targetDef3": 1405.89599609375,
+          "defZone": 0.3903038203716278,
+          "counterZone": 1.3300000429153442,
+          "feverGenBonus": 1.0,
+          "energyRegenBonus": 0.2,
+          "expectedFloat32": 13840.1455078125,
+          "expectedDamage": 13840,
+          "expectedHitEnergy": 6.2978
+        }
+      ]
+    },
+    {
+      "id": "pdf-8.5-ex3-duel-pve-dlv20-exempt",
+      "section": "§8.5 算例三",
+      "page": "p.95-96",
+      "category": "duel-pve-exempt",
+      "mode": "arena",
+      "title": "PVE 跨 20 级对决挑战（Lv60 水灵仔 vs Lv80 焰羊羊：屏蔽牵绊与等级压制豁免）",
+      "inputs": {
+        "attackerPetId": "500002",
+        "attackerName": "水灵仔",
+        "attackerLevel": 60,
+        "attackerElement": "水",
+        "duelLv60AtkBase": 2333.0,
+        "attackerAtkCoeff": 0.84,
+        "attackerAtkPotMult": 1.22,
+        "duelLv60OdBase": 300.0,
+        "attackerOdCoeff": 0.9005,
+        "attackerOdPotMult": 1.22,
+        "skillMult": 1.6,
+        "isCrit": false,
+        "targetPetId": "500037",
+        "targetName": "焰羊羊",
+        "targetLevel": 80,
+        "targetElements": ["火"],
+        "duelLv80DefBase": 1200.0,
+        "targetDefCoeff": 0.844,
+        "targetDefPotMult": 1.1,
+        "targetInherentAllRes": 0.1
+      },
+      "expectedIntermediates": {
+        "bondInheritanceApplied": 0.0,
+        "lvSuppressApplied": 1.0,
+        "attackerAtk3": 2390.8583984375,
+        "attackerOd3": 329.5830078125,
+        "masteryNormalZone": 1.0823957920074463,
+        "targetDef3": 1114.080078125,
+        "defZone": 0.4179553687572479,
+        "counterZone": 1.3300000429153442,
+        "preRoundFloat32": 2071.49560546875
+      },
+      "expected": {
+        "finalDamage": 2071
+      }
+    }
+  ]
+}

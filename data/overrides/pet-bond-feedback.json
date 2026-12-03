@@ -1,0 +1,57 @@
+{
+  "schemaVersion": "azpr-override-pet-bond-feedback/1",
+  "source": "蓝原数据机制导论.pdf v2.11 §1.1, §7.4.3 & p.79-80算例",
+  "maxLevel": 10,
+  "affinityXpPerLevel": [0, 50, 100, 200, 400, 600, 800, 1000, 2000, 3000],
+  "cumulativeMaxAffinityXp": 8150,
+  "heroFeedback": {
+    "targetStage": "stage2_fixed",
+    "uiDisplay": "green",
+    "feedsIntoStatConversions": true,
+    "amplifiedByHeroStage2Pct": false,
+    "amplifiedByHeroStage3Pct": true,
+    "perLevel": {
+      "1": 10,
+      "3": 2,
+      "5": 40,
+      "229": 5
+    },
+    "attrNames": {
+      "1": "攻击",
+      "3": "防御",
+      "5": "生命",
+      "229": "超限强度"
+    },
+    "levels": [
+      { "level": 1, "attributes": { "1": 10, "3": 2, "5": 40, "229": 5 } },
+      { "level": 2, "attributes": { "1": 20, "3": 4, "5": 80, "229": 10 } },
+      { "level": 3, "attributes": { "1": 30, "3": 6, "5": 120, "229": 15 } },
+      { "level": 4, "attributes": { "1": 40, "3": 8, "5": 160, "229": 20 } },
+      { "level": 5, "attributes": { "1": 50, "3": 10, "5": 200, "229": 25 } },
+      { "level": 6, "attributes": { "1": 60, "3": 12, "5": 240, "229": 30 } },
+      { "level": 7, "attributes": { "1": 70, "3": 14, "5": 280, "229": 35 } },
+      { "level": 8, "attributes": { "1": 80, "3": 16, "5": 320, "229": 40 } },
+      { "level": 9, "attributes": { "1": 90, "3": 18, "5": 360, "229": 45 } },
+      { "level": 10, "attributes": { "1": 100, "3": 20, "5": 400, "229": 50 } }
+    ]
+  },
+  "petInheritance": {
+    "formula": "0.08 + 0.01 * bondLevel",
+    "minRatio": 0.09,
+    "maxRatio": 0.18,
+    "targetStage": "stage2_fixed",
+    "readHeroStage": "stage2_preFeedback",
+    "excludeBondFeedback": true,
+    "amplifiedByPetStage2Pct": false,
+    "amplifiedByPetStage3Pct": true,
+    "subjectToConnectionDisorderDecay": true,
+    "arenaModeMultiplier": 0,
+    "inheritedAttrIds": ["1", "3", "5"],
+    "inheritedAttrNames": {
+      "1": "攻击",
+      "3": "防御",
+      "5": "生命"
+    },
+    "note": "仅继承携带角色不含牵绊反哺的 Stage2 攻击(1)/防御(3)/生命(5) 三项(8%+1%*Lv)，不继承暴击/暴伤/超限强度/破韧/属伤/充能等其余属性；之后再将牵绊反哺注入角色 Stage2。奇波对决(arena)无携带角色不触发继承，连结力不足衰减会对奇波攻/防/血含继承整体缩放。"
+  }
+}

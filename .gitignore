@@ -1,0 +1,9 @@
+node_modules/
+dist/
+dist-ssr/
+data/raw-cache/
+*.local
+.DS_Store
+Thumbs.db
+蓝原数据机制导论.pdf
+

@@ -1,0 +1,51 @@
+{
+  "schemaVersion": "azpr-override-pet-pulse-stage/1",
+  "source": "蓝原数据机制导论.pdf v2.11 §1.1, §7.4.2, §8.2.3 & CN_PC_3217420 details/pet",
+  "pulseAttrIdMap": {
+    "2001": { "attrId": "1", "name": "攻击" },
+    "2003": { "attrId": "3", "name": "防御" },
+    "2005": { "attrId": "5", "name": "生命" }
+  },
+  "routing": {
+    "standard": {
+      "pulseIdsToStage1": ["2001", "2003", "2005"],
+      "heroAttrIdsToStage1": ["1", "3", "5"],
+      "insertionPoint": "stage1_after_personality_and_potential",
+      "amplifiedByPersonalityAndPotential": false,
+      "amplifiedByPetStage2Pct": true,
+      "subjectToConnectionDisorderDecay": true,
+      "fullStepTotals": {
+        "critBreakTemplate": { "1": 450, "3": 338, "5": 13500, "7": 3375, "230": 25 },
+        "overdriveTemplate": { "1": 450, "3": 338, "5": 13500, "229": 336, "230": 25, "231": 3600 }
+      },
+      "note": "常规伴战模式下，奇波源脉 2001/2003/2005 (攻/防/血) 在性格×潜能乘算之后写入第一阶基础属性桶，从而完整享受二阶百分比词条（如活跃%基因因子）与三阶战内百分比加成。"
+    },
+    "arena": {
+      "pulseIdsKeptStage2": ["2001", "2003", "2005"],
+      "heroAttrIdsKeptStage2": ["1", "3", "5"],
+      "insertionPoint": "stage2_fixed",
+      "amplifiedByPetStage2Pct": false,
+      "amplifiedByPetStage3Pct": true,
+      "stage1RemainAttrIds": ["7", "229", "230", "231"],
+      "pvpRankTier3Sample": {
+        "critBreakTemplate": {
+          "stage2Fixed": { "1": 200, "3": 168, "5": 6400 },
+          "stage1Add": { "7": 910, "230": 6 }
+        },
+        "overdriveTemplate": {
+          "stage2Fixed": { "1": 200, "3": 168, "5": 6400 },
+          "stage1Add": { "229": 96, "230": 6, "231": 1000 }
+        }
+      },
+      "note": "奇波对决模式下，2001/2003/2005 保持在第二阶固定加成，暴击/超限/超会/破韧位于第一阶。"
+    }
+  },
+  "skillLevelCorrection": {
+    "baseSkillLevel": 1,
+    "cumulativePulseSkillLevels": 4,
+    "maxSkillLevel": 5,
+    "verifiedPetCount": 215,
+    "rawCacheField": "petSkills.pulseSkillLevels",
+    "note": "全游 215 只已落盘奇波在 CN_PC_3217420 details/pet 中 petSkills.pulseSkillLevels 均为 +4（战技从 Lv.1 升至满阶 Lv.5）；另见 PDF §7.4.2 说明「满阶 6 阶含 5 次升阶突破」，若遇特殊 6 阶配置以 levels[] 实际最高等级 Lv.5 为准。"
+  }
+}
