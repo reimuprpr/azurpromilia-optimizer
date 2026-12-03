@@ -204,6 +204,33 @@ export interface HeroEquipAndSetSummary {
 }
 
 /**
+ * Resolve a single equipment piece's active affix levels at the given star rating.
+ * Each entry `{ id, level, star }` in equip data specifies the new absolute level of
+ * that affix unlocked/upgraded at `star` (not an additive delta on the same piece).
+ * Across different equipped slots (1..5), resolved per-piece levels are summed.
+ */
+export function resolveSingleEquipAffixLevels(
+  entries: ReadonlyArray<{ id: string; level: number; star: number }>,
+  star: number,
+): Record<string, number> {
+  const pieceLevels: Record<string, number> = {};
+  const pieceStars: Record<string, number> = {};
+  for (const entry of entries) {
+    if (entry.star > star) continue;
+    const prevStar = pieceStars[entry.id];
+    if (
+      prevStar === undefined ||
+      entry.star > prevStar ||
+      (entry.star === prevStar && entry.level > (pieceLevels[entry.id] ?? 0))
+    ) {
+      pieceStars[entry.id] = entry.star;
+      pieceLevels[entry.id] = entry.level;
+    }
+  }
+  return pieceLevels;
+}
+
+/**
  * Aggregate equipment main stats (with quality scaling + truncToZero),
  * combined affix unconditional stats, and 2-piece set stats for a hero's 5 equip slots.
  */
@@ -241,12 +268,11 @@ export function computeHeroEquipAndSetStage2(config: HeroBuildConfig): HeroEquip
       }
     }
 
-    // Affix level accumulation up to equip star
+    // Resolve single-piece affix levels up to equip star (replace on higher star), then sum across slots
     const star = Math.max(0, Math.min(equip.maxStar, Math.trunc(slotCfg.star ?? equip.maxStar)));
-    for (const entry of equip.entries) {
-      if (entry.star <= star) {
-        affixLevels[entry.id] = (affixLevels[entry.id] ?? 0) + entry.level;
-      }
+    const pieceAffixLevels = resolveSingleEquipAffixLevels(equip.entries, star);
+    for (const [id, lv] of Object.entries(pieceAffixLevels)) {
+      affixLevels[id] = (affixLevels[id] ?? 0) + lv;
     }
     if (slotCfg.affixLevelOverrides) {
       for (const [id, lv] of Object.entries(slotCfg.affixLevelOverrides)) {

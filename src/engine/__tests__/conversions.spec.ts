@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { getEquip, getEquipsBySlot } from '@/data/loader';
+import { buildEquipCandidate } from '@/optimizer/pruner';
 import {
   ATTR_ID,
   buildFrozenTeamEnv,
+  computeHeroEquipAndSetStage2,
   computeHeroStage2PreFeedback,
   computeMarginalGains,
   computePetStagePanel,
@@ -12,6 +15,7 @@ import {
   evaluateSingleSkill,
   getAllHeroConversions,
   getAllPetConversions,
+  resolveSingleEquipAffixLevels,
   resolveStage3Attribute,
   resolveTeamEnvironment,
   type EnemyConfig,
@@ -518,5 +522,67 @@ describe('88-Conversion Catalog, 6 Live-Game Bugs, Circularity & Optimizer Env',
     expect(coop2.single.track).toBe('normal');
     expect(coop3.single.track).toBe('normal');
     expect(coop3.single.crit).toBeGreaterThan(coop2.single.crit);
+  });
+
+  it('replaces single-piece affix levels by star instead of accumulating within the same equip (e.g. 琉璃卷云 1460811)', () => {
+    const ring = getEquip('1460811')!;
+    expect(ring.name).toBe('琉璃卷云');
+
+    // Star 0: 生息 (1005) Lv.2
+    expect(resolveSingleEquipAffixLevels(ring.entries, 0)).toEqual({ '1005': 2 });
+    // Star 1: 1005 Lv.2, 1007 Lv.1
+    expect(resolveSingleEquipAffixLevels(ring.entries, 1)).toEqual({ '1005': 2, '1007': 1 });
+    // Star 2: 1005 upgrades to Lv.3 (MUST NOT accumulate to 2+3=5!)
+    expect(resolveSingleEquipAffixLevels(ring.entries, 2)).toEqual({ '1005': 3, '1007': 1 });
+    // Star 6: 1005 Lv.3, 1007 Lv.3, 1024 Lv.2
+    expect(resolveSingleEquipAffixLevels(ring.entries, 6)).toEqual({
+      '1005': 3,
+      '1007': 3,
+      '1024': 2,
+    });
+
+    // Engine Stage 2 equip resolution at star 2
+    const heroStar2: HeroBuildConfig = {
+      ...makeHero('101010', 0),
+      equips: {
+        5: { equipId: '1460811', quality: 5, enhanceLevel: 15, star: 2 },
+      },
+    };
+    expect(computeHeroEquipAndSetStage2(heroStar2).affixLevels).toEqual({
+      '1005': 3,
+      '1007': 1,
+    });
+
+    // Optimizer pruner matches single-piece resolution at star 2 & star 6
+    const candStar2 = buildEquipCandidate(5, { equipId: '1460811', quality: 5, enhanceLevel: 15, star: 2 });
+    expect(candStar2?.affixContrib).toEqual({ '1005': 3, '1007': 1 });
+    const candStar6 = buildEquipCandidate(5, { equipId: '1460811', quality: 5, enhanceLevel: 15, star: 6 });
+    expect(candStar6?.affixContrib).toEqual({ '1005': 3, '1007': 3, '1024': 2 });
+
+    // Separate slots wearing pieces with the same affix (1005) still sum their resolved per-piece levels
+    const secondEquip = getEquipsBySlot(2).find((e) =>
+      e.entries.some((x) => x.id === '1005'),
+    );
+    expect(secondEquip).toBeTruthy();
+    const expectedSecond1005 = resolveSingleEquipAffixLevels(
+      secondEquip!.entries,
+      secondEquip!.maxStar,
+    )['1005']!;
+    expect(expectedSecond1005).toBeGreaterThan(0);
+    const heroTwoPieces: HeroBuildConfig = {
+      ...makeHero('101010', 0),
+      equips: {
+        [secondEquip!.slot]: {
+          equipId: secondEquip!.id,
+          quality: 5,
+          enhanceLevel: 15,
+          star: secondEquip!.maxStar,
+        },
+        5: { equipId: '1460811', quality: 5, enhanceLevel: 15, star: 2 },
+      },
+    };
+    expect(computeHeroEquipAndSetStage2(heroTwoPieces).affixLevels['1005']).toBe(
+      3 + expectedSecond1005,
+    );
   });
 });

@@ -11,6 +11,7 @@ import {
 import {
   EQUIP_QUALITY_MULTIPLIERS,
   f32Mul,
+  resolveSingleEquipAffixLevels,
   truncToZero,
   type EquipSlot,
   type EquipSlotConfig,
@@ -160,12 +161,23 @@ function computeLocalAffixLevels(): Record<string, number> {
     if (!cfg) continue;
     const eq = getEquip(cfg.equipId);
     if (!eq) continue;
-    const star = cfg.star ?? eq.maxStar;
-    for (const e of eq.entries) {
-      if (e.star <= star) res[e.id] = (res[e.id] ?? 0) + e.level;
+    const star = Math.max(0, Math.min(eq.maxStar, Math.trunc(cfg.star ?? eq.maxStar)));
+    const pieceLevels = resolveSingleEquipAffixLevels(eq.entries, star);
+    for (const [id, lv] of Object.entries(pieceLevels)) {
+      res[id] = (res[id] ?? 0) + lv;
     }
   }
   return res;
+}
+
+function getPieceAffixPreview(cfg: EquipSlotConfig): string {
+  const eq = getEquip(cfg.equipId);
+  if (!eq) return '';
+  const star = Math.max(0, Math.min(eq.maxStar, Math.trunc(cfg.star ?? eq.maxStar)));
+  const pieceLevels = resolveSingleEquipAffixLevels(eq.entries, star);
+  return Object.entries(pieceLevels)
+    .map(([id, lv]) => `${getAffix(id)?.name ?? id} Lv.${lv}`)
+    .join(' · ');
 }
 
 function getMainPreview(cfg: EquipSlotConfig): string {
@@ -269,6 +281,12 @@ function getMainPreview(cfg: EquipSlotConfig): string {
 
           <div class="text-[10px] text-cyan-600 dark:text-cyan-400 tabular-nums">
             {{ getMainPreview(equips[s.slot]!) }}
+          </div>
+          <div
+            v-if="getPieceAffixPreview(equips[s.slot]!)"
+            class="text-[10px] text-slate-500 dark:text-slate-400 tabular-nums"
+          >
+            {{ getPieceAffixPreview(equips[s.slot]!) }}
           </div>
         </template>
       </div>

@@ -25,6 +25,7 @@ import {
   resolveBugToggles,
   resolveComboEntryOverdrivePlan,
   resolveHeroElements,
+  resolveSingleEquipAffixLevels,
   resolveSkillActionTags,
   truncToZero,
 } from '@/engine';
@@ -334,12 +335,7 @@ export function buildEquipCandidate(
     }
   }
 
-  const affixContrib: Record<string, number> = {};
-  for (const entry of equip.entries) {
-    if (entry.star <= star) {
-      affixContrib[entry.id] = (affixContrib[entry.id] ?? 0) + entry.level;
-    }
-  }
+  const affixContrib = resolveSingleEquipAffixLevels(equip.entries, star);
 
   const sigIds = Object.keys(affixContrib).sort().join(',');
   const groupKey = `${equip.setId ?? 'none'}|${sigIds}`;
