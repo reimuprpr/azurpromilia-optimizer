@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { getActivePinia } from 'pinia';
 import { NButton, NSwitch, NTag } from 'naive-ui';
+import { getHero, getSkillConditionalBranches, type SkillConditionalBranch } from '@/data/loader';
 import {
   NINE_ELEMENTS,
   OVERDRIVE_SECONDARY_BUFFS,
@@ -8,14 +10,82 @@ import {
   type ElementName,
   type TuningConfig,
 } from '@/engine';
+import { useCalculatorStore } from '@/stores/calculatorStore';
 
 const props = defineProps<{
   tuning: TuningConfig;
+  mainDpsHeroId?: string;
 }>();
 
 const emit = defineEmits<{
   'update:tuning': [val: TuningConfig];
 }>();
+
+const calcStore = getActivePinia() ? useCalculatorStore() : null;
+const activeHeroId = computed(
+  () => props.mainDpsHeroId ?? calcStore?.teamConfig.mainDps.heroId ?? null,
+);
+const activeHeroName = computed(() =>
+  activeHeroId.value ? (getHero(activeHeroId.value)?.name ?? '') : '',
+);
+
+interface MarkTriggerHint {
+  branchId: string;
+  label: string;
+  min: number;
+  satisfied: boolean;
+}
+
+const markTriggerHintsByElement = computed<Record<string, MarkTriggerHint[]>>(() => {
+  const heroId = activeHeroId.value;
+  if (!heroId) return {};
+  const branches: SkillConditionalBranch[] = getSkillConditionalBranches().filter(
+    (b) => b.heroId === heroId,
+  );
+  const byElem: Record<string, MarkTriggerHint[]> = {};
+  const addHint = (el: ElementName, hint: MarkTriggerHint) => {
+    if (el === '无') return;
+    const list = byElem[el] ?? [];
+    if (!list.some((x) => x.branchId === hint.branchId)) {
+      list.push(hint);
+      byElem[el] = list;
+    }
+  };
+
+  for (const b of branches) {
+    const conds = [
+      ...(b.autoCondition ? [b.autoCondition] : []),
+      ...(b.choices ?? []).flatMap((c) => (c.autoCondition ? [c.autoCondition] : [])),
+    ];
+    for (const cond of conds) {
+      const anyOf = cond.anyOfMarks ?? [];
+      const allOf = cond.allOfMarks ?? [];
+      const anySat =
+        anyOf.length > 0 &&
+        anyOf.some((req) => (props.tuning.marks[req.element] ?? 0) >= req.min);
+      const allSat =
+        allOf.length > 0 &&
+        allOf.every((req) => (props.tuning.marks[req.element] ?? 0) >= req.min);
+      for (const req of anyOf) {
+        addHint(req.element, {
+          branchId: b.id,
+          label: b.label,
+          min: req.min,
+          satisfied: anySat,
+        });
+      }
+      for (const req of allOf) {
+        addHint(req.element, {
+          branchId: b.id,
+          label: b.label,
+          min: req.min,
+          satisfied: allSat,
+        });
+      }
+    }
+  }
+  return byElem;
+});
 
 const ELEM_BADGE_CLASSES: Record<Exclude<ElementName, '无'>, string> = {
   火: 'bg-rose-100 text-rose-800 border-rose-300 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800/70',
@@ -125,7 +195,9 @@ function clearAllTuning() {
         :class="
           (tuning.marks[el] ?? 0) > 0 || tuning.overdriveActive[el]?.active
             ? 'border-sky-400/70 bg-sky-50/40 dark:border-sky-700/70 dark:bg-sky-950/25'
-            : 'border-slate-200 bg-slate-50/70 dark:border-slate-700/70 dark:bg-slate-800/40'
+            : (markTriggerHintsByElement[el]?.length ?? 0) > 0
+              ? 'border-amber-400/80 bg-amber-50/35 dark:border-amber-700/70 dark:bg-amber-950/20'
+              : 'border-slate-200 bg-slate-50/70 dark:border-slate-700/70 dark:bg-slate-800/40'
         "
       >
         <div class="flex items-center justify-between gap-1.5">
@@ -139,6 +211,14 @@ function clearAllTuning() {
             <span class="text-xs font-medium text-slate-900 dark:text-slate-100 truncate">
               {{ TUNING_MARKS[el].name }}
             </span>
+            <n-tag
+              v-if="(markTriggerHintsByElement[el]?.length ?? 0) > 0"
+              size="tiny"
+              :type="markTriggerHintsByElement[el].some((h) => h.satisfied) ? 'success' : 'warning'"
+              :bordered="false"
+            >
+              {{ activeHeroName || '主C' }}技能联动
+            </n-tag>
           </div>
           <label class="inline-flex items-center gap-1 text-[11px] text-slate-600 dark:text-slate-400 shrink-0 cursor-pointer">
             <span>超限15s</span>
@@ -205,6 +285,18 @@ function clearAllTuning() {
         <div class="mt-1.5 text-[11px] leading-snug space-y-0.5">
           <div class="text-slate-700 dark:text-slate-300 tabular-nums">
             {{ getMarkSummary(el, tuning.marks[el] ?? 0) }}
+          </div>
+          <div
+            v-for="hint in markTriggerHintsByElement[el] ?? []"
+            :key="hint.branchId"
+            class="text-[10px] leading-snug"
+            :class="
+              hint.satisfied
+                ? 'text-emerald-700 dark:text-emerald-300 font-medium'
+                : 'text-amber-700 dark:text-amber-300'
+            "
+          >
+            {{ hint.satisfied ? '✓ 已触发' : `≥${hint.min}枚触发` }}：{{ hint.label }}
           </div>
           <div
             v-if="tuning.overdriveActive[el]?.active"

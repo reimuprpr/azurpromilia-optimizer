@@ -1,23 +1,30 @@
 import { computed, ref } from 'vue';
 import { defineStore } from 'pinia';
 import {
+  dataset,
   getEnemy,
   getEquip,
   getHero,
+  getOverrides,
   getPet,
   getPetFactor,
   getSoul,
 } from '@/data/loader';
 import {
+  buildSkillSegments,
+  computeHeroEquipAndSetStage2,
+  getAllHeroConversions,
   resolveHeroConversionDefsForHero,
   resolvePetConversionDefsForPet,
   type BugMode,
+  type CheckedBuffConfig,
   type ComboEntry,
   type EnemyConfig,
   type HeroBuildConfig,
   type PetBuildConfig,
   type SkillOverrideInput,
   type TeamConfig,
+  type TeamMemberRole,
 } from '@/engine';
 import type { CompareSnapshot } from './types';
 
@@ -46,6 +53,232 @@ interface PersistedStorageState {
 const STORAGE_KEY = 'promilia_damage_calc_state_v1';
 const THEME_STORAGE_KEY = 'color-scheme';
 const SCHEMA_VERSION = 1;
+
+const KNOWN_SET_IDS = new Set(dataset.equipSets.map((s) => s.id));
+const KNOWN_AFFIX_IDS = new Set(dataset.equipAffixes.map((a) => a.id));
+const KNOWN_SOUL_IDS = new Set(dataset.souls.map((s) => s.id));
+const SOUL_GRADE_ID_TO_SOUL_ID = new Map<string, string>();
+for (const s of dataset.souls) {
+  for (const g of s.grades) {
+    SOUL_GRADE_ID_TO_SOUL_ID.set(g.id, s.id);
+  }
+}
+const KNOWN_PET_FACTOR_IDS = new Set(dataset.petFactors.map((f) => f.id));
+
+function getNotablePetAuras(): Array<{ petId: string; sourceId: string }> {
+  const petAuras = getOverrides().buffCatalog.petAurasAndFactors as {
+    notableFlatAndTraitAuras?: Array<{ petId: string; sourceId: string }>;
+  } | undefined;
+  return petAuras?.notableFlatAndTraitAuras ?? [];
+}
+
+function getTeamMemberByRole(team: TeamConfig, role: TeamMemberRole): HeroBuildConfig | null {
+  if (role === 'mainDps') return team.mainDps;
+  if (role === 'teammate1') return team.teammate1;
+  return team.teammate2;
+}
+
+/**
+ * Remove stale role-owned checkedBuffs (removed teammates, unequipped sets/affixes/souls/pets,
+ * or switched heroes) while keeping global untagged entries (e.g. combat foods) intact.
+ */
+export function pruneStaleCheckedBuffsForRoleOnTeam(
+  team: TeamConfig,
+  role: TeamMemberRole,
+): CheckedBuffConfig[] {
+  const member = getTeamMemberByRole(team, role);
+  if (!member) {
+    return team.checkedBuffs.filter((b) => b.sourceRole !== role);
+  }
+
+  const { setCounts, affixLevels } = computeHeroEquipAndSetStage2(member);
+  const activeSetIds = new Set(
+    Object.entries(setCounts)
+      .filter(([, count]) => count >= 4)
+      .map(([id]) => id),
+  );
+  const activeAffixIds = new Set(
+    Object.entries(affixLevels)
+      .filter(([, lv]) => lv > 0)
+      .map(([id]) => id),
+  );
+  const activeSoulId =
+    member.soul && member.soul.activePassive !== false ? member.soul.soulId : null;
+  const activePetId = member.pet?.petId ?? null;
+  const activePetFactors = new Set(member.pet?.factors ?? []);
+
+  const validHeroConvIds = new Set(
+    getAllHeroConversions()
+      .filter((c) => c.heroId === member.heroId)
+      .map((c) => c.id),
+  );
+  const validPetConvIds = new Set<string>();
+  if (activePetId) {
+    for (const c of resolvePetConversionDefsForPet(activePetId)) {
+      validPetConvIds.add(c.id);
+      validPetConvIds.add(c.petSkillId);
+    }
+  }
+  const allNotableAuras = getNotablePetAuras();
+  const knownPetAuraIds = new Set<string>();
+  const validPetAuraIds = new Set<string>();
+  for (const a of allNotableAuras) {
+    knownPetAuraIds.add(a.sourceId);
+    knownPetAuraIds.add(`${a.petId}:${a.sourceId}`);
+    if (activePetId && a.petId === activePetId) {
+      validPetAuraIds.add(a.sourceId);
+      validPetAuraIds.add(`${a.petId}:${a.sourceId}`);
+    }
+  }
+
+  return team.checkedBuffs.filter((b) => {
+    if (b.sourceRole !== role) return true;
+    const id = b.id;
+
+    if (id.startsWith('hb-') && !id.startsWith(`hb-${member.heroId}-`)) {
+      return false;
+    }
+    if (id.startsWith('conv-hero-') && !validHeroConvIds.has(id)) {
+      return false;
+    }
+    if (id.startsWith('conv-pet-') && (!activePetId || !validPetConvIds.has(id))) {
+      return false;
+    }
+    if (id.startsWith('petAura:')) {
+      const rawSourceId = id.slice('petAura:'.length);
+      return Boolean(activePetId && validPetAuraIds.has(rawSourceId));
+    }
+    if (knownPetAuraIds.has(id)) {
+      return Boolean(activePetId && validPetAuraIds.has(id));
+    }
+    if (KNOWN_PET_FACTOR_IDS.has(id)) {
+      return Boolean(activePetId && activePetFactors.has(id));
+    }
+    if (id.startsWith('set-4pc-')) {
+      return activeSetIds.has(id.slice('set-4pc-'.length));
+    }
+    if (id.startsWith('set-')) {
+      return activeSetIds.has(id.slice('set-'.length));
+    }
+    if (KNOWN_SET_IDS.has(id)) {
+      return activeSetIds.has(id);
+    }
+    if (id.startsWith('affix-')) {
+      return activeAffixIds.has(id.slice('affix-'.length));
+    }
+    if (KNOWN_AFFIX_IDS.has(id)) {
+      return activeAffixIds.has(id);
+    }
+    if (id.startsWith('soul-')) {
+      return activeSoulId !== null && id.slice('soul-'.length) === activeSoulId;
+    }
+    if (KNOWN_SOUL_IDS.has(id)) {
+      return activeSoulId !== null && id === activeSoulId;
+    }
+    const mappedSoulId = SOUL_GRADE_ID_TO_SOUL_ID.get(id);
+    if (mappedSoulId !== undefined) {
+      return activeSoulId !== null && mappedSoulId === activeSoulId;
+    }
+    return true;
+  });
+}
+
+export function pruneStaleCheckedBuffsForTeam(team: TeamConfig): CheckedBuffConfig[] {
+  let working: TeamConfig = { ...team, checkedBuffs: [...team.checkedBuffs] };
+  for (const role of ['mainDps', 'teammate1', 'teammate2'] as const) {
+    working = {
+      ...working,
+      checkedBuffs: pruneStaleCheckedBuffsForRoleOnTeam(working, role),
+    };
+  }
+  return working.checkedBuffs;
+}
+
+/**
+ * Reconcile a persisted/imported hero ComboEntry's groupIndices & groupHitCounts against
+ * current buildSkillSegments definitions so stale snapshots (e.g. old Peipei 10100813
+ * [1,2,3,4,5,6]) automatically pick up reconciled overrides while preserving multi-segment
+ * summary-set entries created by handleAddSummarySetToCombo.
+ */
+export function reconcileComboEntryAgainstSegments(
+  entry: ComboEntry,
+  heroCfg: HeroBuildConfig,
+): ComboEntry {
+  if (entry.specialAction || entry.actor !== 'hero') {
+    return entry;
+  }
+  const starNodes =
+    typeof heroCfg.starGiftNodes === 'number'
+      ? heroCfg.starGiftNodes
+      : heroCfg.starGiftNodes.length;
+  const fallbackLv = heroCfg.skillLevels?.[entry.skillId] ?? (starNodes >= 60 ? 11 : 1);
+  const skillLv = Math.max(1, Math.min(12, Math.trunc(entry.skillLevel || fallbackLv)));
+  const built = buildSkillSegments(heroCfg.heroId, entry.skillId, skillLv, heroCfg.constellation);
+  if (built.segments.length === 0) {
+    return entry;
+  }
+
+  // Guardrail: preserve multi-segment summary-set entries (which set segmentLabel = ss.label
+  // and may also carry segmentId = singleOd.segment.id for triggered overdrive)
+  if (entry.segmentLabel) {
+    const matchedSummary = built.summarySets.find((ss) => ss.label === entry.segmentLabel);
+    if (matchedSummary) {
+      const groupIndices: number[] = [];
+      const seen = new Set<number>();
+      const groupHitCounts: Record<number, number> = {};
+      for (const sid of matchedSummary.segmentIds) {
+        const seg = built.segments.find((s) => s.id === sid);
+        if (!seg) continue;
+        for (const gi of seg.groupIndices) {
+          if (!seen.has(gi)) {
+            seen.add(gi);
+            groupIndices.push(gi);
+          }
+          groupHitCounts[gi] = seg.groupHitCounts[gi] ?? 1;
+        }
+      }
+      if (groupIndices.length > 0) {
+        return {
+          ...entry,
+          groupIndices,
+          groupHitCounts,
+        };
+      }
+    }
+  }
+
+  if (entry.segmentId) {
+    const matchedSeg = built.segments.find((s) => s.id === entry.segmentId);
+    if (matchedSeg) {
+      return {
+        ...entry,
+        groupIndices: [...matchedSeg.groupIndices],
+        groupHitCounts: { ...matchedSeg.groupHitCounts },
+      };
+    }
+  }
+
+  if (!entry.segmentId && entry.segmentLabel) {
+    const matchedSegByLabel = built.segments.find((s) => s.label === entry.segmentLabel);
+    if (matchedSegByLabel) {
+      return {
+        ...entry,
+        segmentId: matchedSegByLabel.id,
+        groupIndices: [...matchedSegByLabel.groupIndices],
+        groupHitCounts: { ...matchedSegByLabel.groupHitCounts },
+      };
+    }
+  }
+
+  return entry;
+}
+
+export function reconcileComboEntriesForHero(
+  entries: readonly ComboEntry[],
+  heroCfg: HeroBuildConfig,
+): ComboEntry[] {
+  return entries.map((e) => reconcileComboEntryAgainstSegments(e, heroCfg));
+}
 
 export function cloneDeep<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
@@ -521,11 +754,17 @@ function validateImportedPresetObject(raw: unknown): { ok: true; preset: TeamPre
       ? rawSelectedSkillId || (activeSkills[0]?.id ?? '')
       : (activeSkills[0]?.id ?? '');
 
+  const normalizedTeam = cloneDeep(team as unknown as TeamConfig);
+  normalizedTeam.checkedBuffs = pruneStaleCheckedBuffsForTeam(normalizedTeam);
+  const rawComboEntries = Array.isArray(candidate.comboEntries)
+    ? cloneDeep(candidate.comboEntries as ComboEntry[])
+    : createDefaultComboForHero(mainHero.id);
+
   const normalized: TeamPreset = {
     id: generateId('preset'),
     name: importedName,
     updatedAt: new Date().toISOString(),
-    teamConfig: cloneDeep(team as unknown as TeamConfig),
+    teamConfig: normalizedTeam,
     enemyConfig: cloneDeep(enemy as unknown as EnemyConfig),
     activeActor: candidate.activeActor === 'pet' && (team.mainDps as HeroBuildConfig).pet ? 'pet' : 'hero',
     selectedSkillId: validSelectedSkillId,
@@ -534,9 +773,7 @@ function validateImportedPresetObject(raw: unknown): { ok: true; preset: TeamPre
       candidate.skillOverrides && typeof candidate.skillOverrides === 'object'
         ? cloneDeep(candidate.skillOverrides as Record<string, SkillOverrideInput>)
         : {},
-    comboEntries: Array.isArray(candidate.comboEntries)
-      ? cloneDeep(candidate.comboEntries as ComboEntry[])
-      : createDefaultComboForHero(mainHero.id),
+    comboEntries: reconcileComboEntriesForHero(rawComboEntries, normalizedTeam.mainDps),
   };
 
   return { ok: true, preset: normalized };
@@ -607,10 +844,24 @@ function loadInitialState(): PersistedStorageState {
         compareSlotB: null,
       };
     }
-    const validPresets = parsed.presets.filter((p) => {
-      if (!p || typeof p !== 'object' || !p.teamConfig?.mainDps?.heroId) return false;
-      return Boolean(getHero(p.teamConfig.mainDps.heroId));
-    });
+    const validPresets = parsed.presets
+      .filter((p) => {
+        if (!p || typeof p !== 'object' || !p.teamConfig?.mainDps?.heroId) return false;
+        return Boolean(getHero(p.teamConfig.mainDps.heroId));
+      })
+      .map((p) => {
+        const sanitizedTeam = cloneDeep(p.teamConfig);
+        if (Array.isArray(sanitizedTeam.checkedBuffs)) {
+          sanitizedTeam.checkedBuffs = pruneStaleCheckedBuffsForTeam(sanitizedTeam);
+        }
+        return {
+          ...p,
+          teamConfig: sanitizedTeam,
+          comboEntries: Array.isArray(p.comboEntries)
+            ? reconcileComboEntriesForHero(p.comboEntries, sanitizedTeam.mainDps)
+            : createDefaultComboForHero(sanitizedTeam.mainDps.heroId),
+        };
+      });
     if (validPresets.length === 0) {
       validPresets.push(starter);
     }

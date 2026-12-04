@@ -5,6 +5,8 @@
 
 export type VerificationStatus = 'verified' | 'partial' | 'pending' | 'no-direct-damage';
 
+export type ElementName = '无' | '火' | '风' | '地' | '木' | '冰' | '水' | '雷' | '光' | '暗';
+
 export interface AttributeDef {
   id: string;
   name: string;
@@ -280,6 +282,9 @@ export interface PetSkillGroup {
   damagePercentByLevel: Array<number | null>;
   breakPercentByLevel: Array<number | null>;
   names: string[];
+  hitCount?: number;
+  hitCountSource?: 'hits' | 'formWindows' | 'default';
+  rawHits?: HeroSkillGroupHitMeta[];
 }
 
 export interface PetBattleSkill {
@@ -428,6 +433,195 @@ export interface FoodData {
 
 export interface FoodsDataset {
   items: FoodData[];
+}
+
+export type SegmentCategoryName =
+  | 'normal'
+  | 'enhanced-normal'
+  | 'heavy'
+  | 'special-heavy'
+  | 'plunge'
+  | 'dash'
+  | 'skill'
+  | 'ultimate'
+  | 'coop'
+  | 'other';
+
+export interface SyntheticSkillHit {
+  /** Optional explicit synthetic groupIndex (defaults to negative index -1, -2, ... when omitted) */
+  groupIndex?: number;
+  label: string;
+  element: ElementName;
+  basis: 'ATK' | 'DEF' | 'HP' | 'MAXHP' | 'atk' | 'def' | 'hp';
+  /** Level 1 per-hit damage percentage (e.g., 120 for 120%) */
+  lv1Pct: number;
+  /** Linear per-level scaling slope above Lv1 (default 0.1 -> Lv12 = lv1Pct * 2.1; 0 for fixed) */
+  scalePerLv?: number;
+  /** Optional explicit 12-level percentage array overriding lv1Pct/scalePerLv */
+  damagePercentByLevel?: number[];
+  hitCount?: number;
+  /** 1=melee, 2=ranged, 6=true, 7=DoT, 10=overdrive (default 1) */
+  damageType?: number;
+  /** Optional per-hit poise break percent */
+  breakPercent?: number;
+  poise?: number;
+}
+
+export interface SkillSegmentOverrideEntry {
+  id: string;
+  label: string;
+  category: SegmentCategoryName;
+  groupIndices: number[];
+  groupHitCounts?: Record<string, number>;
+  confidence?: 'confirmed' | 'reconciled' | 'estimated' | 'default';
+  notes?: string;
+  /** Synthetic hits for moves missing native direct-damage groups in raw wiki data */
+  syntheticHits?: SyntheticSkillHit[];
+  /** Pull per-level scaling from another skill on the same hero (e.g. 10700112 -> 10700101) */
+  scaleFromSkillId?: string;
+  /** Optional explicit map of this skill's groupIndex -> sourceSkillId's groupIndex */
+  scaleFromGroupMap?: Record<string, number>;
+  /** Override linear per-level slope (e.g. 0.1 for +10%/lv) when raw wiki groups are frozen at Lv1 */
+  scalePerLvOverride?: number;
+  /** Per-group scalePerLv overrides keyed by string groupIndex */
+  groupScalePerLvOverrides?: Record<string, number>;
+}
+
+export interface SkillSegmentOverrideSummarySet {
+  id: string;
+  label: string;
+  segmentIds: string[];
+  isDefaultForm?: boolean;
+  notes?: string;
+}
+
+export interface SkillSegmentOverrideBlock {
+  segments: SkillSegmentOverrideEntry[];
+  summarySets?: SkillSegmentOverrideSummarySet[];
+  notes?: string;
+}
+
+export interface SkillConditionalMarkReq {
+  element: ElementName;
+  min: number;
+}
+
+export interface SkillConditionalAutoCondition {
+  /** Active if ANY listed mark element in tuning.marks meets >= min */
+  anyOfMarks?: SkillConditionalMarkReq[];
+  /** Active if ALL listed mark elements in tuning.marks meet >= min */
+  allOfMarks?: SkillConditionalMarkReq[];
+  /** Minimum hero constellation required (0..6) */
+  minConstellation?: number;
+  /** Requires teamConfig.hasShield === true */
+  requiresShield?: boolean;
+}
+
+export interface SkillConditionalChoiceOption {
+  value: string;
+  label: string;
+  description?: string;
+  autoCondition?: SkillConditionalAutoCondition;
+  groupReplacements?: Record<string, number>;
+  extraGroupIndices?: number[];
+  extraGroupHitCounts?: Record<string, number>;
+  groupLv1PctOverrides?: Record<string, number>;
+  xiaerHeavy2Tier?: 'lt2Marks' | 'ge2Marks_no8sTag' | 'ge2Marks_with8sTag';
+}
+
+export interface SkillConditionalBranch {
+  id: string;
+  heroId: string;
+  skillId: string;
+  /** Target segment IDs (omitted = applies to all segments of skillId) */
+  segmentIds?: string[];
+  label: string;
+  description: string;
+  mode?: 'toggle' | 'choice';
+  autoCondition?: SkillConditionalAutoCondition;
+  defaultActive?: boolean;
+  /** Mutually exclusive replacement map: { "<baseGroupIndex>": <replacementGroupIndex> } */
+  groupReplacements?: Record<string, number>;
+  /** Extra group indices appended when branch is active */
+  extraGroupIndices?: number[];
+  /** Hit counts for extraGroupIndices keyed by string groupIndex */
+  extraGroupHitCounts?: Record<string, number>;
+  choices?: SkillConditionalChoiceOption[];
+  defaultChoice?: string;
+  sourceText?: string;
+  verificationStatus?: 'verified' | 'inferred' | 'reconciled';
+  notes?: string;
+}
+
+export interface HeroBuffBaseMultBonus {
+  /** Multiplicative factor applied in base multiplier zone (e.g. 1.15 for +15%) */
+  factor: number;
+  /** Optional per-stack factor bonus (e.g. 0.05 -> 1 + 0.05 * stacks) */
+  factorPerStack?: number;
+  skillIds?: string[];
+  segmentIds?: string[];
+  actionCategories?: string[];
+  groupIndices?: number[];
+  requiredAllTags?: string[];
+  verificationStatus?: string;
+}
+
+export interface HeroBuffSubEffect {
+  attrId?: string;
+  attrIds?: string[];
+  scope?: string;
+  injectMode: 'pct' | 'fixedAdd' | 'baseAdd' | 'conversion' | 'baseMult';
+  value?: number;
+  valuePerStack?: number;
+  maxStacks?: number;
+  baseMultBonus?: HeroBuffBaseMultBonus;
+  actionTags?: string[];
+  requiredTags?: string[];
+  requiredAllTags?: string[];
+  requiredSkillIds?: string[];
+  requiredSegmentIds?: string[];
+  requiresShield?: boolean;
+  note?: string;
+}
+
+export interface HeroTeamBuffEntry {
+  id: string;
+  sourceType: 'skill' | 'constellation' | 'talent' | 'passive';
+  sourceId?: string;
+  grade?: number;
+  name: string;
+  scope: string;
+  attrId?: string;
+  attrIds?: string[];
+  injectMode?: 'pct' | 'fixedAdd' | 'baseAdd' | 'conversion' | 'baseMult';
+  value?: number;
+  valuePerStack?: number;
+  maxStacks?: number;
+  c1MaxStacks?: number;
+  c2UpgradeValuePerStack?: number;
+  c4MaxStacks?: number;
+  c4ExtraEffectsPerStack?: HeroBuffSubEffect[];
+  effects?: HeroBuffSubEffect[];
+  baseMultBonus?: HeroBuffBaseMultBonus;
+  durationSeconds?: number;
+  actionTags?: string[];
+  requiredTags?: string[];
+  requiredAllTags?: string[];
+  requiredSkillIds?: string[];
+  requiredSegmentIds?: string[];
+  requiresShield?: boolean;
+  mutuallyExclusiveGroup?: string;
+  selectableElements?: ElementName[];
+  note?: string;
+  verificationStatus?: string;
+}
+
+export interface HeroTeamBuffGroup {
+  heroId: string;
+  heroName: string;
+  element?: string;
+  profession?: string;
+  buffs: HeroTeamBuffEntry[];
 }
 
 export interface OverridesDataset {

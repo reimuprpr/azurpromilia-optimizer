@@ -14,7 +14,8 @@
   --calc-accent: #0891b2;
   --calc-amber: #d97706;
   --calc-scrollbar-track: #e2e8f0;
-  --calc-scrollbar-thumb: #94a3b8;
+  --calc-scrollbar-thumb: #64748b;
+  --calc-scroll-shadow: rgb(15 23 42 / 0.14);
   scrollbar-color: var(--calc-scrollbar-thumb) var(--calc-scrollbar-track);
 }
 
@@ -30,7 +31,8 @@
   --calc-accent: #22d3ee;
   --calc-amber: #f59e0b;
   --calc-scrollbar-track: #0b1120;
-  --calc-scrollbar-thumb: #334155;
+  --calc-scrollbar-thumb: #475569;
+  --calc-scroll-shadow: rgb(2 6 23 / 0.45);
 }
 
 :root:not(.dark) {
@@ -68,13 +70,188 @@ body {
   outline-offset: 2px;
 }
 
+/* Independent scrollable pane styling (applied always on inner scrollers, and at xl+ on desktop columns) */
+.calc-scroll-pane {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--calc-scrollbar-thumb) transparent;
+  container-type: scroll-state;
+}
+
+.calc-scroll-pane::before,
+.calc-scroll-pane::after {
+  content: '';
+  display: block;
+  position: sticky;
+  block-size: 0.75rem;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.calc-scroll-pane::before {
+  inset-block-start: 0;
+  margin-block-end: -0.75rem;
+  background: radial-gradient(farthest-side at 50% 0, var(--calc-scroll-shadow), transparent);
+}
+
+.calc-scroll-pane::after {
+  inset-block-end: 0;
+  margin-block-start: -0.75rem;
+  background: radial-gradient(farthest-side at 50% 100%, var(--calc-scroll-shadow), transparent);
+}
+
+@container scroll-state(scrollable: block-start) {
+  .calc-scroll-pane::before {
+    opacity: 1;
+  }
+}
+
+@container scroll-state(scrollable: block-end) {
+  .calc-scroll-pane::after {
+    opacity: 1;
+  }
+}
+
+@supports not (container-type: scroll-state) {
+  @supports (animation-timeline: scroll()) {
+    .calc-scroll-pane::before,
+    .calc-scroll-pane::after {
+      animation: calc-scroll-shadow-fade linear both;
+      animation-timeline: scroll();
+    }
+
+    .calc-scroll-pane::before {
+      animation-range: 0 2rem;
+    }
+
+    .calc-scroll-pane::after {
+      animation-direction: reverse;
+      animation-range: calc(100% - 2rem) 100%;
+    }
+  }
+}
+
+@keyframes calc-scroll-shadow-fade {
+  to {
+    opacity: 1;
+  }
+}
+
+/* Desktop (xl >= 1280px) viewport-locked multi-pane workbench */
+@media (min-width: 1280px) {
+  .n-tabs.calc-main-tabs {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0%;
+    min-height: 0;
+  }
+
+  .n-tabs.calc-main-tabs > .n-tabs-nav {
+    flex: 0 0 auto;
+  }
+
+  .n-tabs.calc-main-tabs > .n-tabs-pane-wrapper {
+    flex: 1 1 0%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .n-tabs.n-tabs--top.calc-main-tabs > .n-tab-pane,
+  .n-tabs.n-tabs--top.calc-main-tabs > .n-tabs-pane-wrapper > .n-tab-pane {
+    box-sizing: border-box;
+    flex: 1 1 0%;
+    min-height: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding-top: 0;
+  }
+
+  .calc-desktop-pane {
+    height: 100%;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: var(--calc-scrollbar-thumb) transparent;
+    padding-inline-end: 0.25rem;
+    container-type: scroll-state;
+  }
+
+  .calc-desktop-pane::before,
+  .calc-desktop-pane::after {
+    content: '';
+    display: block;
+    position: sticky;
+    block-size: 0.75rem;
+    z-index: 2;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+
+  .calc-desktop-pane::before {
+    inset-block-start: 0;
+    margin-block-end: -0.75rem;
+    background: radial-gradient(farthest-side at 50% 0, var(--calc-scroll-shadow), transparent);
+  }
+
+  .calc-desktop-pane::after {
+    inset-block-end: 0;
+    margin-block-start: -0.75rem;
+    background: radial-gradient(farthest-side at 50% 100%, var(--calc-scroll-shadow), transparent);
+  }
+
+  @container scroll-state(scrollable: block-start) {
+    .calc-desktop-pane::before {
+      opacity: 1;
+    }
+  }
+
+  @container scroll-state(scrollable: block-end) {
+    .calc-desktop-pane::after {
+      opacity: 1;
+    }
+  }
+
+  @supports not (container-type: scroll-state) {
+    @supports (animation-timeline: scroll()) {
+      .calc-desktop-pane::before,
+      .calc-desktop-pane::after {
+        animation: calc-scroll-shadow-fade linear both;
+        animation-timeline: scroll();
+      }
+
+      .calc-desktop-pane::before {
+        animation-range: 0 2rem;
+      }
+
+      .calc-desktop-pane::after {
+        animation-direction: reverse;
+        animation-range: calc(100% - 2rem) 100%;
+      }
+    }
+  }
+}
+
 @supports not (scrollbar-color: auto) {
+  .calc-scroll-pane,
+  .calc-desktop-pane {
+    scrollbar-width: auto;
+  }
+
   ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+    width: 6px;
+    height: 6px;
   }
   ::-webkit-scrollbar-track {
-    background: var(--calc-scrollbar-track);
+    background: transparent;
   }
   ::-webkit-scrollbar-thumb {
     background: var(--calc-scrollbar-thumb);

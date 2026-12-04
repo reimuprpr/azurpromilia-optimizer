@@ -20,11 +20,14 @@ import {
   getPet,
   getSoul,
   getSoulPassiveLevel,
+  type HeroBuffBaseMultBonus,
+  type HeroBuffSubEffect,
 } from '@/data/loader';
 import {
   computeHeroEquipAndSetStage2,
   resolveHeroConversionDefsForHero,
   type CheckedBuffConfig,
+  type ElementName,
   type HeroBuildConfig,
   type TeamConfig,
   type TeamMemberRole,
@@ -44,6 +47,7 @@ const emit = defineEmits<{
     stacks?: number;
     level?: number;
     targetRole?: TeamMemberRole;
+    selectedElement?: ElementName | null;
     alsoDisableIds?: string[];
     clearConditionalKey?: string;
   }];
@@ -53,17 +57,23 @@ const emit = defineEmits<{
 interface CatalogHeroBuffDef {
   id: string;
   sourceType: string;
-  sourceId: string;
+  sourceId?: string;
   name: string;
   scope: string;
   attrId?: string;
   attrIds?: string[];
   values?: Record<string, number>;
-  injectMode: string;
+  injectMode?: string;
   value?: number;
   valuePerStack?: number;
   maxStacks?: number;
+  c1MaxStacks?: number;
+  c2UpgradeValuePerStack?: number;
   c4MaxStacks?: number;
+  c4ExtraEffectsPerStack?: HeroBuffSubEffect[];
+  effects?: HeroBuffSubEffect[];
+  baseMultBonus?: HeroBuffBaseMultBonus;
+  baseMultFactorHeavy2?: number;
   lv1Value?: number;
   lv11Value?: number;
   c1UpgradeValue?: number;
@@ -74,8 +84,12 @@ interface CatalogHeroBuffDef {
   durationSeconds?: number;
   note?: string;
   condition?: string;
+  requiresShield?: boolean;
+  mutuallyExclusiveGroup?: string;
+  selectableElements?: ElementName[];
   conversionIds?: string[];
   requiredDamageTags?: string[];
+  requiredAllTags?: string[];
   actionTags?: string[];
   verificationStatus?: string;
 }
@@ -240,43 +254,142 @@ const roleTargetOptions = computed(() => {
   return opts;
 });
 
+function formatAttrIdsLabel(attrIds: readonly string[]): string {
+  if (attrIds.length === 0) return '';
+  if (attrIds.length > 3) {
+    const allRes = attrIds.every((id) => {
+      const n = Number(id);
+      return Number.isFinite(n) && n >= 61 && n <= 70;
+    });
+    if (allRes) return '全属性抗性';
+    const allDmg = attrIds.every((id) => {
+      const n = Number(id);
+      return Number.isFinite(n) && n >= 51 && n <= 60;
+    });
+    if (allDmg) return '全属性伤害';
+  }
+  return attrIds.map((id) => getAttribute(id)?.name ?? id).join(' / ');
+}
+
+function formatNumericDelta(val: number, isRatio: boolean): string {
+  const sign = val > 0 ? '+' : '';
+  return isRatio ? `${sign}${(val * 100).toFixed(1)}%` : `${sign}${Number(val.toFixed(2))}`;
+}
+
+function formatSubEffectPreview(
+  ef: HeroBuffSubEffect,
+  stacks: number,
+  parentScope: string,
+): string | null {
+  const ids = ef.attrIds && ef.attrIds.length > 0 ? ef.attrIds : ef.attrId ? [ef.attrId] : [];
+  if (ids.length === 0) return null;
+  const label = formatAttrIdsLabel(ids);
+  const isRatio = ef.injectMode === 'pct' || Boolean(getAttribute(ids[0])?.ratio);
+  const val =
+    typeof ef.valuePerStack === 'number'
+      ? ef.valuePerStack * stacks
+      : typeof ef.value === 'number'
+        ? ef.value
+        : 0;
+  const scopePrefix =
+    ef.scope && ef.scope !== parentScope ? `[${SCOPE_LABELS[ef.scope] ?? ef.scope}] ` : '';
+  return `${scopePrefix}${label} ${formatNumericDelta(val, isRatio)}`;
+}
+
+function formatBaseMultBonusPreview(bonus: HeroBuffBaseMultBonus, stacks: number): string {
+  const effectiveFactor =
+    typeof bonus.factorPerStack === 'number'
+      ? 1 + bonus.factorPerStack * stacks
+      : bonus.factor;
+  const pct = (effectiveFactor - 1) * 100;
+  const targetHint =
+    bonus.actionCategories && bonus.actionCategories.length > 0
+      ? bonus.actionCategories.join('/')
+      : bonus.requiredAllTags && bonus.requiredAllTags.length > 0
+        ? bonus.requiredAllTags.join('+')
+        : '';
+  const sign = pct >= 0 ? '+' : '';
+  return `${targetHint ? `${targetHint}` : ''}基础倍率 ×${effectiveFactor.toFixed(2)} (${sign}${pct.toFixed(1)}%)`;
+}
+
 function formatBuffNumericPreview(
   buff: CatalogHeroBuffDef,
   heroCfg: HeroBuildConfig,
   stacks: number,
   skillLv: number,
+  selectedElement?: ElementName,
 ): string {
   if (buff.injectMode === 'conversion') {
     return '属性转化 (已在①区联动)';
   }
-  if (buff.values) {
-    const parts = Object.entries(buff.values).map(([aId, v]) => {
-      const aName = getAttribute(aId)?.name ?? aId;
-      const isRatio = buff.injectMode === 'pct' || getAttribute(aId)?.ratio;
-      return `${aName} ${v > 0 ? '+' : ''}${isRatio ? `${(v * 100).toFixed(1)}%` : v}`;
-    });
-    return parts.join(' / ');
-  }
-  const attrId = buff.attrId ?? buff.attrIds?.[0] ?? '';
-  const attrName = buff.attrIds && buff.attrIds.length > 3
-    ? '全属性伤害'
-    : (getAttribute(attrId)?.name ?? attrId);
-  const isRatio = buff.injectMode === 'pct' || Boolean(getAttribute(attrId)?.ratio);
 
-  let val = 0;
-  if (typeof buff.valuePerStack === 'number') {
-    val = buff.valuePerStack * stacks;
-  } else if (typeof buff.lv1Value === 'number' && typeof buff.lv11Value === 'number') {
-    const t = Math.max(0, Math.min(11, skillLv - 1)) / 10;
-    val = buff.lv1Value + (buff.lv11Value - buff.lv1Value) * t;
-  } else if (typeof buff.value === 'number') {
-    val = buff.value;
-    if (typeof buff.c1UpgradeValue === 'number' && heroCfg.constellation >= 1) val = buff.c1UpgradeValue;
-    if (typeof buff.c4UpgradeValue === 'number' && heroCfg.constellation >= 4) val = buff.c4UpgradeValue;
-    if (typeof buff.c6UpgradeValue === 'number' && heroCfg.constellation >= 6) val = buff.c6UpgradeValue;
+  const parts: string[] = [];
+
+  if (Array.isArray(buff.effects) && buff.effects.length > 0) {
+    for (const ef of buff.effects) {
+      const txt = formatSubEffectPreview(ef, stacks, buff.scope);
+      if (txt) parts.push(txt);
+    }
+  } else if (buff.values) {
+    for (const [aId, v] of Object.entries(buff.values)) {
+      const aName = getAttribute(aId)?.name ?? aId;
+      const isRatio = buff.injectMode === 'pct' || Boolean(getAttribute(aId)?.ratio);
+      parts.push(`${aName} ${formatNumericDelta(v, isRatio)}`);
+    }
+  } else {
+    const ids =
+      buff.attrIds && buff.attrIds.length > 0 ? buff.attrIds : buff.attrId ? [buff.attrId] : [];
+    if (ids.length > 0) {
+      const allRes = ids.every((id) => {
+        const n = Number(id);
+        return Number.isFinite(n) && n >= 61 && n <= 70;
+      });
+      const attrName =
+        selectedElement && buff.selectableElements?.includes(selectedElement)
+          ? `${selectedElement}属性${allRes ? '抗性' : '伤害'}`
+          : formatAttrIdsLabel(ids);
+      const isRatio = buff.injectMode === 'pct' || Boolean(getAttribute(ids[0])?.ratio);
+      let val = 0;
+      if (typeof buff.valuePerStack === 'number') {
+        const perStack =
+          typeof buff.c2UpgradeValuePerStack === 'number' && heroCfg.constellation >= 2
+            ? buff.c2UpgradeValuePerStack
+            : buff.valuePerStack;
+        val = perStack * stacks;
+      } else if (typeof buff.lv1Value === 'number' && typeof buff.lv11Value === 'number') {
+        const t = Math.max(0, Math.min(11, skillLv - 1)) / 10;
+        val = buff.lv1Value + (buff.lv11Value - buff.lv1Value) * t;
+      } else if (typeof buff.value === 'number') {
+        val = buff.value;
+        if (typeof buff.c1UpgradeValue === 'number' && heroCfg.constellation >= 1) val = buff.c1UpgradeValue;
+        if (typeof buff.c4UpgradeValue === 'number' && heroCfg.constellation >= 4) val = buff.c4UpgradeValue;
+        if (typeof buff.c6UpgradeValue === 'number' && heroCfg.constellation >= 6) val = buff.c6UpgradeValue;
+      }
+      const formatted = formatNumericDelta(val, isRatio);
+      parts.push(
+        `${attrName} ${formatted}${buff.brokenExtraValue ? ` (破韧额外 +${(buff.brokenExtraValue * 100).toFixed(0)}%)` : ''}`,
+      );
+    }
   }
-  const formatted = isRatio ? `${val > 0 ? '+' : ''}${(val * 100).toFixed(1)}%` : `${val > 0 ? '+' : ''}${val}`;
-  return `${attrName} ${formatted}${buff.brokenExtraValue ? ` (破韧额外 +${(buff.brokenExtraValue * 100).toFixed(0)}%)` : ''}`;
+
+  if (
+    heroCfg.constellation >= 4 &&
+    Array.isArray(buff.c4ExtraEffectsPerStack) &&
+    buff.c4ExtraEffectsPerStack.length > 0
+  ) {
+    for (const ef of buff.c4ExtraEffectsPerStack) {
+      const txt = formatSubEffectPreview(ef, stacks, buff.scope);
+      if (txt) parts.push(`4弦额外 ${txt}`);
+    }
+  }
+
+  if (buff.baseMultBonus) {
+    parts.push(formatBaseMultBonusPreview(buff.baseMultBonus, stacks));
+  } else if (typeof buff.baseMultFactorHeavy2 === 'number') {
+    parts.push(`重击2基础倍率 ×${buff.baseMultFactorHeavy2.toFixed(2)}`);
+  }
+
+  return parts.length > 0 ? parts.join(' / ') : (buff.note ?? '已激活');
 }
 
 // 1. Team Hero Catalog Buffs
@@ -295,6 +408,8 @@ const teamHeroBuffRows = computed(() => {
     skillLv: number;
     hasLevelScale: boolean;
     targetRole?: TeamMemberRole;
+    selectedElement?: ElementName;
+    exclusiveSiblingIds: string[];
     previewText: string;
   }> = [];
 
@@ -318,6 +433,9 @@ const teamHeroBuffRows = computed(() => {
       const checked = findChecked(candidateIds, role);
 
       let maxStacks = buff.maxStacks ?? 1;
+      if (typeof buff.c1MaxStacks === 'number' && heroCfg.constellation >= 1) {
+        maxStacks = buff.c1MaxStacks;
+      }
       if (typeof buff.c4MaxStacks === 'number' && heroCfg.constellation >= 4) {
         maxStacks = buff.c4MaxStacks;
       }
@@ -326,8 +444,25 @@ const teamHeroBuffRows = computed(() => {
       const defaultNodes = typeof heroCfg.starGiftNodes === 'number'
         ? heroCfg.starGiftNodes
         : heroCfg.starGiftNodes.length;
-      const defaultLv = heroCfg.skillLevels?.[buff.sourceId] ?? (defaultNodes >= 60 ? 11 : 1);
+      const defaultLv =
+        (buff.sourceId ? heroCfg.skillLevels?.[buff.sourceId] : undefined) ??
+        (defaultNodes >= 60 ? 11 : 1);
       const skillLv = checked?.level ?? defaultLv;
+
+      const exclusiveSiblingIds = buff.mutuallyExclusiveGroup
+        ? entry.buffs
+            .filter(
+              (other) =>
+                other.id !== buff.id &&
+                other.mutuallyExclusiveGroup === buff.mutuallyExclusiveGroup,
+            )
+            .map((other) => other.id)
+        : [];
+
+      const selectedElement =
+        checked?.selectedElement && buff.selectableElements?.includes(checked.selectedElement)
+          ? checked.selectedElement
+          : undefined;
 
       rows.push({
         key: `${role}:${buff.id}`,
@@ -342,7 +477,9 @@ const teamHeroBuffRows = computed(() => {
         skillLv,
         hasLevelScale: typeof buff.lv1Value === 'number' && typeof buff.lv11Value === 'number',
         targetRole: checked?.targetRole,
-        previewText: formatBuffNumericPreview(buff, heroCfg, stacks, skillLv),
+        selectedElement,
+        exclusiveSiblingIds,
+        previewText: formatBuffNumericPreview(buff, heroCfg, stacks, skillLv, selectedElement),
       });
     }
   }
@@ -739,9 +876,10 @@ const fullCatalogFiltered = computed(() => {
                 stacks: row.stacks,
                 level: row.hasLevelScale ? row.skillLv : undefined,
                 targetRole: row.targetRole,
+                selectedElement: row.selectedElement,
                 alsoDisableIds: row.buff.injectMode === 'conversion'
                   ? (v ? (row.buff.conversionIds ?? []) : [row.buff.id, ...(row.buff.conversionIds ?? [])])
-                  : undefined,
+                  : (v && row.exclusiveSiblingIds.length > 0 ? row.exclusiveSiblingIds : undefined),
               })"
             />
             <div class="min-w-0 flex-1">
@@ -755,6 +893,9 @@ const fullCatalogFiltered = computed(() => {
                 <n-tag size="tiny" :bordered="false">
                   {{ SCOPE_LABELS[row.buff.scope] ?? row.buff.scope }}
                 </n-tag>
+                <n-tag v-if="row.buff.requiresShield" size="tiny" type="info" :bordered="false">
+                  需持盾
+                </n-tag>
                 <n-tag
                   v-if="row.buff.grade"
                   size="tiny"
@@ -764,9 +905,21 @@ const fullCatalogFiltered = computed(() => {
                 </n-tag>
                 <n-tag
                   size="tiny"
-                  :type="row.buff.verificationStatus === 'pending' ? 'warning' : 'success'"
+                  :type="
+                    row.buff.verificationStatus === 'pending'
+                      ? 'warning'
+                      : row.buff.verificationStatus?.startsWith('inferred')
+                        ? 'info'
+                        : 'success'
+                  "
                 >
-                  {{ row.buff.verificationStatus === 'pending' ? '待核' : '已核' }}
+                  {{
+                    row.buff.verificationStatus === 'pending'
+                      ? '待核'
+                      : row.buff.verificationStatus?.startsWith('inferred')
+                        ? '推定'
+                        : '已核'
+                  }}
                 </n-tag>
                 <span v-if="row.buff.durationSeconds" class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                   {{ row.buff.durationSeconds }}s
@@ -817,10 +970,30 @@ const fullCatalogFiltered = computed(() => {
                   stacks: v,
                   level: row.hasLevelScale ? row.skillLv : undefined,
                   targetRole: row.targetRole,
+                  selectedElement: row.selectedElement,
                   alsoDisableIds: row.buff.injectMode === 'conversion' ? (row.buff.conversionIds ?? []) : undefined,
                 })"
               />
             </div>
+
+            <n-select
+              v-if="row.buff.selectableElements && row.buff.selectableElements.length > 0 && row.unlocked"
+              size="tiny"
+              class="w-28"
+              :value="row.selectedElement ?? '__ALL__'"
+              :options="[
+                { label: `全部 (${row.buff.selectableElements.join('+')})`, value: '__ALL__' },
+                ...row.buff.selectableElements.map((el) => ({ label: `${el}属性`, value: el })),
+              ]"
+              aria-label="选择生效元素"
+              @update:value="(v) => emit('toggleBuff', {
+                id: row.buff.id,
+                enabled: true,
+                sourceRole: row.role,
+                stacks: row.stacks,
+                selectedElement: v === '__ALL__' ? null : (v as ElementName),
+              })"
+            />
 
             <n-select
               v-if="row.buff.scope === 'buffHolder' && row.unlocked"

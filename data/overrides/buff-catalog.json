@@ -47,8 +47,8 @@
           "id": "hb-101003-t1-fire",
           "sourceType": "skill",
           "sourceId": "10100361",
-          "name": "来点好玩的！",
-          "scope": "self",
+          "name": "来点好玩的！·主控火伤(可继承)",
+          "scope": "mainControl",
           "attrId": "52",
           "injectMode": "fixedAdd",
           "value": 0.1,
@@ -68,6 +68,48 @@
           "value": -0.12,
           "durationSeconds": 24,
           "verificationStatus": "verified"
+        },
+        {
+          "id": "hb-101003-c2-mult",
+          "sourceType": "constellation",
+          "sourceId": "10100302",
+          "grade": 2,
+          "name": "精密测算·星鸣技倍率+8%",
+          "scope": "self",
+          "injectMode": "baseMult",
+          "baseMultBonus": {
+            "factor": 1.08,
+            "skillIds": [
+              "10100312"
+            ],
+            "actionCategories": [
+              "星鸣技"
+            ],
+            "verificationStatus": "inferred"
+          },
+          "note": "星鸣技伤害倍率提高8%（参考夏儿C2归入基础倍率区）",
+          "verificationStatus": "inferred"
+        },
+        {
+          "id": "hb-101003-c4-mult",
+          "sourceType": "constellation",
+          "sourceId": "10100304",
+          "grade": 4,
+          "name": "齿轮旋转·星决技倍率+10%",
+          "scope": "self",
+          "injectMode": "baseMult",
+          "baseMultBonus": {
+            "factor": 1.1,
+            "skillIds": [
+              "10100313"
+            ],
+            "actionCategories": [
+              "星决技"
+            ],
+            "verificationStatus": "inferred"
+          },
+          "note": "星决技伤害倍率提高10%（参考夏儿C2归入基础倍率区）",
+          "verificationStatus": "inferred"
         },
         {
           "id": "hb-101003-c6",
@@ -134,8 +176,29 @@
           "actionTags": [
             "重击"
           ],
-          "note": "C1可使单次层数翻倍",
+          "note": "C1可使单次触发获得层数翻倍（上限仍为3层）",
           "verificationStatus": "verified"
+        },
+        {
+          "id": "hb-101007-c1-mult",
+          "sourceType": "constellation",
+          "sourceId": "10100701",
+          "grade": 1,
+          "name": "左来右往·星鸣技倍率+8%",
+          "scope": "self",
+          "injectMode": "baseMult",
+          "baseMultBonus": {
+            "factor": 1.08,
+            "skillIds": [
+              "10100712"
+            ],
+            "actionCategories": [
+              "星鸣技"
+            ],
+            "verificationStatus": "inferred"
+          },
+          "note": "星鸣技伤害倍率提高8%（参考夏儿C2归入基础倍率区）",
+          "verificationStatus": "inferred"
         },
         {
           "id": "hb-101007-c2",
@@ -169,6 +232,19 @@
           "maxStacks": 8,
           "durationSeconds": 24,
           "verificationStatus": "verified"
+        },
+        {
+          "id": "hb-101007-c6",
+          "sourceType": "constellation",
+          "sourceId": "10100706",
+          "grade": 6,
+          "name": "亦阴宜阳·自攻",
+          "scope": "self",
+          "attrId": "1",
+          "injectMode": "pct",
+          "value": 0.15,
+          "durationSeconds": 24,
+          "verificationStatus": "verified"
         }
       ]
     },
@@ -179,17 +255,126 @@
       "profession": "爆发",
       "buffs": [
         {
+          "id": "hb-101008-t1",
+          "sourceType": "skill",
+          "sourceId": "10100861",
+          "name": "侠气纵横·强化重击穿防",
+          "scope": "self",
+          "attrId": "29",
+          "injectMode": "fixedAdd",
+          "valuePerStack": 0.08,
+          "maxStacks": 3,
+          "durationSeconds": 15,
+          "note": "强化重击命中敌方时叠加，至多3层（24%防御穿透）",
+          "verificationStatus": "verified"
+        },
+        {
           "id": "hb-101008-c1",
           "sourceType": "constellation",
           "sourceId": "100",
           "grade": 1,
-          "name": "抱竹吐纳·降防",
+          "name": "抱竹吐纳·降防20%+自攻20%",
           "scope": "enemy",
           "attrId": "3",
           "injectMode": "pct",
           "value": -0.2,
+          "effects": [
+            {
+              "scope": "enemy",
+              "attrId": "3",
+              "injectMode": "pct",
+              "value": -0.2
+            },
+            {
+              "scope": "self",
+              "attrId": "1",
+              "injectMode": "pct",
+              "value": 0.2
+            }
+          ],
+          "durationSeconds": 10,
+          "note": "敌方防御-20%，同时自身攻击力+20%（10s）",
+          "verificationStatus": "verified"
+        },
+        {
+          "id": "hb-101008-c2",
+          "sourceType": "constellation",
+          "sourceId": "10100802",
+          "grade": 2,
+          "name": "松心调气·自暴率",
+          "scope": "self",
+          "attrId": "7",
+          "injectMode": "fixedAdd",
+          "value": 0.2,
           "durationSeconds": 10,
           "verificationStatus": "verified"
+        },
+        {
+          "id": "hb-101008-c4",
+          "sourceType": "constellation",
+          "sourceId": "10100804",
+          "grade": 4,
+          "name": "圆腹纳元·阴阳聚气防30%+暴伤50%",
+          "scope": "self",
+          "injectMode": "fixedAdd",
+          "effects": [
+            {
+              "scope": "self",
+              "attrId": "3",
+              "injectMode": "pct",
+              "value": 0.3
+            },
+            {
+              "scope": "self",
+              "attrId": "8",
+              "injectMode": "fixedAdd",
+              "value": 0.5
+            }
+          ],
+          "note": "「阴阳聚气」期间生效",
+          "verificationStatus": "verified"
+        },
+        {
+          "id": "hb-101008-c6-mult",
+          "sourceType": "constellation",
+          "sourceId": "10100806",
+          "grade": 6,
+          "name": "黑白合息·强化重击倍率+35%",
+          "scope": "self",
+          "injectMode": "baseMult",
+          "baseMultBonus": {
+            "factor": 1.35,
+            "skillIds": [
+              "10100801"
+            ],
+            "segmentIds": [
+              "eheavy_1",
+              "eheavy_2",
+              "eheavy_3",
+              "eheavy_4"
+            ],
+            "groupIndices": [
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28
+            ],
+            "verificationStatus": "inferred"
+          },
+          "note": "强化重击伤害倍率提高35%（参考夏儿C2归入基础倍率区）",
+          "verificationStatus": "inferred"
         }
       ]
     },
@@ -208,9 +393,10 @@
           "attrId": "1",
           "injectMode": "pct",
           "valuePerStack": 0.04,
+          "c2UpgradeValuePerStack": 0.12,
           "maxStacks": 4,
           "durationSeconds": 8,
-          "note": "C2可提升至每层12%",
+          "note": "C2可提升至每层12%（满层48%）",
           "verificationStatus": "verified"
         },
         {
@@ -225,11 +411,24 @@
           "verificationStatus": "verified"
         },
         {
+          "id": "hb-101010-c1",
+          "sourceType": "constellation",
+          "sourceId": "10101001",
+          "grade": 1,
+          "name": "星河映双影·与君结缘自伤",
+          "scope": "self",
+          "attrId": "21",
+          "injectMode": "fixedAdd",
+          "value": 0.2,
+          "note": "「与君结缘」效果期间生效",
+          "verificationStatus": "verified"
+        },
+        {
           "id": "hb-101010-c6",
           "sourceType": "constellation",
           "sourceId": "133",
           "grade": 6,
-          "name": "千里寄相思·超限增伤",
+          "name": "千里寄相思·超限增伤30%+超会15%",
           "scope": "self",
           "attrId": "21",
           "injectMode": "fixedAdd",
@@ -237,7 +436,25 @@
           "requiredDamageTags": [
             "超限"
           ],
-          "note": "另有15%超限会心15s",
+          "effects": [
+            {
+              "scope": "self",
+              "attrId": "21",
+              "injectMode": "fixedAdd",
+              "value": 0.3,
+              "requiredTags": [
+                "超限"
+              ]
+            },
+            {
+              "scope": "self",
+              "attrId": "231",
+              "injectMode": "fixedAdd",
+              "value": 0.15,
+              "note": "持续15s"
+            }
+          ],
+          "note": "超限伤害+30%，另有15%超限会心率（15s）",
           "verificationStatus": "verified"
         }
       ]
@@ -287,6 +504,27 @@
           "maxStacks": 3,
           "durationSeconds": 24,
           "verificationStatus": "verified"
+        },
+        {
+          "id": "hb-101014-c1-mult",
+          "sourceType": "constellation",
+          "sourceId": "10101401",
+          "grade": 1,
+          "name": "邪祟勿扰·星鸣技倍率+10%",
+          "scope": "self",
+          "injectMode": "baseMult",
+          "baseMultBonus": {
+            "factor": 1.1,
+            "skillIds": [
+              "10101412"
+            ],
+            "actionCategories": [
+              "星鸣技"
+            ],
+            "verificationStatus": "inferred"
+          },
+          "note": "星鸣技伤害倍率提高10%（参考夏儿C2归入基础倍率区）",
+          "verificationStatus": "inferred"
         },
         {
           "id": "hb-101014-c2",
@@ -375,6 +613,48 @@
           "c6Id": "63",
           "durationSeconds": 24,
           "verificationStatus": "verified"
+        },
+        {
+          "id": "hb-102001-c4-mult",
+          "sourceType": "constellation",
+          "sourceId": "10200104",
+          "grade": 4,
+          "name": "天翔光耀·星鸣技倍率+20%",
+          "scope": "self",
+          "injectMode": "baseMult",
+          "baseMultBonus": {
+            "factor": 1.2,
+            "skillIds": [
+              "10200112"
+            ],
+            "actionCategories": [
+              "星鸣技"
+            ],
+            "verificationStatus": "inferred"
+          },
+          "note": "星鸣技伤害倍率提高20%（参考夏儿C2归入基础倍率区）",
+          "verificationStatus": "inferred"
+        },
+        {
+          "id": "hb-102001-c6-mult",
+          "sourceType": "constellation",
+          "sourceId": "10200106",
+          "grade": 6,
+          "name": "永恒盟约·星鸣技倍率+20%",
+          "scope": "self",
+          "injectMode": "baseMult",
+          "baseMultBonus": {
+            "factor": 1.2,
+            "skillIds": [
+              "10200112"
+            ],
+            "actionCategories": [
+              "星鸣技"
+            ],
+            "verificationStatus": "inferred"
+          },
+          "note": "星鸣技伤害倍率提高20%（参考夏儿C2归入基础倍率区）",
+          "verificationStatus": "inferred"
         }
       ]
     },
@@ -388,7 +668,7 @@
           "id": "hb-103002-t1",
           "sourceType": "skill",
           "sourceId": "10300261",
-          "name": "红温(自身暴率/普攻伤)",
+          "name": "红温(自身暴率/普攻伤，C4额外全伤)",
           "scope": "self",
           "attrIds": [
             "7",
@@ -398,8 +678,90 @@
           "valuePerStack": 0.04,
           "maxStacks": 6,
           "c4MaxStacks": 9,
+          "c4ExtraEffectsPerStack": [
+            {
+              "scope": "self",
+              "attrId": "21",
+              "injectMode": "fixedAdd",
+              "valuePerStack": 0.02,
+              "note": "C4每层红温额外+2%全伤"
+            }
+          ],
           "durationSeconds": 22,
+          "note": "C4上限提升至9层且每层额外+2%全伤",
           "verificationStatus": "verified"
+        },
+        {
+          "id": "hb-103002-c1",
+          "sourceType": "constellation",
+          "sourceId": "10300201",
+          "grade": 1,
+          "name": "火焰在黎明前低语·自暴伤",
+          "scope": "self",
+          "attrId": "8",
+          "injectMode": "fixedAdd",
+          "value": 0.2,
+          "durationSeconds": 15,
+          "verificationStatus": "verified"
+        },
+        {
+          "id": "hb-103002-c2",
+          "sourceType": "constellation",
+          "sourceId": "10300202",
+          "grade": 2,
+          "name": "光与影交错的誓言·自攻",
+          "scope": "self",
+          "attrId": "1",
+          "injectMode": "pct",
+          "value": 0.1,
+          "durationSeconds": 30,
+          "verificationStatus": "verified"
+        },
+        {
+          "id": "hb-103002-c6-pen",
+          "sourceType": "constellation",
+          "sourceId": "10300206",
+          "grade": 6,
+          "name": "未尽的橘红色诗篇·穿防",
+          "scope": "self",
+          "attrId": "29",
+          "injectMode": "fixedAdd",
+          "valuePerStack": 0.006,
+          "maxStacks": 50,
+          "durationSeconds": 3,
+          "note": "至多50层（30%防御穿透）",
+          "verificationStatus": "verified"
+        },
+        {
+          "id": "hb-103002-c6-mult",
+          "sourceType": "constellation",
+          "sourceId": "10300206",
+          "grade": 6,
+          "name": "未尽的橘红色诗篇·强化普攻倍率+15%",
+          "scope": "self",
+          "injectMode": "baseMult",
+          "baseMultBonus": {
+            "factor": 1.15,
+            "skillIds": [
+              "10300201"
+            ],
+            "segmentIds": [
+              "enhanced_1",
+              "enhanced_2",
+              "enhanced_3",
+              "enhanced_4"
+            ],
+            "groupIndices": [
+              2,
+              4,
+              6,
+              7,
+              8
+            ],
+            "verificationStatus": "inferred"
+          },
+          "note": "强化普攻伤害倍率提高15%（参考夏儿C2归入基础倍率区）",
+          "verificationStatus": "inferred"
         }
       ]
     },
@@ -478,14 +840,16 @@
           "id": "hb-107002-na-def",
           "sourceType": "skill",
           "sourceId": "10700201",
-          "name": "轻语·降敌防",
+          "name": "轻语·荆棘降敌防",
           "scope": "enemy",
           "attrId": "3",
           "injectMode": "pct",
           "lv1Value": -0.1,
           "lv11Value": -0.21,
+          "maxStacks": 1,
+          "c1MaxStacks": 2,
           "durationSeconds": 24,
-          "note": "全普攻等级具体降防序列待逐级核对",
+          "note": "C1「荆棘」可叠加2层；全普攻等级具体降防序列待逐级核对",
           "verificationStatus": "pending"
         },
         {
@@ -527,6 +891,27 @@
           "verificationStatus": "verified"
         },
         {
+          "id": "hb-107002-c1-mult",
+          "sourceType": "constellation",
+          "sourceId": "10700201",
+          "grade": 1,
+          "name": "根脉于幽暗中积蓄·星决技倍率+12%",
+          "scope": "self",
+          "injectMode": "baseMult",
+          "baseMultBonus": {
+            "factor": 1.12,
+            "skillIds": [
+              "10700213"
+            ],
+            "actionCategories": [
+              "星决技"
+            ],
+            "verificationStatus": "inferred"
+          },
+          "note": "星决技伤害倍率提高12%（参考夏儿C2归入基础倍率区）",
+          "verificationStatus": "inferred"
+        },
+        {
           "id": "hb-107002-c2",
           "sourceType": "constellation",
           "sourceId": "157",
@@ -541,6 +926,27 @@
           "value": -0.15,
           "durationSeconds": 24,
           "verificationStatus": "verified"
+        },
+        {
+          "id": "hb-107002-c4-mult",
+          "sourceType": "constellation",
+          "sourceId": "10700204",
+          "grade": 4,
+          "name": "树冠于风语中延展·星鸣技倍率+10%",
+          "scope": "self",
+          "injectMode": "baseMult",
+          "baseMultBonus": {
+            "factor": 1.1,
+            "skillIds": [
+              "10700212"
+            ],
+            "actionCategories": [
+              "星鸣技"
+            ],
+            "verificationStatus": "inferred"
+          },
+          "note": "星鸣技伤害倍率提高10%（参考夏儿C2归入基础倍率区）",
+          "verificationStatus": "inferred"
         },
         {
           "id": "hb-107002-c6",
@@ -605,6 +1011,64 @@
           "verificationStatus": "verified"
         },
         {
+          "id": "hb-107003-c1",
+          "sourceType": "constellation",
+          "sourceId": "10700301",
+          "grade": 1,
+          "name": "阿比咕噜噜·自破韧效率20%+减伤80%",
+          "scope": "self",
+          "injectMode": "fixedAdd",
+          "effects": [
+            {
+              "scope": "self",
+              "attrId": "222",
+              "injectMode": "fixedAdd",
+              "value": 0.2
+            },
+            {
+              "scope": "self",
+              "attrId": "22",
+              "injectMode": "fixedAdd",
+              "value": 0.8
+            }
+          ],
+          "verificationStatus": "verified"
+        },
+        {
+          "id": "hb-107003-c2",
+          "sourceType": "constellation",
+          "sourceId": "10700302",
+          "grade": 2,
+          "name": "阿比扑过去·自伤",
+          "scope": "self",
+          "attrId": "21",
+          "injectMode": "fixedAdd",
+          "value": 0.12,
+          "durationSeconds": 10,
+          "verificationStatus": "verified"
+        },
+        {
+          "id": "hb-107003-c4-mult",
+          "sourceType": "constellation",
+          "sourceId": "10700304",
+          "grade": 4,
+          "name": "阿比肚肚圆滚滚·重击倍率+10%",
+          "scope": "self",
+          "injectMode": "baseMult",
+          "baseMultBonus": {
+            "factor": 1.1,
+            "skillIds": [
+              "10700301"
+            ],
+            "actionCategories": [
+              "重击"
+            ],
+            "verificationStatus": "inferred"
+          },
+          "note": "重击伤害倍率提高10%（参考夏儿C2归入基础倍率区）",
+          "verificationStatus": "inferred"
+        },
+        {
           "id": "hb-107003-c6",
           "sourceType": "constellation",
           "sourceId": "42",
@@ -626,6 +1090,18 @@
       "profession": "猛攻",
       "buffs": [
         {
+          "id": "hb-108001-q",
+          "sourceType": "skill",
+          "sourceId": "10800113",
+          "name": "灼焰烈舞·自超限强度",
+          "scope": "self",
+          "attrId": "229",
+          "injectMode": "pct",
+          "value": 0.2,
+          "durationSeconds": 15,
+          "verificationStatus": "verified"
+        },
+        {
           "id": "hb-108001-t1",
           "sourceType": "skill",
           "sourceId": "10800161",
@@ -635,6 +1111,60 @@
           "injectMode": "pct",
           "value": 0.3,
           "durationSeconds": 15,
+          "verificationStatus": "verified"
+        },
+        {
+          "id": "hb-108001-c1",
+          "sourceType": "constellation",
+          "sourceId": "10800101",
+          "grade": 1,
+          "name": "平原之风·高血自攻",
+          "scope": "self",
+          "attrId": "1",
+          "injectMode": "pct",
+          "value": 0.12,
+          "note": "生命值≥80%时生效",
+          "verificationStatus": "verified"
+        },
+        {
+          "id": "hb-108001-c2",
+          "sourceType": "constellation",
+          "sourceId": "10800102",
+          "grade": 2,
+          "name": "林地之息·炽腾自攻",
+          "scope": "self",
+          "attrId": "1",
+          "injectMode": "pct",
+          "value": 0.08,
+          "durationSeconds": 15,
+          "verificationStatus": "verified"
+        },
+        {
+          "id": "hb-108001-c4",
+          "sourceType": "constellation",
+          "sourceId": "10800104",
+          "grade": 4,
+          "name": "山地之势·穿防",
+          "scope": "self",
+          "attrId": "29",
+          "injectMode": "fixedAdd",
+          "value": 0.2,
+          "durationSeconds": 24,
+          "note": "派生重击末段触发",
+          "verificationStatus": "verified"
+        },
+        {
+          "id": "hb-108001-c6",
+          "sourceType": "constellation",
+          "sourceId": "10800106",
+          "grade": 6,
+          "name": "夏露露之牙·炽腾超限",
+          "scope": "self",
+          "attrId": "229",
+          "injectMode": "pct",
+          "valuePerStack": 0.04,
+          "maxStacks": 3,
+          "durationSeconds": 24,
           "verificationStatus": "verified"
         }
       ]
@@ -735,15 +1265,80 @@
       "profession": "增幅",
       "buffs": [
         {
+          "id": "hb-108003-na-zhuilie",
+          "sourceType": "skill",
+          "sourceId": "10800301",
+          "name": "追猎·雷易伤",
+          "scope": "enemy",
+          "attrId": "68",
+          "injectMode": "fixedAdd",
+          "valuePerStack": -0.06,
+          "maxStacks": 3,
+          "durationSeconds": 24,
+          "note": "蓄力三段重击赋予，至多3层（-18%雷抗）",
+          "verificationStatus": "verified"
+        },
+        {
+          "id": "hb-108003-q",
+          "sourceType": "skill",
+          "sourceId": "10800313",
+          "name": "雷电强袭·主控雷伤(可继承)",
+          "scope": "mainControl",
+          "attrId": "58",
+          "injectMode": "fixedAdd",
+          "value": 0.2,
+          "durationSeconds": 24,
+          "note": "切换主控角色时可继承",
+          "verificationStatus": "verified"
+        },
+        {
           "id": "hb-108003-t1",
           "sourceType": "skill",
           "sourceId": "10800361",
-          "name": "破穹之翼·每秒全队回能+1",
-          "scope": "allAllies",
-          "attrId": "110",
-          "value": 1.0,
-          "durationSeconds": 10,
+          "name": "破穹之翼·主控攻10%(可继承)+全队回能",
+          "scope": "mainControl",
+          "attrId": "1",
+          "injectMode": "pct",
+          "value": 0.1,
+          "effects": [
+            {
+              "scope": "mainControl",
+              "attrId": "1",
+              "injectMode": "pct",
+              "value": 0.1,
+              "note": "24s，切换主控角色可继承"
+            },
+            {
+              "scope": "allAllies",
+              "attrId": "110",
+              "injectMode": "fixedAdd",
+              "value": 1.0,
+              "note": "全队每秒回能+1（10s）"
+            }
+          ],
+          "durationSeconds": 24,
           "verificationStatus": "verified"
+        },
+        {
+          "id": "hb-108003-c1-mult",
+          "sourceType": "constellation",
+          "sourceId": "10800301",
+          "grade": 1,
+          "name": "翅膀感受微风·星鸣技倍率+8%",
+          "scope": "self",
+          "injectMode": "baseMult",
+          "baseMultBonus": {
+            "factor": 1.08,
+            "skillIds": [
+              "10800312"
+            ],
+            "actionCategories": [
+              "星鸣技"
+            ],
+            "verificationStatus": "inferred"
+          },
+          "note": "星鸣技伤害倍率提高8%（参考夏儿C2归入基础倍率区）",
+          "verificationStatus": "inferred"
         },
         {
           "id": "hb-108003-c2",
@@ -769,6 +1364,19 @@
           "injectMode": "pct",
           "value": 0.15,
           "durationSeconds": 24,
+          "verificationStatus": "verified"
+        },
+        {
+          "id": "hb-108003-c6",
+          "sourceType": "constellation",
+          "sourceId": "10800306",
+          "grade": 6,
+          "name": "向着天边飞去·蓄电雷伤",
+          "scope": "self",
+          "attrId": "58",
+          "injectMode": "fixedAdd",
+          "value": 0.2,
+          "note": "拥有「蓄电」效果时生效",
           "verificationStatus": "verified"
         }
       ]
@@ -830,6 +1438,7 @@
           "attrId": "21",
           "injectMode": "fixedAdd",
           "value": 0.1,
+          "requiresShield": true,
           "verificationStatus": "verified"
         },
         {
@@ -842,6 +1451,7 @@
           "attrId": "22",
           "injectMode": "fixedAdd",
           "value": 0.2,
+          "requiresShield": true,
           "verificationStatus": "verified"
         }
       ]
@@ -867,6 +1477,18 @@
           "verificationStatus": "verified"
         },
         {
+          "id": "hb-109001-c1",
+          "sourceType": "constellation",
+          "sourceId": "10900101",
+          "grade": 1,
+          "name": "标记·自雷伤",
+          "scope": "self",
+          "attrId": "58",
+          "injectMode": "fixedAdd",
+          "value": 0.25,
+          "verificationStatus": "verified"
+        },
+        {
           "id": "hb-109001-c2",
           "sourceType": "constellation",
           "sourceId": "3",
@@ -880,16 +1502,52 @@
           "verificationStatus": "verified"
         },
         {
+          "id": "hb-109001-c4",
+          "sourceType": "constellation",
+          "sourceId": "10900104",
+          "grade": 4,
+          "name": "成型·消耗印记风/雷伤",
+          "scope": "self",
+          "attrIds": [
+            "53",
+            "58"
+          ],
+          "selectableElements": [
+            "风",
+            "雷"
+          ],
+          "injectMode": "fixedAdd",
+          "value": 0.2,
+          "durationSeconds": 10,
+          "note": "消耗风/雷印记时，对应属性伤害增幅提高20%",
+          "verificationStatus": "verified"
+        },
+        {
           "id": "hb-109001-c6",
           "sourceType": "constellation",
           "sourceId": "7",
           "grade": 6,
-          "name": "夺目·超限会心/超限",
+          "name": "夺目·超限会心20%",
           "scope": "self",
           "attrId": "231",
           "injectMode": "fixedAdd",
           "value": 0.2,
           "durationSeconds": 12,
+          "verificationStatus": "verified"
+        },
+        {
+          "id": "hb-109001-c6-od",
+          "sourceType": "constellation",
+          "sourceId": "10900106",
+          "grade": 6,
+          "name": "夺目·璀璨超限强度",
+          "scope": "self",
+          "attrId": "229",
+          "injectMode": "pct",
+          "valuePerStack": 0.1,
+          "maxStacks": 3,
+          "durationSeconds": 8,
+          "note": "获得「璀璨」效果时叠加，至多3层（+30%超限强度）",
           "verificationStatus": "verified"
         }
       ]
@@ -913,6 +1571,22 @@
           "verificationStatus": "verified"
         },
         {
+          "id": "hb-109002-c1",
+          "sourceType": "constellation",
+          "sourceId": "10900201",
+          "grade": 1,
+          "name": "立于誓言之下·重击暴击率",
+          "scope": "self",
+          "attrId": "7",
+          "injectMode": "fixedAdd",
+          "value": 0.1,
+          "requiredTags": [
+            "重击"
+          ],
+          "note": "自身重击的暴击率提高10%",
+          "verificationStatus": "verified"
+        },
+        {
           "id": "hb-109002-c2",
           "sourceType": "constellation",
           "sourceId": "10",
@@ -923,6 +1597,23 @@
           "injectMode": "fixedAdd",
           "value": 0.1,
           "baseMultFactorHeavy2": 1.15,
+          "baseMultBonus": {
+            "factor": 1.15,
+            "skillIds": [
+              "10900201"
+            ],
+            "segmentIds": [
+              "heavy_2"
+            ],
+            "groupIndices": [
+              25,
+              26,
+              27,
+              30,
+              31
+            ],
+            "verificationStatus": "verified"
+          },
           "durationSeconds": 15,
           "verificationStatus": "verified"
         },
@@ -985,6 +1676,20 @@
           "verificationStatus": "verified"
         },
         {
+          "id": "hb-111001-q-brk",
+          "sourceType": "skill",
+          "sourceId": "11100113",
+          "name": "风暴再临·自破韧效率",
+          "scope": "self",
+          "attrId": "222",
+          "injectMode": "fixedAdd",
+          "lv1Value": 0.2,
+          "lv11Value": 0.4,
+          "durationSeconds": 15,
+          "note": "Lv1=20%，Lv12=42%",
+          "verificationStatus": "verified"
+        },
+        {
           "id": "hb-111001-t1",
           "sourceType": "skill",
           "sourceId": "11100161",
@@ -995,6 +1700,56 @@
           "valuePerStack": 0.08,
           "maxStacks": 6,
           "durationSeconds": 24,
+          "verificationStatus": "verified"
+        },
+        {
+          "id": "hb-111001-c1-mult",
+          "sourceType": "constellation",
+          "sourceId": "11100101",
+          "grade": 1,
+          "name": "风起，羽翼展开·追击倍率+20%",
+          "scope": "self",
+          "injectMode": "baseMult",
+          "baseMultBonus": {
+            "factor": 1.2,
+            "skillIds": [
+              "11100101",
+              "11100121"
+            ],
+            "segmentIds": [
+              "pursuit_1",
+              "pursuit_2",
+              "pursuit_3",
+              "coop"
+            ],
+            "groupIndices": [
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              38
+            ],
+            "verificationStatus": "inferred"
+          },
+          "note": "追击伤害倍率提高20%（参考夏儿C2归入基础倍率区）",
+          "verificationStatus": "inferred"
+        },
+        {
+          "id": "hb-111001-c2",
+          "sourceType": "constellation",
+          "sourceId": "11100102",
+          "grade": 2,
+          "name": "孤鹰穿越峡谷·持盾破韧效率",
+          "scope": "self",
+          "attrId": "222",
+          "injectMode": "fixedAdd",
+          "value": 0.2,
+          "requiresShield": true,
           "verificationStatus": "verified"
         },
         {
@@ -1015,24 +1770,21 @@
           "sourceType": "constellation",
           "sourceId": "49",
           "grade": 6,
-          "name": "霍克加尔的决心·对应属性易伤",
+          "name": "霍克加尔的决心·风/雷易伤",
           "scope": "enemy",
           "attrIds": [
-            "61",
-            "62",
             "63",
-            "64",
-            "65",
-            "66",
-            "67",
-            "68",
-            "69",
-            "70"
+            "68"
+          ],
+          "selectableElements": [
+            "风",
+            "雷"
           ],
           "injectMode": "fixedAdd",
           "valuePerStack": -0.04,
           "maxStacks": 5,
           "durationSeconds": 20,
+          "note": "消耗风/雷印记造成超限伤害时，降低敌方对应属性抗性4%×5层",
           "verificationStatus": "verified"
         }
       ]
@@ -1043,6 +1795,18 @@
       "element": "雷/暗",
       "profession": "破坏",
       "buffs": [
+        {
+          "id": "hb-112001-na-guaili",
+          "sourceType": "skill",
+          "sourceId": "11200101",
+          "name": "怪力·全队破韧效率",
+          "scope": "allAllies",
+          "attrId": "222",
+          "injectMode": "fixedAdd",
+          "value": 0.3,
+          "durationSeconds": 12,
+          "verificationStatus": "verified"
+        },
         {
           "id": "hb-112001-q-234",
           "sourceType": "skill",
@@ -1067,6 +1831,47 @@
           "lv11Value": 0.32,
           "condition": "targetBroken",
           "verificationStatus": "pending"
+        },
+        {
+          "id": "hb-112001-c1",
+          "sourceType": "constellation",
+          "sourceId": "11200101",
+          "grade": 1,
+          "name": "向您致以问候·自破韧效率",
+          "scope": "self",
+          "attrId": "222",
+          "injectMode": "fixedAdd",
+          "value": 0.2,
+          "durationSeconds": 15,
+          "verificationStatus": "verified"
+        },
+        {
+          "id": "hb-112001-c2",
+          "sourceType": "constellation",
+          "sourceId": "11200102",
+          "grade": 2,
+          "name": "有什么可以帮您？·自雷伤9%+减伤25%×3",
+          "scope": "self",
+          "injectMode": "fixedAdd",
+          "maxStacks": 3,
+          "effects": [
+            {
+              "scope": "self",
+              "attrId": "58",
+              "injectMode": "fixedAdd",
+              "valuePerStack": 0.09,
+              "maxStacks": 3
+            },
+            {
+              "scope": "self",
+              "attrId": "22",
+              "injectMode": "fixedAdd",
+              "valuePerStack": 0.25,
+              "maxStacks": 3
+            }
+          ],
+          "durationSeconds": 15,
+          "verificationStatus": "verified"
         },
         {
           "id": "hb-112001-c4",
@@ -1236,6 +2041,53 @@
           "verificationStatus": "verified"
         },
         {
+          "id": "hb-199001-c1-mult",
+          "sourceType": "constellation",
+          "sourceId": "19900101",
+          "grade": 1,
+          "name": "共振分光·星决技倍率+10%",
+          "scope": "self",
+          "injectMode": "baseMult",
+          "baseMultBonus": {
+            "factor": 1.1,
+            "skillIds": [
+              "19900113"
+            ],
+            "actionCategories": [
+              "星决技"
+            ],
+            "verificationStatus": "inferred"
+          },
+          "note": "星决技伤害倍率提高10%（参考夏儿C2归入基础倍率区）",
+          "verificationStatus": "inferred"
+        },
+        {
+          "id": "hb-199001-c2",
+          "sourceType": "constellation",
+          "sourceId": "19900102",
+          "grade": 2,
+          "name": "寂海回澜·星临时刻(自身全属15%)",
+          "scope": "self",
+          "attrIds": [
+            "51",
+            "52",
+            "53",
+            "54",
+            "55",
+            "56",
+            "57",
+            "58",
+            "59",
+            "60"
+          ],
+          "injectMode": "fixedAdd",
+          "value": 0.15,
+          "durationSeconds": 24,
+          "mutuallyExclusiveGroup": "xinglin-moment",
+          "note": "与C6全队「星临时刻」同名不叠加",
+          "verificationStatus": "verified"
+        },
+        {
           "id": "hb-199001-c6",
           "sourceType": "constellation",
           "sourceId": "84",
@@ -1257,7 +2109,29 @@
           "injectMode": "fixedAdd",
           "value": 0.15,
           "durationSeconds": 24,
+          "mutuallyExclusiveGroup": "xinglin-moment",
           "verificationStatus": "verified"
+        },
+        {
+          "id": "hb-199001-c6-mult",
+          "sourceType": "constellation",
+          "sourceId": "19900106",
+          "grade": 6,
+          "name": "星序微明·星决技倍率+15%",
+          "scope": "self",
+          "injectMode": "baseMult",
+          "baseMultBonus": {
+            "factor": 1.15,
+            "skillIds": [
+              "19900113"
+            ],
+            "actionCategories": [
+              "星决技"
+            ],
+            "verificationStatus": "inferred"
+          },
+          "note": "星决技伤害倍率提高15%（参考夏儿C2归入基础倍率区）",
+          "verificationStatus": "inferred"
         }
       ]
     },
@@ -1320,6 +2194,53 @@
           "verificationStatus": "verified"
         },
         {
+          "id": "hb-199002-c1-mult",
+          "sourceType": "constellation",
+          "sourceId": "19900201",
+          "grade": 1,
+          "name": "共振分光·星决技倍率+10%",
+          "scope": "self",
+          "injectMode": "baseMult",
+          "baseMultBonus": {
+            "factor": 1.1,
+            "skillIds": [
+              "19900213"
+            ],
+            "actionCategories": [
+              "星决技"
+            ],
+            "verificationStatus": "inferred"
+          },
+          "note": "星决技伤害倍率提高10%（参考夏儿C2归入基础倍率区）",
+          "verificationStatus": "inferred"
+        },
+        {
+          "id": "hb-199002-c2",
+          "sourceType": "constellation",
+          "sourceId": "19900202",
+          "grade": 2,
+          "name": "寂海回澜·星临时刻(自身全属15%)",
+          "scope": "self",
+          "attrIds": [
+            "51",
+            "52",
+            "53",
+            "54",
+            "55",
+            "56",
+            "57",
+            "58",
+            "59",
+            "60"
+          ],
+          "injectMode": "fixedAdd",
+          "value": 0.15,
+          "durationSeconds": 24,
+          "mutuallyExclusiveGroup": "xinglin-moment",
+          "note": "与C6全队「星临时刻」同名不叠加",
+          "verificationStatus": "verified"
+        },
+        {
           "id": "hb-199002-c6",
           "sourceType": "constellation",
           "sourceId": "77",
@@ -1341,7 +2262,29 @@
           "injectMode": "fixedAdd",
           "value": 0.15,
           "durationSeconds": 24,
+          "mutuallyExclusiveGroup": "xinglin-moment",
           "verificationStatus": "verified"
+        },
+        {
+          "id": "hb-199002-c6-mult",
+          "sourceType": "constellation",
+          "sourceId": "19900206",
+          "grade": 6,
+          "name": "星序微明·星决技倍率+15%",
+          "scope": "self",
+          "injectMode": "baseMult",
+          "baseMultBonus": {
+            "factor": 1.15,
+            "skillIds": [
+              "19900213"
+            ],
+            "actionCategories": [
+              "星决技"
+            ],
+            "verificationStatus": "inferred"
+          },
+          "note": "星决技伤害倍率提高15%（参考夏儿C2归入基础倍率区）",
+          "verificationStatus": "inferred"
         }
       ]
     },
@@ -1373,6 +2316,55 @@
           "injectMode": "pct",
           "value": 0.15,
           "durationSeconds": 24,
+          "verificationStatus": "verified"
+        },
+        {
+          "id": "hb-199003-c1",
+          "sourceType": "constellation",
+          "sourceId": "19900301",
+          "grade": 1,
+          "name": "硬邦邦·重击倍率+20%+减伤20%",
+          "scope": "self",
+          "attrId": "22",
+          "injectMode": "fixedAdd",
+          "value": 0.2,
+          "baseMultBonus": {
+            "factor": 1.2,
+            "skillIds": [
+              "19900301"
+            ],
+            "actionCategories": [
+              "重击"
+            ],
+            "verificationStatus": "inferred"
+          },
+          "note": "重击伤害倍率提高20%（参考夏儿C2归入基础倍率区），蓄力及施放期间减伤20%",
+          "verificationStatus": "inferred"
+        },
+        {
+          "id": "hb-199003-c2",
+          "sourceType": "constellation",
+          "sourceId": "19900302",
+          "grade": 2,
+          "name": "沉甸甸·自破韧效率",
+          "scope": "self",
+          "attrId": "222",
+          "injectMode": "fixedAdd",
+          "value": 0.2,
+          "durationSeconds": 15,
+          "verificationStatus": "verified"
+        },
+        {
+          "id": "hb-199003-c4",
+          "sourceType": "constellation",
+          "sourceId": "19900304",
+          "grade": 4,
+          "name": "亮晶晶·重击伤害",
+          "scope": "self",
+          "attrId": "127",
+          "injectMode": "fixedAdd",
+          "value": 0.15,
+          "durationSeconds": 15,
           "verificationStatus": "verified"
         },
         {
@@ -1429,10 +2421,10 @@
           "scope": "mainControl",
           "attrId": "229",
           "injectMode": "pct",
-          "lv1Value": 0.06,
-          "lv11Value": 0.16,
+          "value": 0.06,
           "durationSeconds": 10,
-          "verificationStatus": "pending"
+          "note": "Lv1与Lv12文本均为固定+6%超限强度",
+          "verificationStatus": "verified"
         },
         {
           "id": "hb-199008-t1",

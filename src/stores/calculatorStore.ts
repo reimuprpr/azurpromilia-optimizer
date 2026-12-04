@@ -1,6 +1,12 @@
 import { computed, ref, watch } from 'vue';
 import { defineStore } from 'pinia';
-import { getEquip, getHero, getOverrides, getPet, getSoul } from '@/data/loader';
+import {
+  getEquip,
+  getHero,
+  getHeroTeamBuffCatalog,
+  getPet,
+  getSoul,
+} from '@/data/loader';
 import {
   computeMarginalGains,
   evaluateCombo,
@@ -38,6 +44,10 @@ import {
   createDefaultHeroBuild,
   createDefaultPetBuild,
   generateId,
+  pruneStaleCheckedBuffsForRoleOnTeam,
+  pruneStaleCheckedBuffsForTeam,
+  reconcileComboEntriesForHero,
+  reconcileComboEntryAgainstSegments,
   usePresetStore,
 } from './presetStore';
 import type { CompareSnapshot } from './types';
@@ -99,12 +109,28 @@ function getPetSkillLevel(petCfg: PetBuildConfig, skillId: string): number {
   return Math.max(1, Math.min(skill.maxLevel, skill.baseLevel + bonus));
 }
 
+function getEffectiveBuffMaxStacks(
+  buff: { maxStacks?: number; c1MaxStacks?: number; c4MaxStacks?: number },
+  constellation: number,
+): number | undefined {
+  let maxStacks = typeof buff.maxStacks === 'number' ? buff.maxStacks : undefined;
+  if (typeof buff.c1MaxStacks === 'number' && constellation >= 1) {
+    maxStacks = buff.c1MaxStacks;
+  }
+  if (typeof buff.c4MaxStacks === 'number' && constellation >= 4) {
+    maxStacks = buff.c4MaxStacks;
+  }
+  return maxStacks;
+}
+
 export const useCalculatorStore = defineStore('calculator', () => {
   const presetStore = usePresetStore();
 
   const initialPreset = presetStore.activePreset;
+  const initialTeam = cloneDeep(initialPreset.teamConfig);
+  initialTeam.checkedBuffs = pruneStaleCheckedBuffsForTeam(initialTeam);
   const activeRole = ref<TeamMemberRole>('mainDps');
-  const teamConfig = ref<TeamConfig>(cloneDeep(initialPreset.teamConfig));
+  const teamConfig = ref<TeamConfig>(initialTeam);
   const enemyConfig = ref<EnemyConfig>(cloneDeep(initialPreset.enemyConfig));
   const activeActor = ref<'hero' | 'pet'>(initialPreset.activeActor);
   const selectedSkillId = ref<string>(initialPreset.selectedSkillId);
@@ -113,20 +139,24 @@ export const useCalculatorStore = defineStore('calculator', () => {
     Record<string, Record<string, { element?: ElementName; stacks?: number }>>
   >({});
   const skillOverrides = ref<Record<string, SkillOverrideInput>>(cloneDeep(initialPreset.skillOverrides));
-  const comboEntries = ref<ComboEntry[]>(cloneDeep(initialPreset.comboEntries));
+  const comboEntries = ref<ComboEntry[]>(
+    reconcileComboEntriesForHero(cloneDeep(initialPreset.comboEntries), initialTeam.mainDps),
+  );
 
   let isHydrating = false;
 
   function hydrateFromPreset(): void {
     const p = presetStore.activePreset;
     isHydrating = true;
-    teamConfig.value = cloneDeep(p.teamConfig);
+    const nextTeam = cloneDeep(p.teamConfig);
+    nextTeam.checkedBuffs = pruneStaleCheckedBuffsForTeam(nextTeam);
+    teamConfig.value = nextTeam;
     enemyConfig.value = cloneDeep(p.enemyConfig);
     activeActor.value = p.activeActor;
     selectedSkillId.value = p.selectedSkillId;
     selectedSegmentId.value = p.selectedSegmentId ?? null;
     skillOverrides.value = cloneDeep(p.skillOverrides);
-    comboEntries.value = cloneDeep(p.comboEntries);
+    comboEntries.value = reconcileComboEntriesForHero(cloneDeep(p.comboEntries), nextTeam.mainDps);
     isHydrating = false;
   }
 
@@ -169,21 +199,6 @@ export const useCalculatorStore = defineStore('calculator', () => {
     const activeSkills = hero.skills.filter((s) => !s.id.endsWith('61') && !s.id.endsWith('62'));
     return activeSkills.map((skill) => {
       const lv = getHeroSkillLevel(heroCfg, skill.id);
-      const entry: ComboEntry = {
-        id: `preview-hero-${skill.id}`,
-        actor: 'hero',
-        memberRole: 'mainDps',
-        skillId: skill.id,
-        skillLevel: lv,
-        count: 1,
-        override: skillOverrides.value[skill.id],
-      };
-      const result = evaluateComboEntryDamage(
-        entry,
-        teamConfig.value,
-        teamResolution.value,
-        enemyConfig.value,
-      );
       const segSelections = segmentOverdriveSelections.value[skill.id] ?? {};
       const selectedOverdriveElementBySegment: Record<string, ElementName> = {};
       const selectedOverdriveStacksBySegment: Record<string, number> = {};
@@ -203,6 +218,67 @@ export const useCalculatorStore = defineStore('calculator', () => {
         selectedOverdriveElementBySegment,
         selectedOverdriveStacksBySegment,
       });
+
+      let result: DamageResult;
+      if (segEval.segments.length === 1) {
+        result = segEval.segments[0].result;
+      } else if (segEval.segments.length > 1) {
+        const defSet =
+          segEval.summarySets.find((ss) => ss.isDefaultForm) ?? segEval.summarySets[0];
+        if (defSet) {
+          const groupIndices: number[] = [];
+          const seenGroups = new Set<number>();
+          const groupHitCounts: Record<number, number> = {};
+          for (const sid of defSet.segmentIds) {
+            const segItem = segEval.segments.find((s) => s.segment.id === sid);
+            if (!segItem) continue;
+            for (const gi of segItem.segment.groupIndices) {
+              if (!seenGroups.has(gi)) {
+                seenGroups.add(gi);
+                groupIndices.push(gi);
+              }
+              groupHitCounts[gi] = segItem.segment.groupHitCounts[gi] ?? 1;
+            }
+          }
+          const summaryEntry: ComboEntry = {
+            id: `preview-hero-${skill.id}`,
+            actor: 'hero',
+            memberRole: 'mainDps',
+            skillId: skill.id,
+            skillLevel: lv,
+            groupIndices,
+            groupHitCounts,
+            segmentLabel: defSet.label,
+            count: 1,
+            override: skillOverrides.value[skill.id],
+          };
+          result = evaluateComboEntryDamage(
+            summaryEntry,
+            teamConfig.value,
+            teamResolution.value,
+            enemyConfig.value,
+          );
+        } else {
+          result = segEval.segments[0].result;
+        }
+      } else {
+        const entry: ComboEntry = {
+          id: `preview-hero-${skill.id}`,
+          actor: 'hero',
+          memberRole: 'mainDps',
+          skillId: skill.id,
+          skillLevel: lv,
+          count: 1,
+          override: skillOverrides.value[skill.id],
+        };
+        result = evaluateComboEntryDamage(
+          entry,
+          teamConfig.value,
+          teamResolution.value,
+          enemyConfig.value,
+        );
+      }
+
       return {
         skillId: skill.id,
         skillName: skill.title,
@@ -273,11 +349,16 @@ export const useCalculatorStore = defineStore('calculator', () => {
         });
       } else {
         if (!heroSkillIds.has(entry.skillId)) continue;
-        valid.push({
-          ...entry,
-          skillLevel: getHeroSkillLevel(teamConfig.value.mainDps, entry.skillId),
-          override: skillOverrides.value[entry.skillId] ?? entry.override,
-        });
+        valid.push(
+          reconcileComboEntryAgainstSegments(
+            {
+              ...entry,
+              skillLevel: getHeroSkillLevel(teamConfig.value.mainDps, entry.skillId),
+              override: skillOverrides.value[entry.skillId] ?? entry.override,
+            },
+            teamConfig.value.mainDps,
+          ),
+        );
       }
     }
     return valid;
@@ -347,7 +428,7 @@ export const useCalculatorStore = defineStore('calculator', () => {
         ];
       } else if (heroSkillResults.value.length > 0) {
         const s = (selectedSkillItem.value as HeroSkillResultItem | null) ?? heroSkillResults.value[0];
-        const seg = selectedSegmentItem.value;
+        const seg = selectedSegmentItem.value ?? (s.segments.length === 1 ? s.segments[0] : null);
         targetEntries = [
           {
             id: 'marginal-fallback-hero',
@@ -371,16 +452,12 @@ export const useCalculatorStore = defineStore('calculator', () => {
     }
 
     if (targetEntries.length === 0) return [];
-    const skillElem = selectedSkillItem.value?.result.perGroupResults?.[0]?.element;
-    const heroElems = resolveHeroElements(teamConfig.value.mainDps.heroId);
-    const primaryElement: ElementName =
-      (skillElem && skillElem !== '无' ? skillElem : heroElems.find((e) => e !== '无')) ?? '火';
 
     return computeMarginalGains(
       targetEntries,
       teamConfig.value,
       enemyConfig.value,
-      primaryElement,
+      'auto',
     );
   });
 
@@ -408,6 +485,27 @@ export const useCalculatorStore = defineStore('calculator', () => {
     });
   }
 
+  function pruneStaleCheckedBuffsForRole(role: TeamMemberRole): void {
+    teamConfig.value.checkedBuffs = pruneStaleCheckedBuffsForRoleOnTeam(teamConfig.value, role);
+  }
+
+  function setMemberEquips(
+    role: TeamMemberRole,
+    equips: Partial<Record<EquipSlot, EquipSlotConfig>>,
+  ): void {
+    const member = getMember(role);
+    if (!member) return;
+    member.equips = cloneDeep(equips);
+    pruneStaleCheckedBuffsForRole(role);
+  }
+
+  function setMemberSoul(role: TeamMemberRole, soul: SoulConfig | null): void {
+    const member = getMember(role);
+    if (!member) return;
+    member.soul = soul ? cloneDeep(soul) : null;
+    pruneStaleCheckedBuffsForRole(role);
+  }
+
   function ensureCheckedBuff(id: string, role: TeamMemberRole, stacks?: number): void {
     const exists = teamConfig.value.checkedBuffs.find(
       (b) => b.id === id && (!b.sourceRole || b.sourceRole === role),
@@ -421,6 +519,9 @@ export const useCalculatorStore = defineStore('calculator', () => {
       });
     } else {
       exists.enabled = true;
+      if (stacks !== undefined && exists.stacks === undefined) {
+        exists.stacks = stacks;
+      }
     }
   }
 
@@ -430,21 +531,38 @@ export const useCalculatorStore = defineStore('calculator', () => {
     for (const c of convs) {
       ensureCheckedBuff(c.id, role, c.maxStacks > 1 ? c.maxStacks : undefined);
     }
-    // Auto-enable verified catalog buffs for this hero unlocked at constellation
-    const catalog = (getOverrides().buffCatalog.heroTeamBuffs as Array<{
-      heroId: string;
-      buffs: Array<Record<string, unknown>>;
-    }>) ?? [];
+    // Auto-enable catalog buffs for this hero unlocked at constellation
+    const catalog = getHeroTeamBuffCatalog();
     const entry = catalog.find((h) => h.heroId === heroId);
-    if (entry) {
-      for (const b of entry.buffs) {
-        if (b.injectMode === 'conversion') continue;
-        const gradeReq = typeof b.grade === 'number' ? b.grade : 0;
-        if (gradeReq > constellation) continue;
-        const id = String(b.id);
-        const maxStacks = typeof b.maxStacks === 'number' ? b.maxStacks : undefined;
-        ensureCheckedBuff(id, role, maxStacks);
+    if (!entry) return;
+
+    // Resolve mutuallyExclusiveGroup winners (prefer highest unlocked grade)
+    const exclusiveWinner = new Map<string, string>();
+    for (const b of entry.buffs) {
+      if (b.injectMode === 'conversion') continue;
+      const gradeReq = b.grade ?? 0;
+      if (gradeReq > constellation) continue;
+      if (b.mutuallyExclusiveGroup) {
+        const prevId = exclusiveWinner.get(b.mutuallyExclusiveGroup);
+        const prevBuff = prevId ? entry.buffs.find((x) => x.id === prevId) : undefined;
+        if (!prevBuff || gradeReq >= (prevBuff.grade ?? 0)) {
+          exclusiveWinner.set(b.mutuallyExclusiveGroup, b.id);
+        }
       }
+    }
+
+    for (const b of entry.buffs) {
+      if (b.injectMode === 'conversion') continue;
+      const gradeReq = b.grade ?? 0;
+      if (gradeReq > constellation) continue;
+      if (
+        b.mutuallyExclusiveGroup &&
+        exclusiveWinner.get(b.mutuallyExclusiveGroup) !== b.id
+      ) {
+        continue;
+      }
+      const maxStacks = getEffectiveBuffMaxStacks(b, constellation);
+      ensureCheckedBuff(b.id, role, maxStacks);
     }
   }
 
@@ -510,6 +628,7 @@ export const useCalculatorStore = defineStore('calculator', () => {
       skillLevels: {},
     };
     setMember(role, updated);
+    pruneStaleCheckedBuffsForRole(role);
     syncHeroBuffsForHero(role, heroId, updated.constellation);
 
     if (role === 'mainDps') {
@@ -518,7 +637,7 @@ export const useCalculatorStore = defineStore('calculator', () => {
       selectedSkillId.value = activeSkills[0]?.id ?? '';
       selectedSegmentId.value = null;
       segmentOverdriveSelections.value = {};
-      skillOverrides.value = heroId === '109002' ? { '10900201': { xiaerHeavy2Tier: 'ge2Marks_with8sTag' } } : {};
+      skillOverrides.value = {};
       comboEntries.value = createDefaultComboForHero(heroId);
     }
   }
@@ -526,6 +645,7 @@ export const useCalculatorStore = defineStore('calculator', () => {
   function updateMemberConstellation(role: TeamMemberRole, constellation: number): void {
     const member = getMember(role);
     if (!member) return;
+    const prevConstellation = member.constellation;
     const clamped = Math.max(0, Math.min(6, Math.trunc(constellation)));
     member.constellation = clamped;
 
@@ -571,12 +691,88 @@ export const useCalculatorStore = defineStore('calculator', () => {
         );
       }
     }
+
+    // Sync hero catalog buffs (unlocking/locking hb-* buffs + updating c1MaxStacks/c4MaxStacks)
+    const heroCatalogEntry = getHeroTeamBuffCatalog().find((h) => h.heroId === member.heroId);
+    if (heroCatalogEntry) {
+      const exclusiveWinner = new Map<string, string>();
+      for (const buff of heroCatalogEntry.buffs) {
+        if (buff.injectMode === 'conversion') continue;
+        const gradeReq = buff.grade ?? 0;
+        if (gradeReq > clamped) continue;
+        if (buff.mutuallyExclusiveGroup) {
+          const prevId = exclusiveWinner.get(buff.mutuallyExclusiveGroup);
+          const prevBuff = prevId ? heroCatalogEntry.buffs.find((x) => x.id === prevId) : undefined;
+          if (!prevBuff || gradeReq >= (prevBuff.grade ?? 0)) {
+            exclusiveWinner.set(buff.mutuallyExclusiveGroup, buff.id);
+          }
+        }
+      }
+
+      for (const buff of heroCatalogEntry.buffs) {
+        if (buff.injectMode === 'conversion') continue;
+        const gradeReq = buff.grade ?? 0;
+        const isUnlocked = gradeReq <= clamped;
+        const wasUnlocked = gradeReq <= prevConstellation;
+        const supersededByExclusive = Boolean(
+          buff.mutuallyExclusiveGroup &&
+            exclusiveWinner.get(buff.mutuallyExclusiveGroup) !== buff.id,
+        );
+
+        if (!isUnlocked || supersededByExclusive) {
+          for (const b of teamConfig.value.checkedBuffs) {
+            if (b.id === buff.id && (!b.sourceRole || b.sourceRole === role)) {
+              b.enabled = false;
+            }
+          }
+          continue;
+        }
+
+        const prevMax = getEffectiveBuffMaxStacks(buff, prevConstellation);
+        const nextMax = getEffectiveBuffMaxStacks(buff, clamped);
+
+        // Auto-enable newly unlocked constellation buffs (or exclusive fallback on downgrade)
+        const wasSuperseded = Boolean(
+          buff.mutuallyExclusiveGroup &&
+            heroCatalogEntry.buffs.some(
+              (other) =>
+                other.id !== buff.id &&
+                other.mutuallyExclusiveGroup === buff.mutuallyExclusiveGroup &&
+                (other.grade ?? 0) > gradeReq &&
+                (other.grade ?? 0) <= prevConstellation &&
+                (other.grade ?? 0) > clamped &&
+                enabledIds.has(other.id),
+            ),
+        );
+        if ((!wasUnlocked && isUnlocked) || wasSuperseded) {
+          ensureCheckedBuff(buff.id, role, nextMax);
+          continue;
+        }
+
+        // Update stack counts when c1MaxStacks / c4MaxStacks changes on an existing buff
+        if (prevMax !== nextMax && nextMax !== undefined) {
+          const existing = teamConfig.value.checkedBuffs.find(
+            (b) => b.id === buff.id && (!b.sourceRole || b.sourceRole === role),
+          );
+          if (existing && existing.enabled) {
+            if (
+              existing.stacks === undefined ||
+              existing.stacks === prevMax ||
+              existing.stacks > nextMax
+            ) {
+              existing.stacks = nextMax;
+            }
+          }
+        }
+      }
+    }
   }
 
   function enableTeammate(role: 'teammate1' | 'teammate2', heroId = '101003'): void {
     if (getMember(role)) return;
     const build = createDefaultHeroBuild(heroId);
     setMember(role, build);
+    pruneStaleCheckedBuffsForRole(role);
     syncHeroBuffsForHero(role, heroId, build.constellation);
     activeRole.value = role;
   }
@@ -584,8 +780,8 @@ export const useCalculatorStore = defineStore('calculator', () => {
   function disableTeammate(role: 'teammate1' | 'teammate2'): void {
     const old = getMember(role);
     if (!old) return;
-    removeCheckedBuffsByPrefix(role, [`hb-${old.heroId}-`, 'conv-hero-', 'conv-pet-']);
     setMember(role, null);
+    pruneStaleCheckedBuffsForRole(role);
     if (activeRole.value === role) {
       activeRole.value = 'mainDps';
     }
@@ -597,6 +793,7 @@ export const useCalculatorStore = defineStore('calculator', () => {
     removeCheckedBuffsByPrefix(role, ['conv-pet-', 'petAura:']);
     if (!petId) {
       member.pet = null;
+      pruneStaleCheckedBuffsForRole(role);
       if (role === 'mainDps' && activeActor.value === 'pet') {
         activeActor.value = 'hero';
         selectedSkillId.value = heroSkillResults.value[0]?.skillId ?? '';
@@ -613,6 +810,7 @@ export const useCalculatorStore = defineStore('calculator', () => {
     } else {
       member.pet = createDefaultPetBuild(petId);
     }
+    pruneStaleCheckedBuffsForRole(role);
     const petConvs = resolvePetConversionDefsForPet(petId);
     for (const c of petConvs) {
       ensureCheckedBuff(c.id, role, c.maxStacks > 1 ? c.maxStacks : undefined);
@@ -805,6 +1003,7 @@ export const useCalculatorStore = defineStore('calculator', () => {
   ): void {
     teamConfig.value.mainDps.equips = cloneDeep(equips);
     teamConfig.value.mainDps.soul = soul ? cloneDeep(soul) : null;
+    pruneStaleCheckedBuffsForRole('mainDps');
   }
 
   function captureCompareSnapshot(customLabel?: string): CompareSnapshot {
@@ -854,15 +1053,17 @@ export const useCalculatorStore = defineStore('calculator', () => {
     const snap = slot === 'A' ? presetStore.compareSlotA : presetStore.compareSlotB;
     if (!snap) return false;
     isHydrating = true;
-    teamConfig.value = cloneDeep(snap.teamConfig);
+    const nextTeam = cloneDeep(snap.teamConfig);
+    nextTeam.checkedBuffs = pruneStaleCheckedBuffsForTeam(nextTeam);
+    teamConfig.value = nextTeam;
     enemyConfig.value = cloneDeep(snap.enemyConfig);
-    const hero = getHero(snap.teamConfig.mainDps.heroId);
+    const hero = getHero(nextTeam.mainDps.heroId);
     const activeSkills = hero?.skills.filter((s) => !s.id.endsWith('61') && !s.id.endsWith('62')) ?? [];
     activeActor.value = 'hero';
     if (!activeSkills.some((s) => s.id === selectedSkillId.value)) {
       selectedSkillId.value = activeSkills[0]?.id ?? '';
     }
-    comboEntries.value = createDefaultComboForHero(snap.teamConfig.mainDps.heroId);
+    comboEntries.value = createDefaultComboForHero(nextTeam.mainDps.heroId);
     isHydrating = false;
     syncToPreset();
     return true;
@@ -889,6 +1090,9 @@ export const useCalculatorStore = defineStore('calculator', () => {
     marginalGains,
     allOverdriveElements: ALL_OVERDRIVE_ELEMENTS,
     setHeroId,
+    setMemberEquips,
+    setMemberSoul,
+    pruneStaleCheckedBuffsForRole,
     setSelectedSegment,
     setSegmentOverdriveConfig,
     buildComboEntryFromSegment,

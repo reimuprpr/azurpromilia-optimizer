@@ -3,7 +3,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { solveGearOptimization } from '@/optimizer';
 import { useCalculatorStore } from '../calculatorStore';
 import { useOptimizerStore } from '../optimizerStore';
-import { usePresetStore } from '../presetStore';
+import { reconcileComboEntryAgainstSegments, usePresetStore } from '../presetStore';
 
 describe('presetStore & calculatorStore integration', () => {
   beforeEach(() => {
@@ -228,5 +228,356 @@ describe('presetStore & calculatorStore integration', () => {
         ),
       ).toBe(true);
     }
+  });
+
+  it('prunes stale checkedBuffs on disableTeammate, hero switch, pet removal, and equip/soul clear while preserving global foods', () => {
+    const calc = useCalculatorStore();
+    // Add a global combat food buff (no sourceRole)
+    calc.teamConfig.checkedBuffs.push({ id: 'food-301001', enabled: true });
+
+    // Starter preset has teammate1 set-15 / soul-10032 and teammate2 set-16 / soul-10083
+    expect(calc.teamConfig.checkedBuffs.some((b) => b.id === 'set-15' && b.sourceRole === 'teammate1')).toBe(true);
+    expect(calc.teamConfig.checkedBuffs.some((b) => b.id === 'soul-10032' && b.sourceRole === 'teammate1')).toBe(true);
+    expect(calc.teamConfig.checkedBuffs.some((b) => b.id === 'set-16' && b.sourceRole === 'teammate2')).toBe(true);
+    expect(calc.teamConfig.checkedBuffs.some((b) => b.id === 'soul-10083' && b.sourceRole === 'teammate2')).toBe(true);
+
+    calc.disableTeammate('teammate1');
+    calc.disableTeammate('teammate2');
+    expect(calc.teamConfig.checkedBuffs.some((b) => b.sourceRole === 'teammate1')).toBe(false);
+    expect(calc.teamConfig.checkedBuffs.some((b) => b.sourceRole === 'teammate2')).toBe(false);
+
+    // Clearing mainDps equips & soul prunes set-9 and soul-10071
+    expect(calc.teamConfig.checkedBuffs.some((b) => b.id === 'set-9' && b.sourceRole === 'mainDps')).toBe(true);
+    expect(calc.teamConfig.checkedBuffs.some((b) => b.id === 'soul-10071' && b.sourceRole === 'mainDps')).toBe(true);
+    calc.setMemberEquips('mainDps', {});
+    expect(calc.teamConfig.checkedBuffs.some((b) => b.id === 'set-9' && b.sourceRole === 'mainDps')).toBe(false);
+    calc.setMemberSoul('mainDps', null);
+    expect(calc.teamConfig.checkedBuffs.some((b) => b.id === 'soul-10071' && b.sourceRole === 'mainDps')).toBe(false);
+
+    // Switching hero clears old hero buffs & clears hardcoded Xiaer skill override
+    calc.setHeroId('mainDps', '101008');
+    expect(calc.teamConfig.checkedBuffs.some((b) => b.id.startsWith('hb-109002-'))).toBe(false);
+    expect(calc.skillOverrides['10900201']).toBeUndefined();
+
+    // Global food buff remains intact
+    expect(calc.teamConfig.checkedBuffs.some((b) => b.id === 'food-301001' && b.enabled)).toBe(true);
+  });
+
+  it('syncs constellation hb-* unlocks, c1/c4 maxStacks upgrades, and mutuallyExclusiveGroup switching', () => {
+    const calc = useCalculatorStore();
+
+    // 1. Peipei (101008): C0 -> C1 -> C2 -> C4 -> C6 -> C0
+    calc.setHeroId('mainDps', '101008');
+    calc.updateMemberConstellation('mainDps', 0);
+    const hasEnabled = (id: string) =>
+      calc.teamConfig.checkedBuffs.some(
+        (b) => b.id === id && b.enabled && (!b.sourceRole || b.sourceRole === 'mainDps'),
+      );
+    expect(hasEnabled('hb-101008-c1')).toBe(false);
+    expect(hasEnabled('hb-101008-c6-mult')).toBe(false);
+
+    calc.updateMemberConstellation('mainDps', 1);
+    expect(hasEnabled('hb-101008-c1')).toBe(true);
+    calc.updateMemberConstellation('mainDps', 6);
+    expect(hasEnabled('hb-101008-c2')).toBe(true);
+    expect(hasEnabled('hb-101008-c4')).toBe(true);
+    expect(hasEnabled('hb-101008-c6-mult')).toBe(true);
+    calc.updateMemberConstellation('mainDps', 0);
+    expect(hasEnabled('hb-101008-c1')).toBe(false);
+    expect(hasEnabled('hb-101008-c6-mult')).toBe(false);
+
+    // 2. Ruby (103002): c4MaxStacks 6 -> 9 -> 6
+    calc.setHeroId('mainDps', '103002');
+    calc.updateMemberConstellation('mainDps', 0);
+    const getStacks = (id: string) =>
+      calc.teamConfig.checkedBuffs.find(
+        (b) => b.id === id && b.enabled && (!b.sourceRole || b.sourceRole === 'mainDps'),
+      )?.stacks;
+    expect(getStacks('hb-103002-t1')).toBe(6);
+    calc.updateMemberConstellation('mainDps', 4);
+    expect(getStacks('hb-103002-t1')).toBe(9);
+    calc.updateMemberConstellation('mainDps', 0);
+    expect(getStacks('hb-103002-t1')).toBe(6);
+
+    // 3. Misha (107002): c1MaxStacks 1 -> 2 -> 1
+    calc.setHeroId('mainDps', '107002');
+    calc.updateMemberConstellation('mainDps', 0);
+    calc.updateMemberConstellation('mainDps', 1);
+    expect(getStacks('hb-107002-na-def')).toBe(2);
+    calc.updateMemberConstellation('mainDps', 0);
+    expect(getStacks('hb-107002-na-def')).toBe(1);
+
+    // 4. Starfarer (199001): mutuallyExclusiveGroup C2 vs C6
+    calc.setHeroId('mainDps', '199001');
+    calc.updateMemberConstellation('mainDps', 2);
+    expect(hasEnabled('hb-199001-c2')).toBe(true);
+    expect(hasEnabled('hb-199001-c6')).toBe(false);
+    calc.updateMemberConstellation('mainDps', 6);
+    expect(hasEnabled('hb-199001-c6')).toBe(true);
+    expect(hasEnabled('hb-199001-c2')).toBe(false);
+    calc.updateMemberConstellation('mainDps', 2);
+    expect(hasEnabled('hb-199001-c2')).toBe(true);
+    expect(hasEnabled('hb-199001-c6')).toBe(false);
+  });
+
+  it('reconciles Peipei 10100813 per-hit order & totals (0 vs >=2 marks), counter ratio, and multi-element marginalGains', () => {
+    const calc = useCalculatorStore();
+    calc.disableTeammate('teammate1');
+    calc.disableTeammate('teammate2');
+    calc.setHeroId('mainDps', '101008');
+    calc.setPetId('mainDps', null);
+    calc.setMemberEquips('mainDps', {});
+    calc.setMemberSoul('mainDps', null);
+    calc.updateMemberConstellation('mainDps', 0);
+    calc.teamConfig.checkedBuffs = [];
+    calc.teamConfig.tuning = { marks: {}, overdriveActive: {} };
+    calc.updateSkillLevel({ actor: 'hero', skillId: '10100813', level: 12 });
+    calc.selectedSkillId = '10100813';
+    calc.selectedSegmentId = 'ultimate';
+    calc.comboEntries = [];
+
+    const sumByElem = (groups: NonNullable<typeof ult0.result.perGroupResults>) => {
+      let earth = 0;
+      let light = 0;
+      for (const g of groups) {
+        const pct = g.breakdown.skillMult * (g.hitCount ?? 1) * 100;
+        if (g.element === '地') earth += pct;
+        if (g.element === '光') light += pct;
+      }
+      return { earth, light, total: earth + light };
+    };
+
+    // 0 marks: [6(×7), 1, 2, 4, 5] -> 1995.0% Earth + 787.5% Light = 2782.5%
+    const ult0 = calc.heroSkillResults.find((s) => s.skillId === '10100813')!;
+    const groups0 = ult0.segments[0].result.perGroupResults!;
+    expect(groups0.map((g) => g.groupIndex)).toEqual([6, 1, 2, 4, 5]);
+    expect(groups0[0].hitCount).toBe(7);
+    expect(ult0.result.perGroupResults!.map((g) => g.groupIndex)).toEqual([6, 1, 2, 4, 5]);
+    const sums0 = sumByElem(groups0);
+    expect(sums0.earth).toBeCloseTo(1995.0, 2);
+    expect(sums0.light).toBeCloseTo(787.5, 2);
+    expect(sums0.total).toBeCloseTo(2782.5, 2);
+
+    // On default 310690 (Dark boss), #4 光 gets ×1.25 counter vs #5 地 ×1.00
+    const hit4Dark = groups0.find((g) => g.groupIndex === 4)!;
+    const hit5Dark = groups0.find((g) => g.groupIndex === 5)!;
+    expect(hit4Dark.breakdown.counterZone).toBe(1.25);
+    expect(hit5Dark.breakdown.counterZone).toBe(1.0);
+    expect(hit4Dark.nonCrit).toBe(2385);
+    expect(hit5Dark.nonCrit).toBe(1908);
+
+    // >=2 地 marks: #3 replaces #2 -> 2593.5% Earth + 787.5% Light = 3381.0%
+    calc.teamConfig.tuning = { marks: { 地: 2 }, overdriveActive: {} };
+    const ultGeo2 = calc.heroSkillResults.find((s) => s.skillId === '10100813')!;
+    const groupsGeo2 = ultGeo2.segments[0].result.perGroupResults!;
+    expect(groupsGeo2.map((g) => g.groupIndex)).toEqual([6, 1, 3, 4, 5]);
+    const sumsGeo2 = sumByElem(groupsGeo2);
+    expect(sumsGeo2.earth).toBeCloseTo(2593.5, 2);
+    expect(sumsGeo2.light).toBeCloseTo(787.5, 2);
+    expect(sumsGeo2.total).toBeCloseTo(3381.0, 2);
+
+    // >=2 光 marks (0 地 marks): also triggers 2593.5% Earth + 787.5% Light
+    calc.teamConfig.tuning = { marks: { 光: 2 }, overdriveActive: {} };
+    const ultLight2 = calc.heroSkillResults.find((s) => s.skillId === '10100813')!;
+    expect(ultLight2.segments[0].result.perGroupResults!.map((g) => g.groupIndex)).toEqual([6, 1, 3, 4, 5]);
+
+    // Manual override 'off' disables detonation despite >=2 marks
+    calc.updateSkillOverride({
+      skillId: '10100813',
+      override: { conditionalBranches: { 'branch-10100813-earth-detonate': 'off' } },
+    });
+    const ultForcedOff = calc.heroSkillResults.find((s) => s.skillId === '10100813')!;
+    expect(ultForcedOff.segments[0].result.perGroupResults!.map((g) => g.groupIndex)).toEqual([6, 1, 2, 4, 5]);
+
+    // Multi-element marginalGains reports BOTH 地属伤 +10% and 光属伤 +10%
+    calc.updateSkillOverride({ skillId: '10100813', override: undefined });
+    calc.teamConfig.tuning = { marks: {}, overdriveActive: {} };
+    const earthGain = calc.marginalGains.find((m) => m.label.startsWith('地属伤'));
+    const lightGain = calc.marginalGains.find((m) => m.label.startsWith('光属伤'));
+    expect(earthGain).toBeDefined();
+    expect(lightGain).toBeDefined();
+    expect(earthGain!.relativeGainPct).toBeGreaterThan(lightGain!.relativeGainPct);
+
+    // On neutral dummy (no enemy element), #4 光 === #5 地
+    calc.enemyConfig = { ...calc.enemyConfig, enemyId: null, elementsOverride: undefined };
+    const ultNeutral = calc.heroSkillResults.find((s) => s.skillId === '10100813')!;
+    const g4Neutral = ultNeutral.segments[0].result.perGroupResults!.find((g) => g.groupIndex === 4)!;
+    const g5Neutral = ultNeutral.segments[0].result.perGroupResults!.find((g) => g.groupIndex === 5)!;
+    expect(g4Neutral.nonCrit).toBe(g5Neutral.nonCrit);
+  });
+
+  it('heals stale imported & persisted presets (pruning dead checkedBuffs, reconciling comboEntries, preserving summary sets)', () => {
+    const presetStore = usePresetStore();
+    const calc = useCalculatorStore();
+
+    // 1. Import a legacy Peipei preset shaped like 佩佩常规配队.json
+    const legacyPayload = {
+      format: 'promilia-calc-preset',
+      schemaVersion: 1,
+      preset: {
+        id: 'legacy-peipei',
+        name: '佩佩常规配队',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+        teamConfig: {
+          mainDps: {
+            heroId: '101008',
+            level: 100,
+            rank: 12,
+            starGiftNodes: 60,
+            affinityLevel: 10,
+            constellation: 0,
+            soul: null,
+            equips: {},
+            pet: null,
+            skillLevels: { '10100812': 11, '10100813': 12, '10100821': 11 },
+          },
+          teammate1: null,
+          teammate2: null,
+          checkedBuffs: [
+            { id: 'set-9', enabled: true, stacks: 10, sourceRole: 'mainDps' },
+            { id: 'soul-10071', enabled: true, sourceRole: 'mainDps' },
+            { id: 'set-15', enabled: true, sourceRole: 'teammate1' },
+            { id: 'soul-10032', enabled: true, sourceRole: 'teammate1' },
+            { id: 'set-16', enabled: true, sourceRole: 'teammate2' },
+            { id: 'soul-10083', enabled: true, sourceRole: 'teammate2' },
+            { id: 'set-13', enabled: true, stacks: 6, sourceRole: 'mainDps' },
+            { id: 'soul-10122', enabled: true, sourceRole: 'mainDps' },
+            { id: 'soul-10021', enabled: true, stacks: 1, sourceRole: 'mainDps' },
+          ],
+          tuning: { marks: { 水: 0, 光: 0 }, overdriveActive: {} },
+          customBuffs: [],
+          bugMode: 'live',
+          hasShield: true,
+          hasRecentHeal: true,
+        },
+        enemyConfig: {
+          enemyId: '310690',
+          level: 90,
+          isBroken: false,
+          levelSuppressionEnabled: false,
+          stageExemptsLvPressure: false,
+          partMultiplier: 1,
+          worldConflictModifier: 1,
+          shield: 0,
+        },
+        activeActor: 'hero',
+        selectedSkillId: '10100813',
+        selectedSegmentId: 'ultimate',
+        skillOverrides: {},
+        comboEntries: [
+          {
+            id: 'legacy-ult',
+            actor: 'hero',
+            memberRole: 'mainDps',
+            skillId: '10100813',
+            skillLevel: 12,
+            segmentId: 'ultimate',
+            segmentLabel: '星决技',
+            groupIndices: [1, 2, 3, 4, 5, 6],
+            groupHitCounts: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1 },
+            count: 1,
+          },
+        ],
+      },
+    };
+
+    const imported = presetStore.importPresetJson(JSON.stringify(legacyPayload));
+    expect(imported.ok).toBe(true);
+    if (!imported.ok) return;
+
+    // All 9 stale role buffs pruned on import
+    expect(imported.preset.teamConfig.checkedBuffs).toEqual([]);
+    expect(calc.teamConfig.checkedBuffs).toEqual([]);
+
+    // Legacy 10100813.ultimate [1..6] reconciled to [6(×7), 1, 2, 4, 5] -> 2782.5% / expected 22,203
+    expect(imported.preset.comboEntries[0].groupIndices).toEqual([6, 1, 2, 4, 5]);
+    expect(imported.preset.comboEntries[0].groupHitCounts).toEqual({ 6: 7, 1: 1, 2: 1, 4: 1, 5: 1 });
+    expect(calc.comboResult.totalExpected).toBe(22203);
+    const ultCard = calc.heroSkillResults.find((s) => s.skillId === '10100813')!;
+    expect(calc.comboResult.totalExpected).toBe(ultCard.result.expected);
+
+    // Raising 地 marks to 2 dynamically swaps #2 -> #3 inside reconciled combo entry (3381.0%)
+    calc.teamConfig.tuning = { marks: { 地: 2 }, overdriveActive: {} };
+    const comboGroupsGeo2 = calc.comboResult.entries[0].single.perGroupResults!;
+    expect(comboGroupsGeo2.map((g) => g.groupIndex)).toEqual([6, 1, 3, 4, 5]);
+    const comboMultGeo2 = comboGroupsGeo2.reduce(
+      (acc, g) => acc + g.breakdown.skillMult * (g.hitCount ?? 1) * 100,
+      0,
+    );
+    expect(comboMultGeo2).toBeCloseTo(3381.0, 2);
+
+    // 2. Multi-segment summary-set guardrail: segmentLabel matches summarySet even when segmentId = singleOd
+    const summaryEntry = reconcileComboEntryAgainstSegments(
+      {
+        id: 'summary-eheavy',
+        actor: 'hero',
+        memberRole: 'mainDps',
+        skillId: '10100801',
+        skillLevel: 12,
+        segmentId: 'eheavy_4',
+        segmentLabel: '强化重击全套 (1~4段)',
+        groupIndices: [13, 15],
+        groupHitCounts: { 13: 1, 15: 1 },
+        count: 1,
+        includeTriggeredOverdrive: true,
+      },
+      imported.preset.teamConfig.mainDps,
+    );
+    expect(summaryEntry.segmentId).toBe('eheavy_4');
+    expect(summaryEntry.groupIndices).toEqual([13, 15, 16, 18, 19, 20, 22, 23, 24, 25, 26, 28]);
+    expect(summaryEntry.groupHitCounts).toEqual({
+      13: 1,
+      15: 1,
+      16: 1,
+      18: 1,
+      19: 2,
+      20: 1,
+      22: 2,
+      23: 1,
+      24: 3,
+      25: 2,
+      26: 1,
+      28: 2,
+    });
+
+    // 3. Persisted localStorage state healing (loadInitialState)
+    const persistedPreset = {
+      ...legacyPayload.preset,
+      teamConfig: {
+        ...legacyPayload.preset.teamConfig,
+        checkedBuffs: [
+          ...legacyPayload.preset.teamConfig.checkedBuffs,
+          { id: 'food-301001', enabled: true },
+        ],
+      },
+    };
+    localStorage.setItem(
+      'promilia_damage_calc_state_v1',
+      JSON.stringify({
+        schemaVersion: 1,
+        activePresetId: 'legacy-peipei',
+        presets: [persistedPreset],
+        isDark: true,
+        compareSlotA: null,
+        compareSlotB: null,
+      }),
+    );
+
+    setActivePinia(createPinia());
+    const reloadedPresetStore = usePresetStore();
+    const reloadedCalc = useCalculatorStore();
+    // Dead role buffs stripped while untagged global food survives
+    expect(reloadedPresetStore.activePreset.teamConfig.checkedBuffs).toEqual([
+      { id: 'food-301001', enabled: true },
+    ]);
+    expect(reloadedPresetStore.activePreset.comboEntries[0].groupIndices).toEqual([6, 1, 2, 4, 5]);
+    expect(reloadedPresetStore.activePreset.comboEntries[0].groupHitCounts).toEqual({
+      6: 7,
+      1: 1,
+      2: 1,
+      4: 1,
+      5: 1,
+    });
+    expect(reloadedCalc.comboEntries[0].groupIndices).toEqual([6, 1, 2, 4, 5]);
   });
 });

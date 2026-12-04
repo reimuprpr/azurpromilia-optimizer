@@ -1,5 +1,17 @@
-import { getHero, getOverrides } from '@/data/loader';
-import type { HeroSkillData, HeroSkillGroup } from '@/data/types';
+import {
+  getHero,
+  getOverrides,
+  getSkillSegmentOverride,
+  getSkillSegmentOverrides,
+} from '@/data/loader';
+import type {
+  HeroData,
+  HeroSkillData,
+  HeroSkillGroup,
+  SkillSegmentOverrideBlock,
+  SkillSegmentOverrideEntry,
+  SyntheticSkillHit,
+} from '@/data/types';
 import { ELEMENT_ID_TO_NAME } from './constants';
 import type {
   ComboEntry,
@@ -33,28 +45,6 @@ interface RawTriggerOverrideEntry {
   notes?: string;
 }
 
-interface RawSegmentOverrideDef {
-  id: string;
-  label: string;
-  category: SkillSegmentCategory;
-  groupIndices: number[];
-  groupHitCounts?: Record<string, number>;
-  confidence?: 'confirmed' | 'reconciled' | 'estimated' | 'default';
-  notes?: string;
-}
-
-interface RawSkillSegmentOverrideBlock {
-  segments: RawSegmentOverrideDef[];
-  summarySets?: Array<{
-    id: string;
-    label: string;
-    segmentIds: string[];
-    isDefaultForm?: boolean;
-    notes?: string;
-  }>;
-  notes?: string;
-}
-
 export interface ResolvedOverdrivePlanItem {
   element: ElementName;
   stacks: number;
@@ -71,6 +61,19 @@ export interface BuiltSkillSegmentsResult {
 
 const VALID_ELEMENTS = new Set<ElementName>(['无', '火', '风', '地', '木', '冰', '水', '雷', '光', '暗']);
 
+const ELEMENT_NAME_TO_ID: Record<ElementName, number> = {
+  无: 0,
+  火: 1,
+  风: 2,
+  地: 3,
+  木: 4,
+  冰: 5,
+  水: 6,
+  雷: 7,
+  光: 8,
+  暗: 9,
+};
+
 function asElement(raw: number | string | undefined, fallback: ElementName = '无'): ElementName {
   if (typeof raw === 'number') {
     return ELEMENT_ID_TO_NAME[String(raw)] ?? fallback;
@@ -81,14 +84,191 @@ function asElement(raw: number | string | undefined, fallback: ElementName = '�
   return fallback;
 }
 
+function normalizeBasis(basis: string | undefined): string {
+  const up = (basis ?? 'ATK').toUpperCase();
+  if (up === 'HP' || up === 'MAXHP') return 'MAXHP';
+  if (up === 'DEF') return 'DEF';
+  return 'ATK';
+}
+
 function getOverdriveTriggerMap(): Record<string, RawTriggerOverrideEntry[]> {
   const sk = getOverrides().skillOverrides as Record<string, unknown>;
   return (sk.skillOverdriveTriggers as Record<string, RawTriggerOverrideEntry[]> | undefined) ?? {};
 }
 
-function getSegmentOverrideMap(): Record<string, RawSkillSegmentOverrideBlock> {
-  const sk = getOverrides().skillOverrides as Record<string, unknown>;
-  return (sk.skillSegmentOverrides as Record<string, RawSkillSegmentOverrideBlock> | undefined) ?? {};
+function getSegmentOverrideMap(): Record<string, SkillSegmentOverrideBlock> {
+  return getSkillSegmentOverrides();
+}
+
+export function resolveSyntheticHitPercentAtLevel(hit: SyntheticSkillHit, lvIdx: number): number {
+  const idx = Math.max(0, Math.min(11, Math.trunc(lvIdx)));
+  if (Array.isArray(hit.damagePercentByLevel) && typeof hit.damagePercentByLevel[idx] === 'number') {
+    return hit.damagePercentByLevel[idx];
+  }
+  const slope = typeof hit.scalePerLv === 'number' ? hit.scalePerLv : 0.1;
+  return Number((hit.lv1Pct * (1 + slope * idx)).toFixed(4));
+}
+
+export function toSyntheticHeroSkillGroup(
+  skillId: string,
+  hit: SyntheticSkillHit,
+  fallbackIndex: number,
+): HeroSkillGroup {
+  const idx = hit.groupIndex ?? fallbackIndex;
+  const hitCount = Math.max(1, Math.trunc(hit.hitCount ?? 1));
+  const elemId = ELEMENT_NAME_TO_ID[hit.element] ?? 0;
+  const damagePercentByLevel = Array.from({ length: 12 }, (_, lvIdx) =>
+    resolveSyntheticHitPercentAtLevel(hit, lvIdx),
+  );
+  const breakVal = typeof hit.breakPercent === 'number' ? hit.breakPercent : null;
+  const breakPercentByLevel = Array.from({ length: 12 }, () => breakVal);
+  return {
+    index: idx,
+    type: hit.damageType === 2 ? '远程' : hit.damageType === 6 ? '真实伤害' : '近战物理',
+    damageType: hit.damageType ?? 1,
+    damageElementalType: elemId,
+    basis: normalizeBasis(hit.basis),
+    actionSkillId: skillId,
+    actionLabel: hit.label,
+    names: [hit.label],
+    formulaIds: [],
+    damagePercentByLevel,
+    breakPercentByLevel,
+    hitCount,
+    hitCountSource: 'default',
+    evidenceState: 'synthetic',
+  };
+}
+
+export function resolveGroupDamagePercentAtLevel(
+  hero: HeroData,
+  skill: HeroSkillData,
+  group: HeroSkillGroup,
+  lvIdx: number,
+  segDef?: SkillSegmentOverrideEntry,
+): number | null {
+  const idx = Math.max(0, Math.min(11, Math.trunc(lvIdx)));
+  if (group.index < 0) {
+    return group.damagePercentByLevel[idx] ?? null;
+  }
+
+  if (segDef?.scaleFromSkillId) {
+    const srcSkill = hero.skills.find((s) => s.id === segDef.scaleFromSkillId);
+    const srcIdx = segDef.scaleFromGroupMap?.[String(group.index)] ?? group.index;
+    const srcGroup = srcSkill?.groups.find((g) => g.index === srcIdx);
+    const srcVal = srcGroup?.damagePercentByLevel[idx];
+    if (typeof srcVal === 'number') {
+      return srcVal;
+    }
+  }
+
+  const slope =
+    segDef?.groupScalePerLvOverrides?.[String(group.index)] ?? segDef?.scalePerLvOverride;
+  if (typeof slope === 'number') {
+    const lv1Val = group.damagePercentByLevel[0];
+    if (typeof lv1Val === 'number') {
+      return Number((lv1Val * (1 + slope * idx)).toFixed(4));
+    }
+  }
+
+  return group.damagePercentByLevel[idx] ?? null;
+}
+
+/**
+ * Find the matching SkillSegmentOverrideEntry for a given skill + optional segmentId/groupIndices.
+ */
+export function findSkillSegmentOverrideDef(
+  skillId: string,
+  segmentId?: string,
+  groupIndices?: readonly number[],
+): SkillSegmentOverrideEntry | undefined {
+  const block = getSkillSegmentOverride(skillId);
+  if (!block) return undefined;
+  if (segmentId) {
+    const byId = block.segments.find((s) => s.id === segmentId);
+    if (byId) return byId;
+  }
+  if (groupIndices && groupIndices.length > 0) {
+    const req = new Set(groupIndices);
+    const exact = block.segments.find(
+      (s) => s.groupIndices.length === req.size && s.groupIndices.every((gi) => req.has(gi)),
+    );
+    if (exact) return exact;
+    const overlapping = block.segments.find((s) => s.groupIndices.some((gi) => req.has(gi)));
+    if (overlapping) return overlapping;
+  }
+  return undefined;
+}
+
+/**
+ * Build an effective group lookup map for a skill, including:
+ * - Native groups with scaleFromSkillId / scalePerLvOverride patched across all 12 levels
+ * - Synthetic groups (negative indices) declared on skillSegmentOverrides
+ */
+export function buildEffectiveSkillGroupMap(
+  heroId: string,
+  skillId: string,
+  segmentId?: string,
+  groupIndices?: readonly number[],
+): Map<number, HeroSkillGroup> {
+  const map = new Map<number, HeroSkillGroup>();
+  const hero = getHero(heroId);
+  const skill = hero?.skills.find((s) => s.id === skillId);
+  if (!hero || !skill) return map;
+
+  const block = getSkillSegmentOverride(skillId);
+  const matchedSeg = findSkillSegmentOverrideDef(skillId, segmentId, groupIndices);
+
+  // Determine per-group segDef (prefer matchedSeg; fallback to any segDef that references the group and sets scaling)
+  const scalingDefByGroup = new Map<number, SkillSegmentOverrideEntry>();
+  if (block) {
+    for (const segDef of block.segments) {
+      if (segDef.scaleFromSkillId || typeof segDef.scalePerLvOverride === 'number' || segDef.groupScalePerLvOverrides) {
+        for (const gi of segDef.groupIndices) {
+          if (!scalingDefByGroup.has(gi)) {
+            scalingDefByGroup.set(gi, segDef);
+          }
+        }
+      }
+    }
+  }
+
+  for (const g of skill.groups) {
+    const segDef =
+      (matchedSeg && matchedSeg.groupIndices.includes(g.index) ? matchedSeg : undefined) ??
+      scalingDefByGroup.get(g.index);
+    if (
+      segDef &&
+      (segDef.scaleFromSkillId ||
+        typeof segDef.scalePerLvOverride === 'number' ||
+        segDef.groupScalePerLvOverrides?.[String(g.index)] !== undefined)
+    ) {
+      const patchedLevels = Array.from({ length: Math.max(12, g.damagePercentByLevel.length) }, (_, lvIdx) =>
+        resolveGroupDamagePercentAtLevel(hero, skill, g, lvIdx, segDef),
+      );
+      map.set(g.index, {
+        ...g,
+        damagePercentByLevel: patchedLevels,
+      });
+    } else {
+      map.set(g.index, g);
+    }
+  }
+
+  if (block) {
+    let autoSyntheticIdx = -1;
+    for (const segDef of block.segments) {
+      for (const hit of segDef.syntheticHits ?? []) {
+        const synGroup = toSyntheticHeroSkillGroup(skillId, hit, autoSyntheticIdx);
+        autoSyntheticIdx = Math.min(autoSyntheticIdx - 1, synGroup.index - 1);
+        if (!map.has(synGroup.index) || (matchedSeg && matchedSeg.id === segDef.id)) {
+          map.set(synGroup.index, synGroup);
+        }
+      }
+    }
+  }
+
+  return map;
 }
 
 export function isOverdriveOrResonanceGroup(g: HeroSkillGroup): boolean {
@@ -98,7 +278,10 @@ export function isOverdriveOrResonanceGroup(g: HeroSkillGroup): boolean {
   return /共鸣\s*5秒伤害|overdir?ve|属性残响|超限伤害/i.test(joined) && g.damagePercentByLevel.every((v) => v === null);
 }
 
-export function isDummyPlaceholderGroup(g: HeroSkillGroup): boolean {
+export function isDummyPlaceholderGroup(
+  g: HeroSkillGroup,
+  siblingGroups?: readonly HeroSkillGroup[],
+): boolean {
   if (g.damageType === 12 || g.damageType === 8 || g.damageType === 5) return true;
   if (isOverdriveOrResonanceGroup(g)) return true;
   const vals = g.damagePercentByLevel.filter((v): v is number => typeof v === 'number');
@@ -106,6 +289,19 @@ export function isDummyPlaceholderGroup(g: HeroSkillGroup): boolean {
   if (vals.length >= 2 && new Set(vals).size === 1) {
     const c = vals[0];
     if (c === 10 || c === 100 || c === 0.01) return true;
+    // Widen constant placeholder filtering for unscaled 20%/50% rows on standard physical/ranged groups
+    // whenever sibling direct-damage groups in the same skill scale normally with level.
+    if ((c === 20 || c === 50) && (g.damageType === 1 || g.damageType === 2) && siblingGroups) {
+      const hasScalingSibling = siblingGroups.some((other) => {
+        if (other.index === g.index) return false;
+        if (other.damageType === 12 || other.damageType === 8 || other.damageType === 5 || other.damageType === 10) {
+          return false;
+        }
+        const oVals = other.damagePercentByLevel.filter((v): v is number => typeof v === 'number');
+        return oVals.length >= 2 && new Set(oVals).size > 1;
+      });
+      if (hasScalingSibling) return true;
+    }
   }
   return false;
 }
@@ -212,8 +408,13 @@ function classifyFallbackBucket(
       return { id: 'heavy', label: '重击', category: 'heavy', sortOrder: 30 };
     }
 
+    const isNonDefaultFormOnly =
+      Array.isArray(g.formIndexes) &&
+      g.formIndexes.length > 0 &&
+      !g.formIndexes.includes(0);
+
     const nameStepMatch = name.match(/(?:^|\s)(?:普攻|平A|A)\s*([1-6])(?:\b|[^\d]|$)/);
-    if (nameStepMatch && !/追击|衍生|重击|闪|下落/.test(name)) {
+    if (nameStepMatch && !isNonDefaultFormOnly && !/追击|衍生|重击|闪|下落/.test(name)) {
       const step = Number(nameStepMatch[1]);
       return {
         id: `a${step}`,
@@ -223,7 +424,12 @@ function classifyFallbackBucket(
       };
     }
 
-    if (act.startsWith(skill.id.slice(0, 6)) && ['01', '02', '03', '04', '05', '06'].includes(tail2) && act.length === skill.id.length) {
+    if (
+      !isNonDefaultFormOnly &&
+      act.startsWith(skill.id.slice(0, 6)) &&
+      ['01', '02', '03', '04', '05', '06'].includes(tail2) &&
+      act.length === skill.id.length
+    ) {
       const step = Number(tail2);
       return {
         id: `a${step}`,
@@ -340,26 +546,39 @@ export function buildSkillSegments(
   const odList = getSkillOverdriveTriggers(skillId, constellation);
   const segOverride = getSegmentOverrideMap()[skillId];
 
-  const groupByIndex = new Map<number, HeroSkillGroup>(skill.groups.map((g) => [g.index, g]));
+  const groupByIndex = buildEffectiveSkillGroupMap(heroId, skillId);
   const segments: SkillSegment[] = [];
   const summarySets: SkillSegmentSummarySet[] = [];
 
   if (segOverride) {
+    let autoSynIdx = -1;
     for (const def of segOverride.segments) {
       const matchedGroups: HeroSkillGroup[] = [];
       const groupHitCounts: Record<number, number> = {};
+      const resolvedGroupIndices: number[] = [...def.groupIndices];
+      const localSynMap = new Map<number, HeroSkillGroup>();
+
+      for (const hit of def.syntheticHits ?? []) {
+        const synGroup = toSyntheticHeroSkillGroup(skillId, hit, autoSynIdx);
+        autoSynIdx = Math.min(autoSynIdx - 1, synGroup.index - 1);
+        localSynMap.set(synGroup.index, synGroup);
+        if (!resolvedGroupIndices.includes(synGroup.index)) {
+          resolvedGroupIndices.push(synGroup.index);
+        }
+      }
+
       let totalMult = 0;
       let totalHits = 0;
       const elemSet = new Set<ElementName>();
 
-      for (const gi of def.groupIndices) {
-        const g = groupByIndex.get(gi);
+      for (const gi of resolvedGroupIndices) {
+        const g = localSynMap.get(gi) ?? groupByIndex.get(gi);
         if (!g) continue;
         matchedGroups.push(g);
         const hits = Math.max(1, def.groupHitCounts?.[String(gi)] ?? g.hitCount ?? 1);
         groupHitCounts[gi] = hits;
         totalHits += hits;
-        const pct = g.damagePercentByLevel[lvIdx] ?? 0;
+        const pct = resolveGroupDamagePercentAtLevel(hero, skill, g, lvIdx, def) ?? 0;
         totalMult += (pct / 100) * hits;
         const gElem = asElement(g.damageElementalType, fallbackHeroElem);
         if (gElem !== '无' || fallbackHeroElem === '无') {
@@ -374,7 +593,7 @@ export function buildSkillSegments(
         id: def.id,
         label: def.label,
         category: def.category,
-        groupIndices: [...def.groupIndices],
+        groupIndices: resolvedGroupIndices,
         groupHitCounts,
         hitCount: totalHits,
         totalMultiplier: totalMult,
@@ -400,7 +619,7 @@ export function buildSkillSegments(
       }
     }
   } else {
-    const validGroups = skill.groups.filter((g) => !isDummyPlaceholderGroup(g));
+    const validGroups = skill.groups.filter((g) => !isDummyPlaceholderGroup(g, skill.groups));
     const buckets = new Map<
       string,
       {
@@ -413,9 +632,17 @@ export function buildSkillSegments(
     >();
 
     for (const g of validGroups) {
-      // Skip obvious high-stack conditional duplicates on fallback skills when normal hit exists
+      // Skip conditional/detonation replacement variants on fallback skills when a base sibling hit exists
       const name = g.names[0] ?? '';
-      if (/层以上|大于\d+|残响足够|残响层数足够|60层|40层|消耗残响/.test(name) && validGroups.some((other) => other.actionSkillId === g.actionSkillId && other.index !== g.index)) {
+      if (
+        /层以上|大于\d+|残响足够|残响层数足够|60层|40层|消耗残响|引爆/.test(name) &&
+        validGroups.some(
+          (other) =>
+            other.actionSkillId === g.actionSkillId &&
+            other.index !== g.index &&
+            !/引爆/.test(other.names[0] ?? ''),
+        )
+      ) {
         continue;
       }
 

@@ -3055,9 +3055,21 @@
     "10101021": {
       "segments": [
         { "id": "coop", "label": "星携技", "category": "coop", "groupIndices": [1, 2], "groupHitCounts": { "1": 7, "2": 1 }, "confidence": "reconciled", "notes": "结合文本280%(Lv5)/200%(Lv1)核对为7+1 hit" },
-        { "id": "counter", "label": "极限反击", "category": "coop", "groupIndices": [5], "groupHitCounts": { "5": 8 }, "confidence": "confirmed" }
+        { "id": "counter", "label": "极限反击", "category": "coop", "groupIndices": [5], "groupHitCounts": { "5": 8 }, "confidence": "confirmed" },
+        {
+          "id": "parry",
+          "label": "完美招架",
+          "category": "coop",
+          "groupIndices": [-1],
+          "groupHitCounts": { "-1": 1 },
+          "syntheticHits": [
+            { "groupIndex": -1, "label": "完美招架反击", "element": "风", "basis": "ATK", "lv1Pct": 156, "scalePerLv": 0.1, "hitCount": 1, "damageType": 1 }
+          ],
+          "confidence": "reconciled",
+          "notes": "原生表[6]仅有削韧组，按官方文本156%(Lv1)/218%(Lv5)/327.6%(Lv12)合成补全"
+        }
       ],
-      "notes": "完美招架（Lv5 218% / Lv1 156%）仅在原始数据[6]有削韧组，无直伤倍率组，需手动输入customMult估算"
+      "notes": "完美招架（Lv1 156% / Lv5 218%）已按文本倍率补全合成直伤段"
     },
     "10900201": {
       "segments": [
@@ -3083,16 +3095,48 @@
         { "id": "a3", "label": "A3", "category": "normal", "groupIndices": [4, 5], "groupHitCounts": { "4": 3, "5": 1 }, "confidence": "confirmed" },
         { "id": "a4", "label": "A4", "category": "normal", "groupIndices": [6, 7, 8], "groupHitCounts": { "6": 2, "7": 1, "8": 4 }, "confidence": "reconciled", "notes": "结合普攻全套322%核对A4[8]为4 hit" },
         { "id": "heavy", "label": "重击", "category": "heavy", "groupIndices": [9, 10], "groupHitCounts": { "9": 3, "10": 1 }, "confidence": "confirmed" },
-        { "id": "eheavy_1", "label": "强化重击·1段", "category": "special-heavy", "groupIndices": [13, 15], "groupHitCounts": { "13": 1, "15": 1 }, "confidence": "default" },
-        { "id": "eheavy_2", "label": "强化重击·2段", "category": "special-heavy", "groupIndices": [16, 18], "groupHitCounts": { "16": 1, "18": 1 }, "confidence": "default" },
-        { "id": "eheavy_3", "label": "强化重击·3段", "category": "special-heavy", "groupIndices": [19, 20, 22], "groupHitCounts": { "19": 2, "20": 1, "22": 2 }, "confidence": "default" },
-        { "id": "eheavy_4", "label": "强化重击·4段", "category": "special-heavy", "groupIndices": [23, 24, 25, 26, 28], "groupHitCounts": { "23": 1, "24": 3, "25": 2, "26": 1, "28": 2 }, "confidence": "default" },
+        { "id": "eheavy_1", "label": "强化重击·1段", "category": "special-heavy", "groupIndices": [13, 15], "groupHitCounts": { "13": 1, "15": 1 }, "confidence": "reconciled", "notes": "135%地+100%光(Lv1)；≥2地/光印记时#14(162%)替换#13使本段地伤+20%" },
+        { "id": "eheavy_2", "label": "强化重击·2段", "category": "special-heavy", "groupIndices": [16, 18], "groupHitCounts": { "16": 1, "18": 1 }, "confidence": "reconciled", "notes": "200%地+100%光(Lv1)；≥2地/光印记时#17(240%)替换#16使本段地伤+20%" },
+        { "id": "eheavy_3", "label": "强化重击·3段", "category": "special-heavy", "groupIndices": [19, 20, 22], "groupHitCounts": { "19": 2, "20": 1, "22": 2 }, "confidence": "reconciled", "notes": "240%地+120%光(Lv1)；≥2地/光印记时#21(168%)替换#20使本段地伤+20%至288%" },
+        { "id": "eheavy_4", "label": "强化重击·4段", "category": "special-heavy", "groupIndices": [23, 24, 25, 26, 28], "groupHitCounts": { "23": 1, "24": 3, "25": 2, "26": 1, "28": 2 }, "confidence": "reconciled", "notes": "300%地+250%光(Lv1)；≥2地/光印记时#27(210%)替换#26使本段地伤+20%至360%" },
         { "id": "dash", "label": "闪击", "category": "dash", "groupIndices": [12], "groupHitCounts": { "12": 1 }, "confidence": "confirmed" },
         { "id": "plunge", "label": "跃击", "category": "plunge", "groupIndices": [11], "groupHitCounts": { "11": 1 }, "confidence": "confirmed" }
       ],
       "summarySets": [
         { "id": "normal_combo", "label": "普攻全套 (A1~A4)", "segmentIds": ["a1", "a2", "a3", "a4"], "isDefaultForm": true },
-        { "id": "eheavy_combo", "label": "强化重击全套 (1~4段)", "segmentIds": ["eheavy_1", "eheavy_2", "eheavy_3", "eheavy_4"], "isDefaultForm": false }
+        { "id": "eheavy_combo", "label": "强化重击全套 (1~4段)", "segmentIds": ["eheavy_1", "eheavy_2", "eheavy_3", "eheavy_4"], "isDefaultForm": false, "notes": "常规875%地+570%光(Lv1)；≥2地/光印记触发引爆替换后为1050%地+570%光(地伤×1.20)" }
+      ]
+    },
+    "10100813": {
+      "segments": [
+        {
+          "id": "ultimate",
+          "label": "星决技",
+          "category": "ultimate",
+          "groupIndices": [6, 1, 2, 4, 5],
+          "groupHitCounts": { "6": 7, "1": 1, "2": 1, "4": 1, "5": 1 },
+          "confidence": "reconciled",
+          "notes": "按出伤序排列：#6(75%×7)+#2(300%)+#5(125%)=950%地(Lv12 1995%) + #1(250%)+#4(125%)=375%光(Lv12 787.5%)；拥有≥2枚地/光印记时#3(585%/Lv12 1228.5%)替换#2使地伤×1.30至1235%(Lv12 2593.5%)"
+        }
+      ],
+      "notes": "已隔离互斥条件替换组#3(大招引爆伤害3地)并核对#6(大招伤害1)为7 hit"
+    },
+    "10100821": {
+      "segments": [
+        { "id": "coop", "label": "星携技", "category": "coop", "groupIndices": [1, 2], "groupHitCounts": { "1": 1, "2": 3 }, "confidence": "confirmed" },
+        { "id": "counter", "label": "极限反击", "category": "coop", "groupIndices": [4, 5], "groupHitCounts": { "4": 1, "5": 2 }, "confidence": "confirmed" },
+        {
+          "id": "parry",
+          "label": "精准防御",
+          "category": "coop",
+          "groupIndices": [-1],
+          "groupHitCounts": { "-1": 1 },
+          "syntheticHits": [
+            { "groupIndex": -1, "label": "精准防御反击", "element": "地", "basis": "ATK", "lv1Pct": 120, "scalePerLv": 0.1, "hitCount": 1, "damageType": 1 }
+          ],
+          "confidence": "reconciled",
+          "notes": "原生表[6]仅有削韧组，按官方文本120%(Lv1)/252%(Lv12)合成补全"
+        }
       ]
     },
     "10700113": {
@@ -3109,7 +3153,9 @@
         { "id": "a4", "label": "A4", "category": "normal", "groupIndices": [7, 8], "groupHitCounts": { "7": 1, "8": 1 }, "confidence": "confirmed" },
         { "id": "heavy_1", "label": "重击一型", "category": "heavy", "groupIndices": [29, 30], "groupHitCounts": { "29": 1, "30": 3 }, "confidence": "confirmed" },
         { "id": "heavy_2", "label": "重击二型", "category": "heavy", "groupIndices": [31, 32], "groupHitCounts": { "31": 1, "32": 3 }, "confidence": "confirmed" },
-        { "id": "heavy_3", "label": "重击三型", "category": "special-heavy", "groupIndices": [35, 41], "groupHitCounts": { "35": 3, "41": 1 }, "confidence": "reconciled", "notes": "合计320%（Lv1）；最后一段可消耗2枚水/木印记触发超限伤害" },
+        { "id": "heavy_3_1", "label": "重击三型·一段", "category": "special-heavy", "groupIndices": [33], "groupHitCounts": { "33": 10 }, "confidence": "reconciled", "notes": "120%(Lv1)/252%(Lv12)" },
+        { "id": "heavy_3_2", "label": "重击三型·二段", "category": "special-heavy", "groupIndices": [34], "groupHitCounts": { "34": 6 }, "confidence": "reconciled", "notes": "180%(Lv1)/378%(Lv12)" },
+        { "id": "heavy_3", "label": "重击三型", "category": "special-heavy", "groupIndices": [35, 41], "groupHitCounts": { "35": 3, "41": 1 }, "confidence": "reconciled", "notes": "第三段合计320%（Lv1）；最后一段可消耗2枚水/木印记触发超限伤害" },
         { "id": "dash", "label": "闪击", "category": "dash", "groupIndices": [40], "groupHitCounts": { "40": 1 }, "confidence": "confirmed" },
         { "id": "plunge", "label": "跃击", "category": "plunge", "groupIndices": [39], "groupHitCounts": { "39": 1 }, "confidence": "confirmed" }
       ],
@@ -3278,32 +3324,43 @@
     "10100722": {
       "segments": [
         { "id": "coop", "label": "星携技", "category": "coop", "groupIndices": [1], "groupHitCounts": { "1": 4 }, "confidence": "confirmed" },
-        { "id": "counter", "label": "极限反击", "category": "coop", "groupIndices": [4], "groupHitCounts": { "4": 3 }, "confidence": "confirmed" }
-      ],
-      "notes": "精准防御(60% Lv1)缺失原生直伤动作组；已排除常量20%占位行[6][7]"
+        { "id": "counter", "label": "极限反击", "category": "coop", "groupIndices": [4], "groupHitCounts": { "4": 3 }, "confidence": "confirmed" },
+        {
+          "id": "parry",
+          "label": "精准防御",
+          "category": "coop",
+          "groupIndices": [-1],
+          "groupHitCounts": { "-1": 1 },
+          "syntheticHits": [
+            { "groupIndex": -1, "label": "精准防御反击", "element": "火", "basis": "ATK", "lv1Pct": 60, "scalePerLv": 0.1, "hitCount": 1, "damageType": 1 }
+          ],
+          "confidence": "reconciled",
+          "notes": "原生表缺失直伤动作组，按官方文本60%(Lv1)/126%(Lv12)合成补全；已排除常量20%占位行[6][7]"
+        }
+      ]
     },
     "10300201": {
       "segments": [
-        { "id": "a1", "label": "A1", "category": "normal", "groupIndices": [1], "confidence": "default" },
-        { "id": "a2", "label": "A2", "category": "normal", "groupIndices": [3], "confidence": "default" },
-        { "id": "a3", "label": "A3", "category": "normal", "groupIndices": [5], "confidence": "default" },
+        { "id": "a1", "label": "A1", "category": "normal", "groupIndices": [1], "groupHitCounts": { "1": 1 }, "confidence": "reconciled" },
+        { "id": "a2", "label": "A2", "category": "normal", "groupIndices": [3], "groupHitCounts": { "3": 1 }, "confidence": "reconciled" },
+        { "id": "a3", "label": "A3", "category": "normal", "groupIndices": [5], "groupHitCounts": { "5": 2 }, "confidence": "reconciled", "notes": "子弹hit1~2按2 hit计48%，A1~A3合计90%(Lv1)/189%(Lv12)" },
         { "id": "enhanced_1", "label": "强化普攻 1", "category": "enhanced-normal", "groupIndices": [2], "groupHitCounts": { "2": 1 }, "confidence": "confirmed" },
         { "id": "enhanced_2", "label": "强化普攻 2", "category": "enhanced-normal", "groupIndices": [4], "groupHitCounts": { "4": 1 }, "confidence": "confirmed" },
         { "id": "enhanced_3", "label": "强化普攻 3", "category": "enhanced-normal", "groupIndices": [6], "groupHitCounts": { "6": 1 }, "confidence": "confirmed" },
-        { "id": "enhanced_4", "label": "强化普攻 4（终结）", "category": "enhanced-normal", "groupIndices": [7, 8], "groupHitCounts": { "7": 1, "8": 4 }, "confidence": "confirmed" },
+        { "id": "enhanced_4", "label": "强化普攻 4（终结）", "category": "enhanced-normal", "groupIndices": [7, 8], "groupHitCounts": { "7": 1, "8": 4 }, "confidence": "confirmed", "notes": "12连段强化普攻总计920%(Lv1)受弹药循环约束" },
         { "id": "dash", "label": "闪击", "category": "dash", "groupIndices": [14], "groupHitCounts": { "14": 3 }, "confidence": "confirmed" },
         { "id": "plunge", "label": "跃击", "category": "plunge", "groupIndices": [13], "groupHitCounts": { "13": 1 }, "confidence": "confirmed" }
       ],
       "summarySets": [
-        { "id": "normal_combo", "label": "普攻可用段 (A1~A3)", "segmentIds": ["a1", "a2", "a3"], "isDefaultForm": true, "notes": "常规普攻子弹组缺失多段hits数；12连段强化普攻(920%)受弹药循环约束" }
+        { "id": "normal_combo", "label": "普攻全套 (A1~A3)", "segmentIds": ["a1", "a2", "a3"], "isDefaultForm": true, "notes": "A1(16%)+A2(26%)+A3(24%×2)=90%(Lv1)/189%(Lv12)" }
       ]
     },
     "10700101": {
       "segments": [
-        { "id": "a1", "label": "A1", "category": "normal", "groupIndices": [1], "confidence": "default" },
-        { "id": "a2", "label": "A2", "category": "normal", "groupIndices": [4], "confidence": "default" },
-        { "id": "a3", "label": "A3", "category": "normal", "groupIndices": [7], "confidence": "default" },
-        { "id": "mobile_shot", "label": "移动射击", "category": "normal", "groupIndices": [3], "confidence": "default" },
+        { "id": "a1", "label": "A1", "category": "normal", "groupIndices": [1], "groupHitCounts": { "1": 1 }, "confidence": "estimated", "notes": "结合普攻全套111%(Lv1)/233%(Lv12)按A1×1+A2×2+A3×3核对" },
+        { "id": "a2", "label": "A2", "category": "normal", "groupIndices": [4], "groupHitCounts": { "4": 2 }, "confidence": "estimated", "notes": "结合普攻全套111%(Lv1)按15%×2=30%核对" },
+        { "id": "a3", "label": "A3", "category": "normal", "groupIndices": [7], "groupHitCounts": { "7": 3 }, "confidence": "estimated", "notes": "结合普攻全套111%(Lv1)按22%×3=66%核对" },
+        { "id": "mobile_shot", "label": "移动射击", "category": "normal", "groupIndices": [3], "groupHitCounts": { "3": 1 }, "confidence": "reconciled" },
         { "id": "heavy", "label": "重击", "category": "heavy", "groupIndices": [9], "groupHitCounts": { "9": 2 }, "confidence": "reconciled", "notes": "48%(Lv1)" },
         { "id": "heavy_bloom4", "label": "重击（4层绽放）", "category": "special-heavy", "groupIndices": [10], "groupHitCounts": { "10": 1 }, "confidence": "confirmed", "notes": "80%木属性范围伤害，可消耗1枚风/木印记触发超限伤害" },
         { "id": "dash", "label": "闪击", "category": "dash", "groupIndices": [14], "groupHitCounts": { "14": 3 }, "confidence": "reconciled", "notes": "54%(Lv1)" },
@@ -3312,14 +3369,430 @@
         { "id": "lumi_heavy", "label": "露米·重击响应", "category": "other", "groupIndices": [28], "groupHitCounts": { "28": 5 }, "confidence": "reconciled" }
       ],
       "summarySets": [
-        { "id": "normal_combo", "label": "普攻可用段 (A1~A3)", "segmentIds": ["a1", "a2", "a3"], "isDefaultForm": true, "notes": "普攻子弹多段hits缺失；已隔离原表混入的E技能动作组[19~23]" }
+        { "id": "normal_combo", "label": "普攻全套 (A1~A3)", "segmentIds": ["a1", "a2", "a3"], "isDefaultForm": true, "notes": "合计111%(Lv1)/233.1%(Lv12)；已隔离原表混入的E技能动作组[19~23]" }
       ]
     },
     "10700112": {
       "segments": [
-        { "id": "skill", "label": "星鸣技（后续木+风）", "category": "skill", "groupIndices": [12, 13, 14, 15, 16], "groupHitCounts": { "12": 1, "13": 1, "14": 1, "15": 1, "16": 5 }, "confidence": "reconciled", "notes": "80%木+75%风（15%×5）；第一击命中可消耗1枚木印记触发超限伤害" },
-        { "id": "lumi_skill", "label": "露米·星鸣技响应", "category": "skill", "groupIndices": [21], "groupHitCounts": { "21": 5 }, "confidence": "reconciled", "notes": "120%(Lv1)" },
+        {
+          "id": "skill",
+          "label": "星鸣技（后续木+风）",
+          "category": "skill",
+          "groupIndices": [12, 13, 14, 15, 16],
+          "groupHitCounts": { "12": 1, "13": 1, "14": 1, "15": 1, "16": 5 },
+          "scaleFromSkillId": "10700101",
+          "scaleFromGroupMap": { "12": 19, "13": 20, "14": 21, "15": 22, "16": 23 },
+          "scalePerLvOverride": 0.1,
+          "confidence": "reconciled",
+          "notes": "80%木+75%风(Lv1) → 168%木+157.5%风(Lv12)；原生10700112组[12~16]冻结在Lv1，改为复用10700101[19~23]正常等级成长；第一击命中可消耗1枚木印记触发超限伤害"
+        },
+        { "id": "lumi_skill", "label": "露米·星鸣技响应", "category": "skill", "groupIndices": [21], "groupHitCounts": { "21": 5 }, "confidence": "reconciled", "notes": "120%(Lv1)/252%(Lv12)" },
         { "id": "coop_combo", "label": "星结合击", "category": "coop", "groupIndices": [19], "groupHitCounts": { "19": 1 }, "confidence": "confirmed", "notes": "已排除[20]异常1000%占位组与60层条件副本" }
+      ]
+    },
+    "10700121": {
+      "segments": [
+        { "id": "coop", "label": "星携技（命中敌方）", "category": "coop", "groupIndices": [1], "groupHitCounts": { "1": 1 }, "confidence": "reconciled", "notes": "箭矢命中敌方15%(Lv1)/31.5%(Lv12)" },
+        { "id": "coop_ground", "label": "星携技（命中地面）", "category": "coop", "groupIndices": [2], "groupHitCounts": { "2": 1 }, "confidence": "reconciled", "notes": "箭矢命中地面20%(Lv1)/42%(Lv12)，与命中敌方互斥" },
+        { "id": "counter", "label": "极限反击", "category": "coop", "groupIndices": [4, 5], "groupHitCounts": { "4": 1, "5": 1 }, "confidence": "confirmed", "notes": "25%木+8%风(Lv1)" },
+        {
+          "id": "parry",
+          "label": "精准防御",
+          "category": "coop",
+          "groupIndices": [-1],
+          "groupHitCounts": { "-1": 1 },
+          "syntheticHits": [
+            { "groupIndex": -1, "label": "精准防御反击", "element": "风", "basis": "ATK", "lv1Pct": 60, "scalePerLv": 0.1, "hitCount": 1, "damageType": 2 }
+          ],
+          "confidence": "reconciled",
+          "notes": "原生表缺失直伤动作组，按官方文本60%(Lv1)/126%(Lv12)合成补全"
+        }
+      ]
+    },
+    "10100301": {
+      "segments": [
+        { "id": "a1", "label": "A1", "category": "normal", "groupIndices": [1], "groupHitCounts": { "1": 1 }, "confidence": "reconciled" },
+        { "id": "a2", "label": "A2", "category": "normal", "groupIndices": [2], "groupHitCounts": { "2": 2 }, "confidence": "reconciled", "notes": "子弹hit1~2: 20%×2=40%" },
+        { "id": "a3", "label": "A3", "category": "normal", "groupIndices": [3], "groupHitCounts": { "3": 3 }, "confidence": "reconciled", "notes": "子弹hit1~3: 14%×3=42%" },
+        { "id": "a4", "label": "A4", "category": "normal", "groupIndices": [10, 11], "groupHitCounts": { "10": 1, "11": 3 }, "confidence": "estimated", "notes": "结合普攻全套380%(Lv1)核对A4为80%(20%+20%×3)" },
+        { "id": "a5", "label": "A5", "category": "normal", "groupIndices": [12, 13], "groupHitCounts": { "12": 1, "13": 3 }, "confidence": "reconciled", "notes": "球hit1(50%)+炸弹hit2~4(50%×3)=200%" },
+        { "id": "heavy_1", "label": "重击·一段", "category": "heavy", "groupIndices": [4, 14], "groupHitCounts": { "4": 1, "14": 3 }, "confidence": "reconciled", "notes": "4次15%=60%(Lv1)" },
+        { "id": "heavy_2", "label": "重击·二段", "category": "heavy", "groupIndices": [9, 16], "groupHitCounts": { "9": 1, "16": 5 }, "confidence": "reconciled", "notes": "6次15%=90%(Lv1)；已排除常量10%占位组[8]" },
+        {
+          "id": "heavy_detonate",
+          "label": "重击·焰火引爆",
+          "category": "special-heavy",
+          "groupIndices": [-1],
+          "groupHitCounts": { "-1": 5 },
+          "syntheticHits": [
+            { "groupIndex": -1, "label": "焰火引爆 hit1~5", "element": "火", "basis": "ATK", "lv1Pct": 15, "scalePerLv": 0.1, "hitCount": 5, "damageType": 2, "breakPercent": 10.16 }
+          ],
+          "confidence": "reconciled",
+          "notes": "原生表[15][17]倍率为空，按文本5次15%=75%(Lv1)合成补全；已排除残留大招引爆组[22]"
+        },
+        { "id": "dash", "label": "闪击", "category": "dash", "groupIndices": [6, 7], "groupHitCounts": { "6": 1, "7": 7 }, "confidence": "confirmed" },
+        { "id": "plunge", "label": "跃击", "category": "plunge", "groupIndices": [5], "groupHitCounts": { "5": 3 }, "confidence": "confirmed" }
+      ],
+      "summarySets": [
+        { "id": "normal_combo", "label": "普攻全套 (A1~A5)", "segmentIds": ["a1", "a2", "a3", "a4", "a5"], "isDefaultForm": true }
+      ]
+    },
+    "10100322": {
+      "segments": [
+        { "id": "coop", "label": "星携技", "category": "coop", "groupIndices": [1, 2], "groupHitCounts": { "1": 4, "2": 1 }, "confidence": "confirmed" },
+        { "id": "counter", "label": "极限反击", "category": "coop", "groupIndices": [4], "groupHitCounts": { "4": 3 }, "confidence": "reconciled", "notes": "30%×3=90%(Lv1)/189%(Lv12)" },
+        { "id": "parry", "label": "精准防御", "category": "coop", "groupIndices": [7], "groupHitCounts": { "7": 5 }, "confidence": "confirmed" }
+      ]
+    },
+    "10101401": {
+      "segments": [
+        { "id": "a1", "label": "A1", "category": "normal", "groupIndices": [1], "groupHitCounts": { "1": 1 }, "confidence": "confirmed" },
+        { "id": "a2", "label": "A2", "category": "normal", "groupIndices": [2, 3], "groupHitCounts": { "2": 1, "3": 2 }, "confidence": "confirmed" },
+        { "id": "a3", "label": "A3", "category": "normal", "groupIndices": [4], "groupHitCounts": { "4": 9 }, "confidence": "reconciled", "notes": "普攻3 hit1~9按9 hit计54%(Lv1)，原生rawHits仅录4段" },
+        { "id": "a4", "label": "A4", "category": "normal", "groupIndices": [5, 6], "groupHitCounts": { "5": 1, "6": 3 }, "confidence": "reconciled", "notes": "hit1(45%)+hit2~4(20%×3)=105%(Lv1)，A1~A4合计209%" },
+        { "id": "heavy", "label": "重击", "category": "heavy", "groupIndices": [9, 7, 8], "groupHitCounts": { "9": 1, "7": 3, "8": 3 }, "confidence": "reconciled", "notes": "hit1(18%)+hit2~4(8%×3)+hit5~7(6%×3)=60%(Lv1)" },
+        { "id": "dash", "label": "闪击", "category": "dash", "groupIndices": [11], "groupHitCounts": { "11": 1 }, "confidence": "confirmed" },
+        { "id": "plunge", "label": "跃击", "category": "plunge", "groupIndices": [10], "groupHitCounts": { "10": 1 }, "confidence": "confirmed" }
+      ],
+      "summarySets": [
+        { "id": "normal_combo", "label": "普攻全套 (A1~A4)", "segmentIds": ["a1", "a2", "a3", "a4"], "isDefaultForm": true }
+      ]
+    },
+    "10101412": {
+      "segments": [
+        { "id": "skill", "label": "星鸣技（召唤木棺）", "category": "skill", "groupIndices": [3, 4], "groupHitCounts": { "3": 1, "4": 3 }, "confidence": "reconciled", "notes": "砸地hit1(60%)+hit2~4(25%×3)=135%冰(Lv1)/283.5%(Lv12)" },
+        { "id": "coffin_lv1", "label": "木棺初始型（每3秒）", "category": "other", "groupIndices": [7], "groupHitCounts": { "7": 3 }, "confidence": "reconciled", "notes": "3道魄影 6%×3=18%暗(Lv1)" },
+        { "id": "coffin_lv2", "label": "木棺第二型（每3秒）", "category": "other", "groupIndices": [8], "groupHitCounts": { "8": 6 }, "confidence": "reconciled", "notes": "6道魄影 6%×6=36%暗(Lv1)" },
+        { "id": "coffin_lv3", "label": "木棺第三型（每3秒）", "category": "other", "groupIndices": [10, 11, 9], "groupHitCounts": { "10": 3, "11": 9, "9": 2 }, "confidence": "reconciled", "notes": "3道魂影(15%×3+4%×9=81%暗)+冲击(10%×2=20%冰)=101%(Lv1)" },
+        { "id": "coop_combo", "label": "星结合击", "category": "coop", "groupIndices": [2], "groupHitCounts": { "2": 1 }, "confidence": "confirmed" }
+      ],
+      "notes": "已隔离重复副表[13~18]（含不成长50%占位行）并将大招木棺砸地[5][6]归入星决技10101413"
+    },
+    "10101413": {
+      "segments": [
+        { "id": "ultimate", "label": "星决技（暗属性）", "category": "ultimate", "groupIndices": [1, 2, 3], "groupHitCounts": { "1": 9, "2": 1, "3": 3 }, "confidence": "confirmed", "notes": "164%暗(Lv1)/344.4%(Lv12)" },
+        {
+          "id": "ultimate_coffin",
+          "label": "星决技·木棺砸地（冰属性）",
+          "category": "ultimate",
+          "groupIndices": [-1, -2],
+          "groupHitCounts": { "-1": 1, "-2": 3 },
+          "syntheticHits": [
+            { "groupIndex": -1, "label": "大招棺材 hit1", "element": "冰", "basis": "ATK", "lv1Pct": 75, "scalePerLv": 0.1, "hitCount": 1, "damageType": 2, "breakPercent": 57.91 },
+            { "groupIndex": -2, "label": "大招棺材 hit2~4", "element": "冰", "basis": "ATK", "lv1Pct": 25, "scalePerLv": 0.1, "hitCount": 3, "damageType": 2, "breakPercent": 57.91 }
+          ],
+          "confidence": "reconciled",
+          "notes": "对应原挂在10101412下的大招棺材[5][6]：75%+25%×3=150%冰(Lv1)/315%(Lv12)"
+        }
+      ],
+      "summarySets": [
+        { "id": "ultimate_full", "label": "星决技全套（含木棺砸地）", "segmentIds": ["ultimate", "ultimate_coffin"], "isDefaultForm": true, "notes": "164%暗+150%冰=314%(Lv1)/659.4%(Lv12)" }
+      ]
+    },
+    "10101422": {
+      "segments": [
+        { "id": "coop", "label": "星携技", "category": "coop", "groupIndices": [1], "groupHitCounts": { "1": 1 }, "confidence": "confirmed" },
+        { "id": "counter", "label": "极限反击", "category": "coop", "groupIndices": [3, 4], "groupHitCounts": { "3": 1, "4": 2 }, "confidence": "confirmed" },
+        {
+          "id": "parry",
+          "label": "精准防御",
+          "category": "coop",
+          "groupIndices": [-1],
+          "groupHitCounts": { "-1": 1 },
+          "syntheticHits": [
+            { "groupIndex": -1, "label": "精准防御反击", "element": "冰", "basis": "ATK", "lv1Pct": 60, "scalePerLv": 0.1, "hitCount": 1, "damageType": 1 }
+          ],
+          "confidence": "reconciled",
+          "notes": "原生表缺失直伤动作组，按官方文本60%(Lv1)/126%(Lv12)合成补全"
+        }
+      ]
+    },
+    "10700201": {
+      "segments": [
+        { "id": "a1", "label": "A1", "category": "normal", "groupIndices": [1], "groupHitCounts": { "1": 6 }, "confidence": "estimated", "notes": "子弹组缺hits，结合普攻全套355%(Lv1)按5%×6=30%估算" },
+        { "id": "a2", "label": "A2", "category": "normal", "groupIndices": [2], "groupHitCounts": { "2": 3 }, "confidence": "estimated", "notes": "结合普攻全套355%(Lv1)按25%×3=75%估算" },
+        { "id": "a3", "label": "A3", "category": "normal", "groupIndices": [3], "groupHitCounts": { "3": 10 }, "confidence": "estimated", "notes": "结合普攻全套355%(Lv1)按10%×10=100%估算" },
+        { "id": "a4", "label": "A4", "category": "normal", "groupIndices": [4, 5], "groupHitCounts": { "4": 5, "5": 5 }, "confidence": "estimated", "notes": "结合普攻全套355%(Lv1)按15%×5+15%×5=150%估算" },
+        { "id": "heavy", "label": "重击", "category": "heavy", "groupIndices": [6], "groupHitCounts": { "6": 7 }, "confidence": "confirmed" },
+        { "id": "dash", "label": "闪击", "category": "dash", "groupIndices": [8], "groupHitCounts": { "8": 3 }, "confidence": "reconciled", "notes": "10%×3=30%(Lv1)" },
+        { "id": "plunge", "label": "跃击", "category": "plunge", "groupIndices": [7], "groupHitCounts": { "7": 1 }, "confidence": "confirmed" }
+      ],
+      "summarySets": [
+        { "id": "normal_combo", "label": "普攻全套 (A1~A4)", "segmentIds": ["a1", "a2", "a3", "a4"], "isDefaultForm": true }
+      ]
+    },
+    "10700212": {
+      "segments": [
+        { "id": "skill", "label": "星鸣技", "category": "skill", "groupIndices": [1, 2], "groupHitCounts": { "1": 6, "2": 12 }, "confidence": "reconciled", "notes": "20%×6+20%×12=360%(Lv1)/756%(Lv12)" },
+        { "id": "coop_combo", "label": "星结合击", "category": "coop", "groupIndices": [6], "groupHitCounts": { "6": 1 }, "confidence": "confirmed" }
+      ]
+    },
+    "10700222": {
+      "segments": [
+        { "id": "counter", "label": "极限反击", "category": "coop", "groupIndices": [2], "groupHitCounts": { "2": 4 }, "confidence": "reconciled", "notes": "hit1~4按15%×4=60%(Lv1)/126%(Lv12)核对" },
+        {
+          "id": "parry",
+          "label": "精准防御",
+          "category": "coop",
+          "groupIndices": [-1],
+          "groupHitCounts": { "-1": 1 },
+          "syntheticHits": [
+            { "groupIndex": -1, "label": "精准防御反击", "element": "木", "basis": "ATK", "lv1Pct": 95, "scalePerLv": 0.1, "hitCount": 1, "damageType": 2 }
+          ],
+          "confidence": "reconciled",
+          "notes": "原生表缺失直伤动作组，按官方文本95%(Lv1)/199.5%(Lv12)合成补全"
+        }
+      ]
+    },
+    "10700321": {
+      "segments": [
+        { "id": "coop", "label": "星携技", "category": "coop", "groupIndices": [1, 2], "groupHitCounts": { "1": 1, "2": 3 }, "confidence": "confirmed" },
+        { "id": "counter", "label": "极限反击", "category": "coop", "groupIndices": [4, 5], "groupHitCounts": { "4": 1, "5": 3 }, "confidence": "confirmed" },
+        {
+          "id": "parry",
+          "label": "完美招架",
+          "category": "coop",
+          "groupIndices": [-1],
+          "groupHitCounts": { "-1": 1 },
+          "syntheticHits": [
+            { "groupIndex": -1, "label": "完美招架反击", "element": "水", "basis": "ATK", "lv1Pct": 120, "scalePerLv": 0.1, "hitCount": 1, "damageType": 1 }
+          ],
+          "confidence": "reconciled",
+          "notes": "原生表缺失直伤动作组，按官方文本120%(Lv1)/252%(Lv12)合成补全"
+        }
+      ]
+    },
+    "10800201": {
+      "segments": [
+        { "id": "a1", "label": "A1", "category": "normal", "groupIndices": [1], "groupHitCounts": { "1": 2 }, "confidence": "reconciled", "notes": "子弹hit1~2: 10%×2=20%" },
+        { "id": "a2", "label": "A2", "category": "normal", "groupIndices": [2], "groupHitCounts": { "2": 2 }, "confidence": "reconciled", "notes": "子弹hit1~2: 15%×2=30%" },
+        { "id": "a3", "label": "A3", "category": "normal", "groupIndices": [3, 4], "groupHitCounts": { "3": 8, "4": 2 }, "confidence": "confirmed" },
+        { "id": "heavy_1", "label": "重击（一段蓄力）", "category": "heavy", "groupIndices": [8, 9], "groupHitCounts": { "8": 1, "9": 2 }, "confidence": "reconciled", "notes": "15%+5%×2=25%(Lv1)/52.5%(Lv12)" },
+        { "id": "heavy_2", "label": "重击（二段蓄力）", "category": "heavy", "groupIndices": [10, 11], "groupHitCounts": { "10": 1, "11": 3 }, "confidence": "reconciled", "notes": "70%+20%×3=130%(Lv1)/273%(Lv12)" },
+        { "id": "heavy_3", "label": "重击（三段蓄力）", "category": "special-heavy", "groupIndices": [5, 6, 7], "groupHitCounts": { "5": 4, "6": 1, "7": 4 }, "confidence": "reconciled", "notes": "25%×4+80%+15%×4=240%(Lv1)/504%(Lv12)" },
+        { "id": "dash", "label": "闪击", "category": "dash", "groupIndices": [14], "groupHitCounts": { "14": 2 }, "confidence": "reconciled", "notes": "子弹hit1~2: 15%×2=30%" },
+        { "id": "plunge", "label": "跃击", "category": "plunge", "groupIndices": [13], "groupHitCounts": { "13": 1 }, "confidence": "confirmed" }
+      ],
+      "summarySets": [
+        { "id": "normal_combo", "label": "普攻全套 (A1~A3)", "segmentIds": ["a1", "a2", "a3"], "isDefaultForm": true }
+      ],
+      "notes": "已排除重复子动作10800242[15~19]及常量20%智慧之灵占位组[21~46]"
+    },
+    "10800212": {
+      "segments": [
+        {
+          "id": "skill",
+          "label": "星鸣技（智慧之灵撞击）",
+          "category": "skill",
+          "groupIndices": [-1],
+          "groupHitCounts": { "-1": 1 },
+          "syntheticHits": [
+            { "groupIndex": -1, "label": "智慧之灵撞击", "element": "水", "basis": "ATK", "lv1Pct": 160, "scalePerLv": 0.1, "hitCount": 1, "damageType": 1 }
+          ],
+          "confidence": "reconciled",
+          "notes": "原生表[3~8]均为冻结20%占位行，按官方文本160%(Lv1)/336%(Lv12)合成补全"
+        },
+        { "id": "coop_combo", "label": "星结合击", "category": "coop", "groupIndices": [1], "groupHitCounts": { "1": 1 }, "confidence": "confirmed" }
+      ]
+    },
+    "10800213": {
+      "segments": [
+        { "id": "ultimate", "label": "星决技（本体）", "category": "ultimate", "groupIndices": [1], "groupHitCounts": { "1": 1 }, "confidence": "confirmed", "notes": "150%水(Lv1)/315%(Lv12)" },
+        {
+          "id": "summon_entry",
+          "label": "勇气之灵·降临",
+          "category": "other",
+          "groupIndices": [-1],
+          "groupHitCounts": { "-1": 1 },
+          "syntheticHits": [
+            { "groupIndex": -1, "label": "勇气之灵·降临", "element": "冰", "basis": "ATK", "lv1Pct": 170, "scalePerLv": 0.1, "hitCount": 1, "damageType": 1 }
+          ],
+          "confidence": "reconciled",
+          "notes": "原生[8]冻结在20%，按官方文本170%(Lv1)/357%(Lv12)合成补全"
+        },
+        {
+          "id": "summon_bite",
+          "label": "勇气之灵·啃咬",
+          "category": "other",
+          "groupIndices": [-2],
+          "groupHitCounts": { "-2": 1 },
+          "syntheticHits": [
+            { "groupIndex": -2, "label": "勇气之灵·啃咬", "element": "冰", "basis": "ATK", "lv1Pct": 28, "scalePerLv": 0.1, "hitCount": 1, "damageType": 1 }
+          ],
+          "confidence": "reconciled",
+          "notes": "原生[5]冻结在20%，按官方文本28%(Lv1)/58.8%(Lv12)合成补全"
+        },
+        {
+          "id": "summon_rend",
+          "label": "勇气之灵·撕裂",
+          "category": "other",
+          "groupIndices": [-3],
+          "groupHitCounts": { "-3": 1 },
+          "syntheticHits": [
+            { "groupIndex": -3, "label": "勇气之灵·撕裂", "element": "冰", "basis": "ATK", "lv1Pct": 35, "scalePerLv": 0.1, "hitCount": 1, "damageType": 1 }
+          ],
+          "confidence": "reconciled",
+          "notes": "原生[6]冻结在20%，按官方文本35%(Lv1)/73.5%(Lv12)合成补全"
+        },
+        {
+          "id": "summon_icicle",
+          "label": "勇气之灵·冰锥",
+          "category": "other",
+          "groupIndices": [-4],
+          "groupHitCounts": { "-4": 1 },
+          "syntheticHits": [
+            { "groupIndex": -4, "label": "勇气之灵·冰锥", "element": "冰", "basis": "ATK", "lv1Pct": 40, "scalePerLv": 0.1, "hitCount": 1, "damageType": 2 }
+          ],
+          "confidence": "reconciled",
+          "notes": "原生[7]冻结在20%，按官方文本40%(Lv1)/84%(Lv12)合成补全"
+        }
+      ],
+      "summarySets": [
+        { "id": "ultimate_with_entry", "label": "星决技 + 勇气之灵降临", "segmentIds": ["ultimate", "summon_entry"], "isDefaultForm": true }
+      ]
+    },
+    "10800222": {
+      "segments": [
+        { "id": "counter", "label": "极限反击", "category": "coop", "groupIndices": [1, 2], "groupHitCounts": { "1": 1, "2": 2 }, "confidence": "confirmed" },
+        {
+          "id": "parry",
+          "label": "精准防御",
+          "category": "coop",
+          "groupIndices": [-1],
+          "groupHitCounts": { "-1": 1 },
+          "syntheticHits": [
+            { "groupIndex": -1, "label": "精准防御反击", "element": "水", "basis": "ATK", "lv1Pct": 70, "scalePerLv": 0.1, "hitCount": 1, "damageType": 1 }
+          ],
+          "confidence": "reconciled",
+          "notes": "已排除冻结20%占位组[4~8]，按官方文本70%(Lv1)/147%(Lv12)合成补全"
+        }
+      ]
+    },
+    "10800301": {
+      "segments": [
+        { "id": "a1", "label": "A1", "category": "normal", "groupIndices": [1], "groupHitCounts": { "1": 2 }, "confidence": "reconciled", "notes": "2支箭 15%×2=30%" },
+        { "id": "a2", "label": "A2", "category": "normal", "groupIndices": [2], "groupHitCounts": { "2": 3 }, "confidence": "reconciled", "notes": "3支箭 20%×3=60%" },
+        { "id": "a3", "label": "A3", "category": "normal", "groupIndices": [3], "groupHitCounts": { "3": 4 }, "confidence": "confirmed", "notes": "4支箭 20%×4=80%" },
+        { "id": "heavy_1", "label": "重击（一段蓄力）", "category": "heavy", "groupIndices": [4], "groupHitCounts": { "4": 1 }, "confidence": "reconciled" },
+        { "id": "heavy_2", "label": "重击（二段蓄力+弱闪电球6次）", "category": "heavy", "groupIndices": [7, 8], "groupHitCounts": { "7": 1, "8": 6 }, "confidence": "reconciled", "notes": "20%+8%×6=68%(Lv1)/142.8%(Lv12)" },
+        { "id": "heavy_3", "label": "重击（三段蓄力+闪电球12次）", "category": "special-heavy", "groupIndices": [9, 10], "groupHitCounts": { "9": 1, "10": 12 }, "confidence": "reconciled", "notes": "140%+8%×12=236%(Lv1)/495.6%(Lv12)" },
+        { "id": "dash", "label": "闪击", "category": "dash", "groupIndices": [6], "groupHitCounts": { "6": 3 }, "confidence": "reconciled", "notes": "8%×3=24%(Lv1)" },
+        { "id": "plunge", "label": "跃击", "category": "plunge", "groupIndices": [5], "groupHitCounts": { "5": 1 }, "confidence": "confirmed" }
+      ],
+      "summarySets": [
+        { "id": "normal_combo", "label": "普攻全套 (A1~A3)", "segmentIds": ["a1", "a2", "a3"], "isDefaultForm": true }
+      ]
+    },
+    "10800313": {
+      "segments": [
+        { "id": "ultimate", "label": "星决技·落雷", "category": "ultimate", "groupIndices": [1], "groupHitCounts": { "1": 4 }, "confidence": "reconciled", "notes": "hit1~4: 85%×4=340%(Lv1)/714%(Lv12)" },
+        { "id": "ultimate_chain", "label": "星决技·闪电链（至多18次弹射）", "category": "ultimate", "groupIndices": [2], "groupHitCounts": { "2": 18 }, "confidence": "reconciled", "notes": "15%×18=270%(Lv1)/567%(Lv12)" }
+      ],
+      "summarySets": [
+        { "id": "ultimate_full", "label": "星决技满弹射全套", "segmentIds": ["ultimate", "ultimate_chain"], "isDefaultForm": true, "notes": "340%+270%=610%(Lv1)/1281%(Lv12)" }
+      ]
+    },
+    "10800322": {
+      "segments": [
+        { "id": "coop", "label": "星携技（至多11击）", "category": "coop", "groupIndices": [1], "groupHitCounts": { "1": 11 }, "confidence": "reconciled", "notes": "5%×11=55%(Lv1)/115.5%(Lv12)" },
+        { "id": "counter", "label": "极限反击", "category": "coop", "groupIndices": [3], "groupHitCounts": { "3": 5 }, "confidence": "confirmed" },
+        { "id": "parry", "label": "精准防御（箭矢+闪电球12次）", "category": "coop", "groupIndices": [6, 7], "groupHitCounts": { "6": 1, "7": 12 }, "confidence": "reconciled", "notes": "35%+8%×12=131%(Lv1)/275.1%(Lv12)" }
+      ]
+    },
+    "11100121": {
+      "segments": [
+        { "id": "coop", "label": "星携技", "category": "coop", "groupIndices": [4, 1, 2, 3], "groupHitCounts": { "4": 1, "1": 2, "2": 1, "3": 3 }, "confidence": "reconciled", "notes": "hit1(25%)+hit2~3(30%×2)+hit4(40%)+hit5~7(20%×3)=185%(Lv1)" },
+        { "id": "counter", "label": "极限反击", "category": "coop", "groupIndices": [5, 6, 7], "groupHitCounts": { "5": 1, "6": 1, "7": 5 }, "confidence": "confirmed" },
+        {
+          "id": "parry",
+          "label": "完美招架",
+          "category": "coop",
+          "groupIndices": [-1],
+          "groupHitCounts": { "-1": 1 },
+          "syntheticHits": [
+            { "groupIndex": -1, "label": "完美招架反击", "element": "风", "basis": "ATK", "lv1Pct": 92, "scalePerLv": 0.1, "hitCount": 1, "damageType": 1 }
+          ],
+          "confidence": "reconciled",
+          "notes": "原生表缺失直伤动作组，按官方文本92%(Lv1)/193.2%(Lv12)合成补全"
+        }
+      ]
+    },
+    "11200121": {
+      "segments": [
+        {
+          "id": "coop",
+          "label": "星携技",
+          "category": "coop",
+          "groupIndices": [-1],
+          "groupHitCounts": { "-1": 1 },
+          "syntheticHits": [
+            { "groupIndex": -1, "label": "星携技入场攻击", "element": "雷", "basis": "ATK", "lv1Pct": 258, "scalePerLv": 0.1, "hitCount": 1, "damageType": 1 }
+          ],
+          "confidence": "reconciled",
+          "notes": "原生表[1]为水10%占位行，按官方文本258%雷(Lv1)/541.8%(Lv12)合成补全"
+        },
+        { "id": "counter", "label": "极限反击", "category": "coop", "groupIndices": [2, 3], "groupHitCounts": { "2": 1, "3": 1 }, "confidence": "confirmed" },
+        { "id": "parry", "label": "完美招架", "category": "coop", "groupIndices": [8, 9, 10, 11], "groupHitCounts": { "8": 4, "9": 1, "10": 1, "11": 2 }, "confidence": "confirmed" }
+      ]
+    },
+    "11200201": {
+      "segments": [
+        { "id": "a1", "label": "A1", "category": "normal", "groupIndices": [1], "groupHitCounts": { "1": 2 }, "confidence": "reconciled", "notes": "hit1~2: 5%×2=10%" },
+        { "id": "a2", "label": "A2", "category": "normal", "groupIndices": [2], "groupHitCounts": { "2": 3 }, "confidence": "reconciled", "notes": "hit1~3: 8%×3=24%" },
+        { "id": "a3", "label": "A3", "category": "normal", "groupIndices": [3], "groupHitCounts": { "3": 7 }, "confidence": "reconciled", "notes": "hit1~7: 15%×7=105%，A1~A3合计139%(Lv1)" },
+        { "id": "heavy", "label": "重击", "category": "heavy", "groupIndices": [5], "groupHitCounts": { "5": 3 }, "confidence": "reconciled", "notes": "hit1~3: 22%×3=66%(Lv1)" },
+        { "id": "heavy_2", "label": "重击二型（A3后派生）", "category": "special-heavy", "groupIndices": [6], "groupHitCounts": { "6": 14 }, "confidence": "reconciled", "notes": "hit1~14: 16%×14=224%(Lv1)/470.4%(Lv12)" },
+        { "id": "dash", "label": "闪击", "category": "dash", "groupIndices": [9], "groupHitCounts": { "9": 1 }, "confidence": "reconciled" },
+        { "id": "plunge", "label": "跃击", "category": "plunge", "groupIndices": [8], "groupHitCounts": { "8": 1 }, "confidence": "confirmed" }
+      ],
+      "summarySets": [
+        { "id": "normal_combo", "label": "普攻全套 (A1~A3)", "segmentIds": ["a1", "a2", "a3"], "isDefaultForm": true }
+      ]
+    },
+    "11200212": {
+      "segments": [
+        { "id": "skill", "label": "星鸣技", "category": "skill", "groupIndices": [2, 3, 4], "groupHitCounts": { "2": 1, "3": 1, "4": 3 }, "confidence": "reconciled", "notes": "15%+40%+27%×3=136%(Lv1)/285.6%(Lv12)" },
+        { "id": "coop_combo", "label": "星结合击", "category": "coop", "groupIndices": [6], "groupHitCounts": { "6": 1 }, "confidence": "confirmed" }
+      ]
+    },
+    "11200222": {
+      "segments": [
+        { "id": "counter", "label": "极限反击", "category": "coop", "groupIndices": [2], "groupHitCounts": { "2": 5 }, "confidence": "reconciled", "notes": "hit1~5: 9%×5=45%(Lv1)/94.5%(Lv12)" },
+        { "id": "parry", "label": "精准防御", "category": "coop", "groupIndices": [5], "groupHitCounts": { "5": 4 }, "confidence": "reconciled", "notes": "hit1~4: 16%×4=64%(Lv1)/134.4%(Lv12)" }
+      ]
+    },
+    "19900101": {
+      "segments": [
+        { "id": "a1", "label": "A1", "category": "normal", "groupIndices": [1], "groupHitCounts": { "1": 1 }, "confidence": "confirmed" },
+        { "id": "a2", "label": "A2", "category": "normal", "groupIndices": [3, 4], "groupHitCounts": { "3": 1, "4": 3 }, "confidence": "confirmed", "notes": "已隔离形态1派生突刺[2]" },
+        { "id": "a3", "label": "A3", "category": "normal", "groupIndices": [5, 6, 7, 8, 9], "groupHitCounts": { "5": 2, "6": 1, "7": 1, "8": 1, "9": 1 }, "confidence": "confirmed" },
+        { "id": "a4", "label": "A4", "category": "normal", "groupIndices": [10, 11, 12], "groupHitCounts": { "10": 1, "11": 1, "12": 2 }, "confidence": "confirmed" },
+        { "id": "a5", "label": "A5", "category": "normal", "groupIndices": [13, 14, 15], "groupHitCounts": { "13": 1, "14": 2, "15": 2 }, "confidence": "confirmed" },
+        { "id": "heavy", "label": "重击", "category": "heavy", "groupIndices": [16, 17, 18], "groupHitCounts": { "16": 1, "17": 1, "18": 1 }, "confidence": "confirmed", "notes": "40%(Lv1)" },
+        { "id": "derived_heavy", "label": "派生重击（A4/A5后）", "category": "special-heavy", "groupIndices": [19, 20], "groupHitCounts": { "19": 5, "20": 4 }, "confidence": "reconciled", "notes": "9 hit × 14% = 126%(Lv1)/264.6%(Lv12)" },
+        { "id": "thrust", "label": "派生突刺", "category": "other", "groupIndices": [2], "groupHitCounts": { "2": 1 }, "confidence": "confirmed", "notes": "15%(Lv1)" },
+        { "id": "dash", "label": "闪击", "category": "dash", "groupIndices": [22], "groupHitCounts": { "22": 1 }, "confidence": "confirmed" },
+        { "id": "plunge", "label": "跃击", "category": "plunge", "groupIndices": [21], "groupHitCounts": { "21": 1 }, "confidence": "confirmed" }
+      ],
+      "summarySets": [
+        { "id": "normal_combo", "label": "普攻全套 (A1~A5)", "segmentIds": ["a1", "a2", "a3", "a4", "a5"], "isDefaultForm": true }
+      ]
+    },
+    "19900201": {
+      "segments": [
+        { "id": "a1", "label": "A1", "category": "normal", "groupIndices": [1], "groupHitCounts": { "1": 1 }, "confidence": "confirmed" },
+        { "id": "a2", "label": "A2", "category": "normal", "groupIndices": [3, 4], "groupHitCounts": { "3": 1, "4": 3 }, "confidence": "confirmed", "notes": "已隔离形态1派生突刺[2]" },
+        { "id": "a3", "label": "A3", "category": "normal", "groupIndices": [5, 6, 7, 8, 9], "groupHitCounts": { "5": 2, "6": 1, "7": 1, "8": 1, "9": 1 }, "confidence": "confirmed" },
+        { "id": "a4", "label": "A4", "category": "normal", "groupIndices": [10, 11, 12], "groupHitCounts": { "10": 1, "11": 1, "12": 2 }, "confidence": "confirmed" },
+        { "id": "a5", "label": "A5", "category": "normal", "groupIndices": [13, 14, 15], "groupHitCounts": { "13": 1, "14": 2, "15": 2 }, "confidence": "confirmed" },
+        { "id": "heavy", "label": "重击", "category": "heavy", "groupIndices": [16, 17, 18], "groupHitCounts": { "16": 1, "17": 1, "18": 1 }, "confidence": "confirmed", "notes": "40%(Lv1)" },
+        { "id": "derived_heavy", "label": "派生重击（A4/A5后）", "category": "special-heavy", "groupIndices": [19, 20], "groupHitCounts": { "19": 5, "20": 4 }, "confidence": "reconciled", "notes": "9 hit × 14% = 126%(Lv1)/264.6%(Lv12)" },
+        { "id": "thrust", "label": "派生突刺", "category": "other", "groupIndices": [2], "groupHitCounts": { "2": 1 }, "confidence": "confirmed", "notes": "15%(Lv1)" },
+        { "id": "dash", "label": "闪击", "category": "dash", "groupIndices": [22], "groupHitCounts": { "22": 1 }, "confidence": "confirmed" },
+        { "id": "plunge", "label": "跃击", "category": "plunge", "groupIndices": [21], "groupHitCounts": { "21": 1 }, "confidence": "confirmed" }
+      ],
+      "summarySets": [
+        { "id": "normal_combo", "label": "普攻全套 (A1~A5)", "segmentIds": ["a1", "a2", "a3", "a4", "a5"], "isDefaultForm": true }
       ]
     },
     "19900801": {
@@ -3329,13 +3802,151 @@
         { "id": "a3", "label": "A3", "category": "normal", "groupIndices": [4, 5], "groupHitCounts": { "4": 4, "5": 2 }, "confidence": "confirmed" },
         { "id": "a4", "label": "A4", "category": "normal", "groupIndices": [6, 7], "groupHitCounts": { "6": 8, "7": 1 }, "confidence": "confirmed" },
         { "id": "heavy", "label": "重击", "category": "heavy", "groupIndices": [13], "groupHitCounts": { "13": 5 }, "confidence": "reconciled", "notes": "至多30%(Lv1)" },
-        { "id": "true_dmg_proc", "label": "专属真实伤害（额外2%）", "category": "other", "groupIndices": [14], "groupHitCounts": { "14": 1 }, "confidence": "confirmed" },
+        { "id": "true_dmg_proc", "label": "专属真实伤害（额外2%）", "category": "other", "groupIndices": [14], "groupHitCounts": { "14": 1 }, "confidence": "confirmed", "notes": "定弦1替换为3%(#21)；定弦2触发时额外追加62.5%×4=250%真伤(#19)" },
         { "id": "dash", "label": "闪击", "category": "dash", "groupIndices": [17, 18], "groupHitCounts": { "17": 3, "18": 1 }, "confidence": "confirmed" },
         { "id": "plunge", "label": "跃击", "category": "plunge", "groupIndices": [16], "groupHitCounts": { "16": 1 }, "confidence": "confirmed" }
       ],
       "summarySets": [
         { "id": "normal_combo", "label": "普攻全套 (A1~A4)", "segmentIds": ["a1", "a2", "a3", "a4"], "isDefaultForm": true }
       ]
+    },
+    "19900813": {
+      "segments": [
+        { "id": "ultimate", "label": "星决技·爆发", "category": "ultimate", "groupIndices": [2, 3], "groupHitCounts": { "2": 6, "3": 1 }, "confidence": "confirmed", "notes": "30%×6+100%=280%光(Lv1)/588%(Lv12)" },
+        { "id": "ultimate_field", "label": "星决技·法阵（10秒）", "category": "ultimate", "groupIndices": [1], "groupHitCounts": { "1": 10 }, "confidence": "reconciled", "notes": "每秒20%×10秒=200%光（全等级固定不随技能等级成长）" }
+      ],
+      "summarySets": [
+        { "id": "ultimate_full", "label": "星决技全套（爆发+10秒法阵）", "segmentIds": ["ultimate", "ultimate_field"], "isDefaultForm": true, "notes": "Lv1合计480%，Lv12合计788%（法阵固定200%）" }
+      ]
+    },
+    "19900822": {
+      "segments": [
+        { "id": "coop", "label": "星携技", "category": "coop", "groupIndices": [2], "groupHitCounts": { "2": 10 }, "confidence": "reconciled", "notes": "5%×10=50%(Lv1)/105%(Lv12)；已排除残留固定15%组[1]" },
+        { "id": "counter", "label": "极限反击", "category": "coop", "groupIndices": [4], "groupHitCounts": { "4": 4 }, "confidence": "confirmed" },
+        { "id": "parry", "label": "完美招架", "category": "coop", "groupIndices": [7], "groupHitCounts": { "7": 5 }, "confidence": "reconciled", "notes": "18%×5=90%(Lv1)/189%(Lv12)" }
+      ]
     }
-  }
+  },
+  "skillConditionalBranches": [
+    {
+      "id": "branch-10100813-earth-detonate",
+      "heroId": "101008",
+      "skillId": "10100813",
+      "segmentIds": ["ultimate"],
+      "label": "≥2地/光印记 · 地伤+30%（引爆替换）",
+      "description": "拥有2枚及以上地印记或2枚及以上光印记时，#3 大招引爆伤害3地(585%/Lv12 1228.5%)替换 #2 大招伤害3地(300%/Lv12 630%)，整招地属性倍率由950%提高30%至1235%(Lv12 1995%→2593.5%)，光属性(375%/787.5%)不变。",
+      "mode": "toggle",
+      "autoCondition": {
+        "anyOfMarks": [
+          { "element": "地", "min": 2 },
+          { "element": "光", "min": 2 }
+        ]
+      },
+      "defaultActive": false,
+      "groupReplacements": { "2": 3 },
+      "sourceText": "拥有2枚及以上地印记或2枚及以上光印记时，地属性伤害提高30%。",
+      "verificationStatus": "verified"
+    },
+    {
+      "id": "branch-10100801-eheavy-detonate",
+      "heroId": "101008",
+      "skillId": "10100801",
+      "segmentIds": ["eheavy_1", "eheavy_2", "eheavy_3", "eheavy_4"],
+      "label": "≥2地/光印记 · 强化重击地伤+20%（引爆替换）",
+      "description": "拥有2枚及以上地印记或2枚及以上光印记时，引爆组 #14/#17/#21/#27 分别替换基础地伤组 #13/#16/#20/#26，四段强化重击地属性总倍率由875%提高20%至1050%(Lv12 1837.5%→2205.0%)，光属性(570%/1197%)不变。",
+      "mode": "toggle",
+      "autoCondition": {
+        "anyOfMarks": [
+          { "element": "地", "min": 2 },
+          { "element": "光", "min": 2 }
+        ]
+      },
+      "defaultActive": false,
+      "groupReplacements": { "13": 14, "16": 17, "20": 21, "26": 27 },
+      "sourceText": "拥有2枚及以上地印记或2枚及以上光印记时，地属性伤害提高20%。",
+      "verificationStatus": "verified"
+    },
+    {
+      "id": "branch-10900201-heavy2-tier",
+      "heroId": "109002",
+      "skillId": "10900201",
+      "segmentIds": ["heavy_2"],
+      "label": "重击二型第3段投枪倍率档位",
+      "description": "直接替换 #27 基础倍率区：常态 200%(Lv12 420%)；≥2水/光印记无8秒标记隐藏档 300%(Lv12 630%)；星鸣/星决后8秒内+≥2水/光印记 500%(Lv12 1050%)。",
+      "mode": "choice",
+      "defaultChoice": "lt2Marks",
+      "choices": [
+        {
+          "value": "lt2Marks",
+          "label": "<2印记 (420%)",
+          "groupLv1PctOverrides": { "27": 200 },
+          "xiaerHeavy2Tier": "lt2Marks"
+        },
+        {
+          "value": "ge2Marks_no8sTag",
+          "label": "≥2无8s标记 (630%)",
+          "autoCondition": {
+            "anyOfMarks": [
+              { "element": "水", "min": 2 },
+              { "element": "光", "min": 2 }
+            ]
+          },
+          "groupLv1PctOverrides": { "27": 300 },
+          "xiaerHeavy2Tier": "ge2Marks_no8sTag"
+        },
+        {
+          "value": "ge2Marks_with8sTag",
+          "label": "≥2+8s标记 (1050%)",
+          "groupLv1PctOverrides": { "27": 500 },
+          "xiaerHeavy2Tier": "ge2Marks_with8sTag"
+        }
+      ],
+      "sourceText": "施放星鸣技或星决技后8秒内，拥有2枚水印记或2枚光印记时，投枪伤害提高300%。",
+      "verificationStatus": "verified"
+    },
+    {
+      "id": "branch-10900201-c1-extra",
+      "heroId": "109002",
+      "skillId": "10900201",
+      "segmentIds": ["heavy_2"],
+      "label": "定弦1 · 强化重击额外投枪段",
+      "description": "定弦≥1时，重击二型额外追加 #30(30%×4) 与 #31(80%×1) 光属性伤害（Lv1合计+200%，Lv12+420%）。",
+      "mode": "toggle",
+      "autoCondition": { "minConstellation": 1 },
+      "defaultActive": false,
+      "extraGroupIndices": [30, 31],
+      "extraGroupHitCounts": { "30": 4, "31": 1 },
+      "sourceText": "定弦1：重击第二型额外附加多段光属性投枪伤害。",
+      "verificationStatus": "verified"
+    },
+    {
+      "id": "branch-19900801-c1-true-upgrade",
+      "heroId": "199008",
+      "skillId": "19900801",
+      "segmentIds": ["true_dmg_proc"],
+      "label": "定弦1 · 喵喵连击真伤提高50% (2%→3%)",
+      "description": "定弦≥1时，#21(3%固定真伤)替换 #14(2%固定真伤)。",
+      "mode": "toggle",
+      "autoCondition": { "minConstellation": 1 },
+      "defaultActive": false,
+      "groupReplacements": { "14": 21 },
+      "sourceText": "「喵喵连击」效果造成的真实伤害提高50%。",
+      "verificationStatus": "verified"
+    },
+    {
+      "id": "branch-19900801-c2-explode",
+      "heroId": "199008",
+      "skillId": "19900801",
+      "segmentIds": ["true_dmg_proc"],
+      "label": "定弦2 · 额外250%真伤爆炸 (10秒CD)",
+      "description": "定弦≥2时，敌方受到「喵喵连击」真伤额外触发 #19 定弦2效果爆炸伤害(62.5%×4=250%固定真伤)。",
+      "mode": "toggle",
+      "autoCondition": { "minConstellation": 2 },
+      "defaultActive": false,
+      "extraGroupIndices": [19],
+      "extraGroupHitCounts": { "19": 4 },
+      "sourceText": "敌方受到「喵喵连击」效果造成的真实伤害时，额外受到1次枫糖自身攻击力250%的真实伤害，10秒内至多触发1次。",
+      "verificationStatus": "verified"
+    }
+  ]
 }

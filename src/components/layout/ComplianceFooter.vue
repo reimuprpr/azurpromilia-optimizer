@@ -6,7 +6,7 @@ const meta = getDatasetMeta();
 
 <template>
   <footer
-    class="border-t border-slate-200/80 dark:border-slate-800/90 bg-white/80 dark:bg-slate-950/90 px-4 py-2.5 text-xs text-slate-500 dark:text-slate-400"
+    class="shrink-0 border-t border-slate-200/80 dark:border-slate-800/90 bg-white/80 dark:bg-slate-950/90 px-4 py-1.5 text-[11px] text-slate-500 dark:text-slate-400"
   >
     <div
       class="max-w-[1840px] mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-1.5"

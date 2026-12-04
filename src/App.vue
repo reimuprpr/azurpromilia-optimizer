@@ -84,10 +84,10 @@ const themeOverrides = computed<GlobalThemeOverrides>(() => {
     :date-locale="dateZhCN"
   >
     <n-message-provider>
-      <div class="min-h-screen flex flex-col bg-[var(--calc-bg-canvas)] text-[var(--calc-text-primary)]">
+      <div class="min-h-dvh xl:h-dvh xl:overflow-hidden flex flex-col bg-[var(--calc-bg-canvas)] text-[var(--calc-text-primary)]">
         <TopNavBar />
 
-        <main class="flex-1 w-full max-w-[1840px] mx-auto px-3 sm:px-5 py-3">
+        <main class="flex-1 xl:min-h-0 xl:flex xl:flex-col w-full max-w-[1840px] mx-auto px-3 sm:px-5 py-2">
           <!-- Floating feedback pill for compare actions -->
           <div
             v-if="compareToast"
@@ -101,35 +101,39 @@ const themeOverrides = computed<GlobalThemeOverrides>(() => {
           <n-tabs
             v-model:value="activeMainTab"
             type="segment"
-            animated
             size="small"
             class="calc-main-tabs"
           >
             <n-tab-pane name="workbench" tab="角色与小队配装工作台">
-              <div class="pt-2.5 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-3 items-start">
-                <!-- Left Column: Character + Pet -->
-                <div class="xl:col-span-4 space-y-3 min-w-0">
-                  <CharacterConfigPanel />
-                  <PetConfigPanel />
+              <div class="pt-2 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 xl:grid-rows-[minmax(0,1fr)] gap-3 items-start xl:items-stretch xl:flex-1 xl:min-h-0">
+                <!-- Left Column: Character + Pet (independent scroll on xl+) -->
+                <div class="xl:col-span-4 min-w-0 calc-desktop-pane">
+                  <div class="space-y-3 pb-2">
+                    <CharacterConfigPanel />
+                    <PetConfigPanel />
+                  </div>
                 </div>
 
-                <!-- Middle Column: Buffs + Target -->
-                <div class="xl:col-span-4 space-y-3 min-w-0">
-                  <BuffsPanel
-                    :team-config="calcStore.teamConfig"
-                    :team-resolution="calcStore.teamResolution"
-                    @update:teamConfig="(val) => (calcStore.teamConfig = val)"
-                  />
-                  <TargetPanel
-                    :enemy-config="calcStore.enemyConfig"
-                    :team-resolution="calcStore.teamResolution"
-                    @update:enemyConfig="(val) => (calcStore.enemyConfig = val)"
-                  />
+                <!-- Middle Column: Buffs + Target (independent scroll on xl+) -->
+                <div class="xl:col-span-4 min-w-0 calc-desktop-pane">
+                  <div class="space-y-3 pb-2">
+                    <BuffsPanel
+                      :team-config="calcStore.teamConfig"
+                      :team-resolution="calcStore.teamResolution"
+                      @update:teamConfig="(val) => (calcStore.teamConfig = val)"
+                    />
+                    <TargetPanel
+                      :enemy-config="calcStore.enemyConfig"
+                      :team-resolution="calcStore.teamResolution"
+                      @update:enemyConfig="(val) => (calcStore.enemyConfig = val)"
+                    />
+                  </div>
                 </div>
 
-                <!-- Right Column: Results & Breakdown -->
-                <div class="md:col-span-2 xl:col-span-4 space-y-3 min-w-0">
+                <!-- Right Column: Results & Breakdown (fixed header/combo bar + inner scroll on xl+) -->
+                <div class="md:col-span-2 xl:col-span-4 min-w-0 xl:h-full xl:min-h-0 xl:flex xl:flex-col">
                   <ResultsPanel
+                    class="xl:flex-1 xl:min-h-0"
                     :team-config="calcStore.teamConfig"
                     :enemy-config="calcStore.enemyConfig"
                     :team-resolution="calcStore.teamResolution"
@@ -158,8 +162,10 @@ const themeOverrides = computed<GlobalThemeOverrides>(() => {
             </n-tab-pane>
 
             <n-tab-pane name="optimizer" tab="最优装备搭配（套装 vs 强散）">
-              <div class="pt-2.5">
-                <OptimizerView />
+              <div class="pt-2 calc-desktop-pane xl:flex-1">
+                <div class="pb-2">
+                  <OptimizerView />
+                </div>
               </div>
             </n-tab-pane>
           </n-tabs>

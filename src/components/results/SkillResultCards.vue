@@ -1,15 +1,23 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { NButton, NInputNumber, NRadioButton, NRadioGroup, NTag, NTooltip } from 'naive-ui';
-import { getOverrides } from '@/data/loader';
-import type {
-  DamageResult,
-  ElementName,
-  EnemyConfig,
-  SkillOverrideInput,
-  SkillSegmentResult,
-  SkillSegmentSummarySetResult,
-  TeamConfig,
+import {
+  getOverrides,
+  getSkillConditionalBranches,
+  type SkillConditionalBranch,
+  type SkillConditionalChoiceOption,
+} from '@/data/loader';
+import {
+  evaluateSkillConditionalBranchState,
+  type DamageGroupResult,
+  type DamageResult,
+  type ElementName,
+  type EnemyConfig,
+  type SkillConditionalBranchState,
+  type SkillOverrideInput,
+  type SkillSegmentResult,
+  type SkillSegmentSummarySetResult,
+  type TeamConfig,
 } from '@/engine';
 import type { HeroSkillResultItem, PetSkillResultItem } from '@/stores/calculatorStore';
 
@@ -20,6 +28,7 @@ const props = defineProps<{
   items: DisplaySkillResultItem[];
   selectedSkillId: string;
   selectedSegmentId: string | null;
+  selectedGroupIndex?: number | null;
   skillOverrides: Record<string, SkillOverrideInput>;
   teamConfig: TeamConfig;
   enemyConfig: EnemyConfig;
@@ -28,6 +37,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   'update:selectedSkillId': [val: string];
   'update:selectedSegmentId': [val: string | null];
+  selectHitGroup: [payload: { skillId: string; segmentId: string | null; groupIndex: number }];
+  inspectSegment: [payload: { skillId: string; segmentId: string | null }];
   'update:skillLevel': [payload: { actor: 'hero' | 'pet'; skillId: string; level: number }];
   'update:skillOverride': [payload: { skillId: string; override: SkillOverrideInput | undefined }];
   setSegmentOverdriveConfig: [
@@ -56,6 +67,50 @@ const emit = defineEmits<{
 
 const expandedOverrideIds = ref<Record<string, boolean>>({});
 const expandedGroupIds = ref<Record<string, boolean>>({});
+const expandedSegmentLists = ref<Record<string, boolean>>({});
+const activeSkillFilter = ref<string>('all');
+
+watch(
+  () => [props.teamConfig.mainDps.heroId, props.activeActor],
+  () => {
+    activeSkillFilter.value = 'all';
+    expandedSegmentLists.value = {};
+  },
+);
+
+const visibleItems = computed<DisplaySkillResultItem[]>(() => {
+  if (activeSkillFilter.value === 'all') return props.items;
+  const matched = props.items.filter((it) => it.skillId === activeSkillFilter.value);
+  return matched.length > 0 ? matched : props.items;
+});
+
+function isCollapsibleSegmentList(item: HeroSkillResultItem): boolean {
+  return item.segments.length > 4 && activeSkillFilter.value === 'all';
+}
+
+function isSegmentListExpanded(item: HeroSkillResultItem): boolean {
+  if (!isCollapsibleSegmentList(item)) return true;
+  const explicit = expandedSegmentLists.value[item.skillId];
+  if (explicit !== undefined) return explicit;
+  return props.selectedSkillId === item.skillId && Boolean(props.selectedSegmentId);
+}
+
+function toggleSegmentListExpand(item: HeroSkillResultItem): void {
+  expandedSegmentLists.value = {
+    ...expandedSegmentLists.value,
+    [item.skillId]: !isSegmentListExpanded(item),
+  };
+}
+
+function selectSkillFilter(skillId: string): void {
+  activeSkillFilter.value = skillId;
+  if (skillId !== 'all') {
+    const target = props.items.find((it) => it.skillId === skillId);
+    if (target) {
+      handleCardClick(target);
+    }
+  }
+}
 
 const TRACK_LABELS: Record<string, { label: string; type: 'info' | 'warning' | 'success' | 'default' }> = {
   normal: { label: '常规直伤', type: 'info' },
@@ -81,33 +136,82 @@ const xiaerSpec = computed(() => {
   } | undefined;
 });
 
-function isXiaerMainSkill(skillId: string): boolean {
-  return (
-    props.activeActor === 'hero' &&
-    props.teamConfig.mainDps.heroId === (xiaerSpec.value?.heroId ?? '109002') &&
-    skillId === (xiaerSpec.value?.skillId ?? '10900201')
+function getSkillBranchStates(skillId: string): SkillConditionalBranchState[] {
+  if (props.activeActor !== 'hero') return [];
+  const heroId = props.teamConfig.mainDps.heroId;
+  const branches = getSkillConditionalBranches(skillId).filter((b) => b.heroId === heroId);
+  if (branches.length === 0) return [];
+  return branches.map((b) =>
+    evaluateSkillConditionalBranchState(
+      b,
+      props.teamConfig,
+      props.teamConfig.mainDps,
+      props.skillOverrides[skillId],
+    ),
   );
 }
 
-function getXiaerTierLabels(level: number) {
-  const lvSpec = xiaerSpec.value?.levels.find((l) => l.level === level) ?? xiaerSpec.value?.levels[11];
-  const lt2 = lvSpec ? Math.round(lvSpec.heavy2Hit3_lt2Marks * 100) : 420;
-  const no8s = lvSpec ? Math.round(lvSpec.heavy2Hit3_ge2Marks_no8sTag * 100) : 630;
-  const with8s = lvSpec ? Math.round(lvSpec.heavy2Hit3_ge2Marks_with8sTag * 100) : 1050;
-  return [
-    { value: 'lt2Marks' as const, label: `<2印记 (${lt2}%)` },
-    { value: 'ge2Marks_no8sTag' as const, label: `≥2无标记 (${no8s}%)` },
-    { value: 'ge2Marks_with8sTag' as const, label: `≥2+8s标记 (${with8s}%)` },
-  ];
+function getChoiceOptionLabel(
+  choice: SkillConditionalChoiceOption,
+  level: number,
+): string {
+  if (choice.xiaerHeavy2Tier && xiaerSpec.value) {
+    const lvSpec =
+      xiaerSpec.value.levels.find((l) => l.level === level) ?? xiaerSpec.value.levels[11];
+    if (lvSpec) {
+      if (choice.xiaerHeavy2Tier === 'lt2Marks') {
+        return `<2印记 (${Math.round(lvSpec.heavy2Hit3_lt2Marks * 100)}%)`;
+      }
+      if (choice.xiaerHeavy2Tier === 'ge2Marks_no8sTag') {
+        return `≥2无标记 (${Math.round(lvSpec.heavy2Hit3_ge2Marks_no8sTag * 100)}%)`;
+      }
+      if (choice.xiaerHeavy2Tier === 'ge2Marks_with8sTag') {
+        return `≥2+8s标记 (${Math.round(lvSpec.heavy2Hit3_ge2Marks_with8sTag * 100)}%)`;
+      }
+    }
+  }
+  return choice.label;
+}
+
+function setBranchOverride(
+  skillId: string,
+  branch: SkillConditionalBranch,
+  value: string,
+): void {
+  const prev = props.skillOverrides[skillId] ?? {};
+  const nextBranches: Record<string, 'auto' | 'on' | 'off' | string> = {
+    ...(prev.conditionalBranches ?? {}),
+  };
+  if (value === 'auto') {
+    delete nextBranches[branch.id];
+  } else {
+    nextBranches[branch.id] = value;
+  }
+
+  const patch: Partial<SkillOverrideInput> = {
+    conditionalBranches: Object.keys(nextBranches).length > 0 ? nextBranches : undefined,
+  };
+
+  if (branch.choices?.some((c) => c.xiaerHeavy2Tier)) {
+    const matchedChoice = branch.choices.find((c) => c.value === value);
+    patch.xiaerHeavy2Tier =
+      value === 'auto' ? undefined : matchedChoice?.xiaerHeavy2Tier;
+  }
+
+  patchOverride(skillId, patch);
 }
 
 function hasCustomOverride(skillId: string): boolean {
   const ov = props.skillOverrides[skillId];
   if (!ov) return false;
+  const hasCondBranch =
+    ov.conditionalBranches !== undefined &&
+    Object.values(ov.conditionalBranches).some((v) => v !== 'auto');
   return (
     ov.hitCount !== undefined ||
     ov.totalMultiplier !== undefined ||
     ov.xiaerHeavy2Tier !== undefined ||
+    hasCondBranch ||
     (ov.groupMultipliers !== undefined && Object.keys(ov.groupMultipliers).length > 0)
   );
 }
@@ -132,11 +236,18 @@ function patchOverride(skillId: string, patch: Partial<SkillOverrideInput>) {
   if (next.hitCount === undefined) delete next.hitCount;
   if (next.totalMultiplier === undefined) delete next.totalMultiplier;
   if (next.xiaerHeavy2Tier === undefined) delete next.xiaerHeavy2Tier;
+  if (
+    !next.conditionalBranches ||
+    Object.keys(next.conditionalBranches).length === 0
+  ) {
+    delete next.conditionalBranches;
+  }
   const hasAny =
     next.hitCount !== undefined ||
     next.totalMultiplier !== undefined ||
     next.xiaerHeavy2Tier !== undefined ||
     next.skillLevel !== undefined ||
+    (next.conditionalBranches && Object.keys(next.conditionalBranches).length > 0) ||
     (next.groupMultipliers && Object.keys(next.groupMultipliers).length > 0);
   emit('update:skillOverride', {
     skillId,
@@ -186,6 +297,14 @@ function getSegmentMultPct(seg: SkillSegmentResult): number {
   return seg.segment.totalMultiplier * 100;
 }
 
+function getSegmentHitCount(seg: SkillSegmentResult): number {
+  const groups = seg.result.perGroupResults;
+  if (groups && groups.length > 0) {
+    return groups.reduce((acc, g) => acc + (g.hitCount ?? 1), 0);
+  }
+  return seg.segment.hitCount;
+}
+
 function getSummarySetMultPct(item: HeroSkillResultItem, ss: SkillSegmentSummarySetResult): number {
   const segMap = new Map(item.segments.map((s) => [s.segment.id, s]));
   let total = 0;
@@ -194,6 +313,37 @@ function getSummarySetMultPct(item: HeroSkillResultItem, ss: SkillSegmentSummary
     if (seg) total += getSegmentMultPct(seg);
   }
   return total > 0 ? total : ss.totalMultiplier * 100;
+}
+
+function getActivePerGroupInfo(item: DisplaySkillResultItem): {
+  segmentId: string | null;
+  segmentLabel: string | null;
+  groups: DamageGroupResult[];
+  hasElemZoneDiff: boolean;
+} {
+  let segmentId: string | null = null;
+  let segmentLabel: string | null = null;
+  let groups: DamageGroupResult[] = item.result.perGroupResults ?? [];
+
+  if (isHeroItem(item) && item.segments.length > 0) {
+    const matched =
+      props.selectedSkillId === item.skillId && props.selectedSegmentId
+        ? item.segments.find((s) => s.segment.id === props.selectedSegmentId)
+        : undefined;
+    const activeSeg = matched ?? item.segments[0];
+    if (activeSeg?.result.perGroupResults && activeSeg.result.perGroupResults.length > 0) {
+      segmentId = activeSeg.segment.id;
+      segmentLabel = activeSeg.segment.label;
+      groups = activeSeg.result.perGroupResults;
+    }
+  }
+
+  const firstElemZone = groups[0]?.breakdown.elemZone ?? 1;
+  const hasElemZoneDiff =
+    groups.length > 1 &&
+    groups.some((g) => Math.abs(g.breakdown.elemZone - firstElemZone) > 0.001);
+
+  return { segmentId, segmentLabel, groups, hasElemZoneDiff };
 }
 
 function getFooterResult(item: DisplaySkillResultItem): DamageResult {
@@ -216,9 +366,53 @@ function formatNum(val: number): string {
 </script>
 
 <template>
-  <div class="space-y-2.5">
+  <div class="space-y-2">
+    <!-- Quick Skill Filter Pills (Hero skills) -->
     <div
-      v-for="item in items"
+      v-if="activeActor === 'hero' && items.length > 1"
+      class="flex flex-wrap items-center gap-1"
+      role="group"
+      aria-label="按技能快捷筛选"
+    >
+      <button
+        type="button"
+        class="rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer"
+        :class="
+          activeSkillFilter === 'all'
+            ? 'border-sky-500 bg-sky-500/15 text-sky-800 dark:border-cyan-400 dark:bg-cyan-500/20 dark:text-cyan-200'
+            : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 dark:border-slate-700/80 dark:bg-slate-800/50 dark:text-slate-300 dark:hover:border-slate-600'
+        "
+        :aria-pressed="activeSkillFilter === 'all'"
+        @click="selectSkillFilter('all')"
+      >
+        全部 ({{ items.length }})
+      </button>
+      <button
+        v-for="sk in items"
+        :key="`filter-${sk.skillId}`"
+        type="button"
+        class="rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer inline-flex items-center gap-1"
+        :class="
+          activeSkillFilter === sk.skillId
+            ? 'border-sky-500 bg-sky-500/15 text-sky-800 dark:border-cyan-400 dark:bg-cyan-500/20 dark:text-cyan-200'
+            : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 dark:border-slate-700/80 dark:bg-slate-800/50 dark:text-slate-300 dark:hover:border-slate-600'
+        "
+        :title="sk.skillName"
+        :aria-pressed="activeSkillFilter === sk.skillId"
+        @click="selectSkillFilter(sk.skillId)"
+      >
+        <span>{{ isHeroItem(sk) && sk.skillType ? sk.skillType : sk.skillName }}</span>
+        <span
+          v-if="isHeroItem(sk) && sk.segments.length > 1"
+          class="text-[10px] opacity-70 tabular-nums"
+        >
+          {{ sk.segments.length }}段
+        </span>
+      </button>
+    </div>
+
+    <div
+      v-for="item in visibleItems"
       :key="item.skillId"
       role="button"
       tabindex="0"
@@ -311,49 +505,105 @@ function formatNum(val: number): string {
         </div>
       </div>
 
-      <!-- Dedicated Xiaer 10900201 3-Tier Heavy2 Selector -->
+      <!-- Data-Driven Skill Conditional Branches Bar (Marks / Constellation / Multi-Tier) -->
       <div
-        v-if="isXiaerMainSkill(item.skillId)"
-        class="mt-2 rounded-lg border border-amber-300/80 dark:border-amber-700/70 bg-amber-50/60 dark:bg-amber-950/30 p-2 space-y-1"
+        v-if="getSkillBranchStates(item.skillId).length > 0"
+        class="mt-2 space-y-1.5"
         @click.stop
       >
-        <div class="flex items-center justify-between gap-2 text-[11px]">
-          <span class="font-medium text-amber-900 dark:text-amber-200">
-            夏儿重击二型第 3 段投枪档位（直接替换基础倍率区）
-          </span>
-        </div>
-        <n-radio-group
-          size="small"
-          :value="skillOverrides[item.skillId]?.xiaerHeavy2Tier ?? 'lt2Marks'"
-          @update:value="(val) => patchOverride(item.skillId, { xiaerHeavy2Tier: val })"
+        <div
+          v-for="st in getSkillBranchStates(item.skillId)"
+          :key="st.branch.id"
+          class="rounded-lg border p-2 space-y-1.5 transition-colors"
+          :class="
+            st.active
+              ? 'border-emerald-400/75 bg-emerald-50/55 dark:border-emerald-700/70 dark:bg-emerald-950/30'
+              : 'border-amber-300/80 bg-amber-50/60 dark:border-amber-700/70 dark:bg-amber-950/30'
+          "
         >
-          <n-radio-button
-            v-for="tier in getXiaerTierLabels(item.level)"
-            :key="tier.value"
-            :value="tier.value"
-            class="text-[11px]"
+          <div class="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
+            <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+              <span class="font-medium text-slate-900 dark:text-slate-100">
+                {{ st.branch.label }}
+              </span>
+              <n-tag
+                size="tiny"
+                :type="st.active ? 'success' : 'default'"
+                :bordered="false"
+              >
+                {{ st.active ? '已触发' : '未触发' }}
+              </n-tag>
+              <n-tooltip v-if="st.branch.description || st.branch.sourceText">
+                <template #trigger>
+                  <span
+                    class="text-[10px] text-amber-700 dark:text-amber-300 underline decoration-dotted cursor-help"
+                    :title="st.branch.description || st.branch.sourceText"
+                  >
+                    说明
+                  </span>
+                </template>
+                {{ st.branch.description || st.branch.sourceText }}
+              </n-tooltip>
+            </div>
+            <span class="text-[10px] text-slate-600 dark:text-slate-300 tabular-nums">
+              {{ st.statusText }}
+            </span>
+          </div>
+
+          <n-radio-group
+            v-if="st.mode === 'toggle'"
+            size="small"
+            :value="st.overrideValue"
+            @update:value="(val) => setBranchOverride(item.skillId, st.branch, String(val))"
           >
-            {{ tier.label }}
-          </n-radio-button>
-        </n-radio-group>
+            <n-radio-button value="auto" class="text-[11px]">
+              自动 ({{ st.autoTriggered ? '触发' : '未触发' }})
+            </n-radio-button>
+            <n-radio-button value="on" class="text-[11px]">
+              强制触发
+            </n-radio-button>
+            <n-radio-button value="off" class="text-[11px]">
+              强制关闭
+            </n-radio-button>
+          </n-radio-group>
+
+          <n-radio-group
+            v-else
+            size="small"
+            :value="st.overrideValue"
+            @update:value="(val) => setBranchOverride(item.skillId, st.branch, String(val))"
+          >
+            <n-radio-button value="auto" class="text-[11px]">
+              自动
+            </n-radio-button>
+            <n-radio-button
+              v-for="ch in st.branch.choices ?? []"
+              :key="ch.value"
+              :value="ch.value"
+              class="text-[11px]"
+            >
+              {{ getChoiceOptionLabel(ch, item.level) }}
+            </n-radio-button>
+          </n-radio-group>
+        </div>
       </div>
 
       <!-- HERO SEGMENTS VIEW -->
       <template v-if="isHeroItem(item) && item.segments.length > 0">
-        <!-- Mutually-Exclusive Form Summary Sets (e.g. 普攻全套 vs 强化普攻全套) -->
+        <!-- Mutually-Exclusive Form Summary Sets (e.g. 普攻全套 vs 强化重击全套) -->
         <div
           v-if="item.segmentSummarySets.length > 0"
-          class="mt-2 space-y-1.5"
+          class="mt-2 space-y-1"
           @click.stop
         >
-          <div class="text-[11px] font-medium text-slate-600 dark:text-slate-400">
+          <div class="text-[10px] font-medium text-slate-500 dark:text-slate-400">
             互斥形态全套汇总（不跨形态混加）
           </div>
-          <div class="grid grid-cols-1 gap-1.5">
+          <div class="grid grid-cols-1 gap-1">
             <div
               v-for="ss in item.segmentSummarySets"
               :key="ss.id"
-              class="rounded-lg border px-2.5 py-1.5 space-y-1"
+              class="rounded-lg border px-2 py-1.5 space-y-1"
               :class="
                 ss.isDefaultForm
                   ? 'border-sky-300/80 bg-white/90 dark:border-sky-800/80 dark:bg-slate-900/80'
@@ -412,16 +662,8 @@ function formatNum(val: number): string {
           </div>
         </div>
 
-        <!-- Grouped Move Segments List -->
-        <div class="mt-2 space-y-1.5">
-          <div
-            v-if="item.segments.length > 1"
-            class="flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-400"
-          >
-            <span>招式分段列表（点击任意分段可单段拆解/寻优）</span>
-            <span class="tabular-nums">{{ item.segments.length }} 段</span>
-          </div>
-
+        <!-- Single-Segment Prominent Card View (e.g. 星决技) -->
+        <div v-if="item.segments.length === 1" class="mt-2 space-y-1.5">
           <div
             v-for="seg in item.segments"
             :key="seg.segment.id"
@@ -438,7 +680,6 @@ function formatNum(val: number): string {
             @keydown.enter.stop="handleSegmentClick(item.skillId, seg.segment.id)"
             @keydown.space.prevent.stop="handleSegmentClick(item.skillId, seg.segment.id)"
           >
-            <!-- Segment Header Row -->
             <div class="flex flex-wrap items-center justify-between gap-1.5">
               <div class="flex flex-wrap items-center gap-1.5 min-w-0">
                 <span class="text-xs font-semibold text-slate-900 dark:text-slate-100">
@@ -447,14 +688,13 @@ function formatNum(val: number): string {
                 <span class="rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-slate-700 dark:text-slate-200">
                   {{ getSegmentMultPct(seg).toFixed(1) }}%
                 </span>
-
                 <n-tooltip v-if="seg.segment.hitCountConfidence === 'estimated'">
                   <template #trigger>
                     <span
                       class="rounded border border-slate-300/80 dark:border-slate-600/80 bg-slate-100/70 dark:bg-slate-800/70 px-1.5 py-0.5 text-[10px] tabular-nums text-slate-500 dark:text-slate-400 cursor-help"
                       :title="seg.segment.notes || '多段命中段数由同组总倍率估算拆分'"
                     >
-                      约{{ seg.segment.hitCount }} hit
+                      约{{ getSegmentHitCount(seg) }} hit
                     </span>
                   </template>
                   {{ seg.segment.notes || '多段命中段数由同组总倍率估算拆分' }}
@@ -465,7 +705,7 @@ function formatNum(val: number): string {
                       class="rounded bg-slate-100/80 dark:bg-slate-800/80 px-1.5 py-0.5 text-[10px] tabular-nums text-slate-600 dark:text-slate-300 cursor-help"
                       :title="seg.segment.notes"
                     >
-                      {{ seg.segment.hitCount }} hit
+                      {{ getSegmentHitCount(seg) }} hit
                     </span>
                   </template>
                   {{ seg.segment.notes }}
@@ -474,13 +714,11 @@ function formatNum(val: number): string {
                   v-else
                   class="rounded bg-slate-100/80 dark:bg-slate-800/80 px-1.5 py-0.5 text-[10px] tabular-nums text-slate-600 dark:text-slate-300"
                 >
-                  {{ seg.segment.hitCount }} hit
+                  {{ getSegmentHitCount(seg) }} hit
                 </span>
-
                 <n-tag size="tiny" :bordered="false">
                   {{ seg.segment.elements.join('/') }}
                 </n-tag>
-
                 <span
                   v-if="seg.segment.overdriveTrigger && seg.overdriveResults"
                   class="rounded border border-amber-400/70 bg-amber-100/80 dark:border-amber-600/70 dark:bg-amber-950/60 px-1.5 py-0.5 text-[10px] font-medium text-amber-900 dark:text-amber-200"
@@ -489,7 +727,14 @@ function formatNum(val: number): string {
                 </span>
               </div>
 
-              <div class="flex items-center gap-1.5 shrink-0" @click.stop>
+              <div class="flex items-center gap-1 shrink-0" @click.stop>
+                <button
+                  type="button"
+                  class="rounded border border-slate-300/80 dark:border-slate-700 px-1.5 py-0.5 text-[10px] text-slate-600 hover:text-sky-700 hover:border-sky-400 dark:text-slate-300 dark:hover:text-cyan-300 cursor-pointer"
+                  @click="emit('inspectSegment', { skillId: item.skillId, segmentId: seg.segment.id })"
+                >
+                  拆解
+                </button>
                 <n-button
                   size="tiny"
                   secondary
@@ -502,57 +747,25 @@ function formatNum(val: number): string {
               </div>
             </div>
 
-            <!-- Segment Direct Damage Row -->
             <div v-if="!seg.segment.hasNativeGroups" class="text-[11px] text-amber-700 dark:text-amber-300">
               无原生直伤倍率组（仅削韧/条件机制，可按需使用手动倍率估算）
             </div>
-            <div
-              v-else
-              class="grid grid-cols-3 gap-2"
-              :class="item.segments.length === 1 ? '' : 'text-xs'"
-            >
-              <div
-                :class="
-                  item.segments.length === 1
-                    ? 'rounded-lg bg-slate-50/90 dark:bg-slate-950/60 border border-slate-200/70 dark:border-slate-700/60 px-2 py-1.5'
-                    : ''
-                "
-              >
+            <div v-else class="grid grid-cols-3 gap-2">
+              <div class="rounded-lg bg-slate-50/90 dark:bg-slate-950/60 border border-slate-200/70 dark:border-slate-700/60 px-2 py-1.5">
                 <div class="text-[10px] text-slate-500 dark:text-slate-400">不暴</div>
-                <div
-                  class="font-semibold tabular-nums text-slate-800 dark:text-slate-200"
-                  :class="item.segments.length === 1 ? 'text-sm sm:text-base' : 'text-xs'"
-                >
+                <div class="text-sm sm:text-base font-semibold tabular-nums text-slate-800 dark:text-slate-200">
                   {{ formatNum(seg.result.nonCrit) }}
                 </div>
               </div>
-              <div
-                :class="
-                  item.segments.length === 1
-                    ? 'rounded-lg bg-slate-50/90 dark:bg-slate-950/60 border border-slate-200/70 dark:border-slate-700/60 px-2 py-1.5'
-                    : ''
-                "
-              >
+              <div class="rounded-lg bg-slate-50/90 dark:bg-slate-950/60 border border-slate-200/70 dark:border-slate-700/60 px-2 py-1.5">
                 <div class="text-[10px] text-slate-500 dark:text-slate-400">暴击</div>
-                <div
-                  class="font-semibold tabular-nums text-amber-600 dark:text-amber-400"
-                  :class="item.segments.length === 1 ? 'text-sm sm:text-base' : 'text-xs'"
-                >
+                <div class="text-sm sm:text-base font-semibold tabular-nums text-amber-600 dark:text-amber-400">
                   {{ formatNum(seg.result.crit) }}
                 </div>
               </div>
-              <div
-                :class="
-                  item.segments.length === 1
-                    ? 'rounded-lg bg-sky-50/80 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/70 px-2 py-1.5'
-                    : ''
-                "
-              >
+              <div class="rounded-lg bg-sky-50/80 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/70 px-2 py-1.5">
                 <div class="text-[10px] text-sky-700 dark:text-sky-300 font-medium">直伤期望</div>
-                <div
-                  class="font-bold tabular-nums text-sky-700 dark:text-sky-300"
-                  :class="item.segments.length === 1 ? 'text-sm sm:text-base' : 'text-xs'"
-                >
+                <div class="text-sm sm:text-base font-bold tabular-nums text-sky-700 dark:text-sky-300">
                   {{ formatNum(seg.result.expected) }}
                 </div>
               </div>
@@ -566,11 +779,7 @@ function formatNum(val: number): string {
             >
               <div class="flex flex-wrap items-center justify-between gap-1.5">
                 <div class="flex flex-wrap items-center gap-1.5">
-                  <span class="font-semibold text-amber-900 dark:text-amber-200">
-                    触发超限伤害
-                  </span>
-
-                  <!-- Multi-element exclusive picker (e.g. 风/木) -->
+                  <span class="font-semibold text-amber-900 dark:text-amber-200">触发超限伤害</span>
                   <div
                     v-if="seg.segment.overdriveTrigger.multiElementMode === 'exclusive'"
                     class="inline-flex items-center rounded border border-amber-300 dark:border-amber-700 overflow-hidden"
@@ -596,8 +805,6 @@ function formatNum(val: number): string {
                       {{ opt.element }}
                     </button>
                   </div>
-
-                  <!-- Mark Stacks Selector (1..maxMarkStacks) -->
                   <div
                     v-if="seg.segment.overdriveTrigger.maxMarkStacks > 1"
                     class="inline-flex items-center gap-1"
@@ -635,20 +842,7 @@ function formatNum(val: number): string {
                   >
                     固定 1{{ getStackUnit(seg) }}
                   </span>
-
-                  <n-tooltip v-if="seg.segment.overdriveTrigger.conditionalNote || seg.segment.overdriveTrigger.confidence === 'inferred'">
-                    <template #trigger>
-                      <span
-                        class="rounded border border-amber-400/60 px-1 text-[10px] text-amber-800 dark:text-amber-300 cursor-help"
-                        :title="seg.segment.overdriveTrigger.conditionalNote || seg.segment.overdriveTrigger.notes || seg.segment.overdriveTrigger.sourceText"
-                      >
-                        {{ seg.segment.overdriveTrigger.confidence === 'inferred' ? '推测' : '条件' }}
-                      </span>
-                    </template>
-                    {{ seg.segment.overdriveTrigger.conditionalNote || seg.segment.overdriveTrigger.notes || seg.segment.overdriveTrigger.sourceText }}
-                  </n-tooltip>
                 </div>
-
                 <div
                   v-if="seg.combinedWithOverdrive"
                   class="tabular-nums font-bold text-amber-900 dark:text-amber-200"
@@ -656,7 +850,6 @@ function formatNum(val: number): string {
                   含超限总期望 {{ formatNum(seg.combinedWithOverdrive.expected) }}
                 </div>
               </div>
-
               <div
                 v-for="(od, odIdx) in seg.overdriveResults"
                 :key="`${od.element}-${odIdx}`"
@@ -679,9 +872,269 @@ function formatNum(val: number): string {
               </div>
             </div>
           </div>
+        </div>
+
+        <!-- Multi-Segment Compact Collapsible Table View -->
+        <div v-else class="mt-2 space-y-1" @click.stop>
+          <div class="flex items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-400">
+            <button
+              v-if="isCollapsibleSegmentList(item)"
+              type="button"
+              class="flex-1 flex items-center justify-between gap-2 rounded-md border border-slate-200/90 dark:border-slate-700/80 bg-white/75 dark:bg-slate-900/60 px-2 py-1 text-[11px] font-medium text-slate-700 hover:border-sky-400 dark:text-slate-200 dark:hover:border-cyan-500 transition-colors cursor-pointer"
+              :aria-expanded="isSegmentListExpanded(item)"
+              @click="toggleSegmentListExpand(item)"
+            >
+              <span>招式分段明细（{{ item.segments.length }} 段 · 点击展开可单段拆解/加连招）</span>
+              <span class="shrink-0 text-sky-700 dark:text-cyan-400 tabular-nums">
+                {{ isSegmentListExpanded(item) ? '收起 ▴' : `展开 ${item.segments.length} 段 ▾` }}
+              </span>
+            </button>
+            <template v-else>
+              <span>招式分段列表（点击任意分段可选中/拆解）</span>
+              <span class="tabular-nums">{{ item.segments.length }} 段</span>
+            </template>
+          </div>
 
           <div
-            v-if="item.segmentNotes"
+            v-if="isSegmentListExpanded(item)"
+            class="rounded-lg border border-slate-200/90 dark:border-slate-700/80 bg-white/85 dark:bg-slate-900/75 divide-y divide-slate-200/75 dark:divide-slate-800/90 overflow-hidden"
+          >
+            <!-- Compact Table Header -->
+            <div class="flex items-center justify-between gap-2 px-2 py-1 bg-slate-50/90 dark:bg-slate-800/60 text-[10px] font-medium text-slate-500 dark:text-slate-400">
+              <span>分段 / 倍率</span>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="hidden sm:inline w-14 text-right">不暴</span>
+                <span class="w-14 text-right">暴击</span>
+                <span class="w-14 text-right text-sky-700 dark:text-sky-300">期望</span>
+                <span class="w-[74px] text-right">操作</span>
+              </div>
+            </div>
+
+            <!-- Compact Segment Rows -->
+            <div
+              v-for="seg in item.segments"
+              :key="seg.segment.id"
+              role="button"
+              tabindex="0"
+              :aria-pressed="selectedSkillId === item.skillId && selectedSegmentId === seg.segment.id"
+              class="px-2 py-1.5 transition-colors cursor-pointer space-y-1.5"
+              :class="
+                selectedSkillId === item.skillId && selectedSegmentId === seg.segment.id
+                  ? 'bg-cyan-50/85 dark:bg-cyan-950/40'
+                  : 'hover:bg-slate-50/90 dark:hover:bg-slate-800/50'
+              "
+              @click.stop="handleSegmentClick(item.skillId, seg.segment.id)"
+              @keydown.enter.stop="handleSegmentClick(item.skillId, seg.segment.id)"
+              @keydown.space.prevent.stop="handleSegmentClick(item.skillId, seg.segment.id)"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-1">
+                    <span class="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
+                      {{ seg.segment.label }}
+                    </span>
+                    <span class="rounded bg-slate-100 dark:bg-slate-800 px-1 py-0.2 text-[10px] font-medium tabular-nums text-slate-700 dark:text-slate-200">
+                      {{ getSegmentMultPct(seg).toFixed(1) }}%
+                    </span>
+                    <n-tooltip v-if="seg.segment.hitCountConfidence === 'estimated'">
+                      <template #trigger>
+                        <span
+                          class="rounded border border-slate-300/80 dark:border-slate-600/80 px-1 text-[10px] tabular-nums text-slate-500 dark:text-slate-400 cursor-help"
+                          :title="seg.segment.notes || '多段命中段数由同组总倍率估算拆分'"
+                        >
+                          约{{ getSegmentHitCount(seg) }}h
+                        </span>
+                      </template>
+                      {{ seg.segment.notes || '多段命中段数由同组总倍率估算拆分' }}
+                    </n-tooltip>
+                    <n-tooltip v-else-if="seg.segment.notes">
+                      <template #trigger>
+                        <span
+                          class="rounded bg-slate-100/80 dark:bg-slate-800/80 px-1 text-[10px] tabular-nums text-slate-600 dark:text-slate-300 cursor-help"
+                          :title="seg.segment.notes"
+                        >
+                          {{ getSegmentHitCount(seg) }}h
+                        </span>
+                      </template>
+                      {{ seg.segment.notes }}
+                    </n-tooltip>
+                    <span
+                      v-else
+                      class="rounded bg-slate-100/80 dark:bg-slate-800/80 px-1 text-[10px] tabular-nums text-slate-600 dark:text-slate-300"
+                    >
+                      {{ getSegmentHitCount(seg) }}h
+                    </span>
+                    <n-tag size="tiny" :bordered="false">
+                      {{ seg.segment.elements.join('/') }}
+                    </n-tag>
+                    <span
+                      v-if="seg.segment.overdriveTrigger && seg.overdriveResults"
+                      class="rounded border border-amber-400/70 bg-amber-100/80 dark:border-amber-600/70 dark:bg-amber-950/60 px-1 text-[10px] font-medium text-amber-900 dark:text-amber-200"
+                    >
+                      ⚡{{ seg.overdriveResults.map((o) => `${o.element}×${o.triggerCount}`).join('+') }}
+                    </span>
+                  </div>
+                </div>
+
+                <div v-if="!seg.segment.hasNativeGroups" class="flex items-center gap-1.5 shrink-0" @click.stop>
+                  <span class="text-[10px] text-amber-700 dark:text-amber-300">无原生直伤</span>
+                  <n-button
+                    size="tiny"
+                    secondary
+                    type="primary"
+                    :aria-label="`将 ${item.skillName} ${seg.segment.label} 加入连招`"
+                    @click="handleAddSegment(item.skillId, seg)"
+                  >
+                    + 连招
+                  </n-button>
+                </div>
+                <div v-else class="flex items-center gap-2 shrink-0 text-xs tabular-nums">
+                  <span class="hidden sm:inline w-14 text-right text-slate-700 dark:text-slate-300">
+                    {{ formatNum(seg.result.nonCrit) }}
+                  </span>
+                  <span class="w-14 text-right text-amber-600 dark:text-amber-400">
+                    {{ formatNum(seg.result.crit) }}
+                  </span>
+                  <span class="w-14 text-right font-bold text-sky-700 dark:text-sky-300">
+                    {{ formatNum(seg.result.expected) }}
+                  </span>
+                  <div class="w-[74px] flex items-center justify-end gap-1" @click.stop>
+                    <button
+                      type="button"
+                      class="rounded border border-slate-300/80 dark:border-slate-700 px-1 py-0.5 text-[10px] text-slate-500 hover:text-sky-700 hover:border-sky-400 dark:text-slate-400 dark:hover:text-cyan-300 cursor-pointer"
+                      :title="`查看 ${seg.segment.label} 乘区拆解`"
+                      @click="emit('inspectSegment', { skillId: item.skillId, segmentId: seg.segment.id })"
+                    >
+                      拆
+                    </button>
+                    <button
+                      type="button"
+                      class="rounded border border-cyan-500/40 bg-cyan-500/10 px-1.5 py-0.5 text-[10px] font-medium text-cyan-700 hover:bg-cyan-500/20 dark:text-cyan-300 dark:hover:bg-cyan-500/25 cursor-pointer"
+                      :aria-label="`将 ${item.skillName} ${seg.segment.label} 加入连招`"
+                      @click="handleAddSegment(item.skillId, seg)"
+                    >
+                      +连招
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Attached Overdrive Damage & Controls (only for segments with overdriveTrigger) -->
+              <div
+                v-if="seg.segment.overdriveTrigger && seg.overdriveResults && seg.overdriveResults.length > 0"
+                class="rounded-md border border-amber-300/75 dark:border-amber-700/60 bg-amber-50/70 dark:bg-amber-950/25 px-2 py-1 space-y-1 text-[11px]"
+                @click.stop
+              >
+                <div class="flex flex-wrap items-center justify-between gap-1.5">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="font-semibold text-amber-900 dark:text-amber-200">触发超限</span>
+                    <div
+                      v-if="seg.segment.overdriveTrigger.multiElementMode === 'exclusive'"
+                      class="inline-flex items-center rounded border border-amber-300 dark:border-amber-700 overflow-hidden"
+                      role="group"
+                      :aria-label="`${seg.segment.label} 消耗印记属性`"
+                    >
+                      <button
+                        v-for="opt in seg.segment.overdriveTrigger.elementOptions"
+                        :key="opt.element"
+                        type="button"
+                        class="px-1.5 py-0.5 text-[10px] font-medium transition-colors cursor-pointer"
+                        :class="
+                          (seg.selectedOverdriveElement ?? seg.segment.overdriveTrigger.element) === opt.element
+                            ? 'bg-amber-500 text-white dark:bg-amber-600'
+                            : 'bg-white/80 text-slate-700 hover:bg-amber-100 dark:bg-slate-900/80 dark:text-slate-300 dark:hover:bg-amber-950/60'
+                        "
+                        @click="emit('setSegmentOverdriveConfig', {
+                          skillId: item.skillId,
+                          segmentId: seg.segment.id,
+                          opts: { element: opt.element },
+                        })"
+                      >
+                        {{ opt.element }}
+                      </button>
+                    </div>
+                    <div
+                      v-if="seg.segment.overdriveTrigger.maxMarkStacks > 1"
+                      class="inline-flex items-center gap-1"
+                    >
+                      <span class="text-[10px] text-amber-800 dark:text-amber-300">印记</span>
+                      <div
+                        class="inline-flex items-center rounded border border-amber-300 dark:border-amber-700 overflow-hidden"
+                        role="group"
+                        :aria-label="`${seg.segment.label} 消耗印记数量`"
+                      >
+                        <button
+                          v-for="st in seg.segment.overdriveTrigger.maxMarkStacks"
+                          :key="st"
+                          type="button"
+                          class="px-1.5 py-0.5 text-[10px] font-medium tabular-nums transition-colors cursor-pointer"
+                          :class="
+                            (seg.selectedOverdriveStacks ?? seg.segment.overdriveTrigger.defaultMarkStacks) === st
+                              ? 'bg-amber-500 text-white dark:bg-amber-600'
+                              : 'bg-white/80 text-slate-700 hover:bg-amber-100 dark:bg-slate-900/80 dark:text-slate-300 dark:hover:bg-amber-950/60'
+                          "
+                          @click="emit('setSegmentOverdriveConfig', {
+                            skillId: item.skillId,
+                            segmentId: seg.segment.id,
+                            opts: { stacks: st },
+                          })"
+                        >
+                          {{ st }}{{ getStackUnit(seg) }}
+                        </button>
+                      </div>
+                    </div>
+                    <span
+                      v-else
+                      class="rounded bg-amber-200/70 dark:bg-amber-900/60 px-1.5 py-0.5 text-[10px] tabular-nums text-amber-900 dark:text-amber-200"
+                      :title="seg.segment.overdriveTrigger.sourceText"
+                    >
+                      固定 1{{ getStackUnit(seg) }}
+                    </span>
+                    <n-tooltip v-if="seg.segment.overdriveTrigger.conditionalNote || seg.segment.overdriveTrigger.confidence === 'inferred'">
+                      <template #trigger>
+                        <span
+                          class="rounded border border-amber-400/60 px-1 text-[10px] text-amber-800 dark:text-amber-300 cursor-help"
+                          :title="seg.segment.overdriveTrigger.conditionalNote || seg.segment.overdriveTrigger.notes || seg.segment.overdriveTrigger.sourceText"
+                        >
+                          {{ seg.segment.overdriveTrigger.confidence === 'inferred' ? '推测' : '条件' }}
+                        </span>
+                      </template>
+                      {{ seg.segment.overdriveTrigger.conditionalNote || seg.segment.overdriveTrigger.notes || seg.segment.overdriveTrigger.sourceText }}
+                    </n-tooltip>
+                  </div>
+                  <div
+                    v-if="seg.combinedWithOverdrive"
+                    class="tabular-nums font-bold text-amber-900 dark:text-amber-200"
+                  >
+                    含超限期望 {{ formatNum(seg.combinedWithOverdrive.expected) }}
+                  </div>
+                </div>
+                <div
+                  v-for="(od, odIdx) in seg.overdriveResults"
+                  :key="`${od.element}-${odIdx}`"
+                  class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[10px] tabular-nums text-slate-700 dark:text-slate-200"
+                >
+                  <span class="font-medium text-amber-800 dark:text-amber-300">
+                    {{ od.element }}超限 ({{ od.stacks }}层{{ od.triggerCount > 1 ? ` ×${od.triggerCount}` : '' }})
+                  </span>
+                  <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                    <span>不暴 {{ formatNum(od.burstResult.nonCrit * od.triggerCount) }}</span>
+                    <span class="text-amber-600 dark:text-amber-400">会心 {{ formatNum(od.burstResult.crit * od.triggerCount) }}</span>
+                    <span class="font-semibold text-sky-700 dark:text-sky-300">期望 {{ formatNum(od.burstResult.expected * od.triggerCount) }}</span>
+                    <span
+                      v-if="od.followupResult"
+                      class="text-rose-700 dark:text-rose-300 font-medium"
+                    >
+                      + {{ od.followupKind === 'fireOverdriveBurn' ? '火灼烧6跳' : '光30%真伤' }} {{ formatNum(od.followupResult.expected * od.triggerCount) }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div
+            v-if="item.segmentNotes && isSegmentListExpanded(item)"
             class="rounded-md border border-slate-200 dark:border-slate-700/80 bg-slate-100/70 dark:bg-slate-800/50 px-2 py-1 text-[11px] text-slate-600 dark:text-slate-300"
           >
             注：{{ item.segmentNotes }}
@@ -728,12 +1181,16 @@ function formatNum(val: number): string {
 
         <div class="flex items-center gap-2" @click.stop>
           <button
-            v-if="item.result.perGroupResults && item.result.perGroupResults.length > 0"
+            v-if="getActivePerGroupInfo(item).groups.length > 0"
             type="button"
             class="text-[11px] text-sky-700 hover:underline dark:text-sky-400 cursor-pointer"
             @click="toggleGroupsExpand(item.skillId)"
           >
-            {{ expandedGroupIds[item.skillId] ? '收起底层逐 hit 明细' : `查看底层逐 hit 明细 (${item.result.perGroupResults.length}组)` }}
+            {{
+              expandedGroupIds[item.skillId]
+                ? '收起逐 hit 明细'
+                : `查看逐 hit 明细 (${getActivePerGroupInfo(item).groups.length}组)`
+            }}
           </button>
           <button
             v-if="item.verificationStatus !== 'pending' && item.verificationStatus !== 'partial'"
@@ -798,31 +1255,85 @@ function formatNum(val: number): string {
         </div>
       </div>
 
-      <!-- Collapsed-by-default Raw Per-Group Breakdown -->
+      <!-- Collapsed-by-default Active-Segment Per-Hit Breakdown -->
       <div
-        v-if="expandedGroupIds[item.skillId] && item.result.perGroupResults"
-        class="mt-2 max-h-48 overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white/80 dark:bg-slate-900/80 divide-y divide-slate-200/70 dark:divide-slate-800 text-[11px]"
+        v-if="expandedGroupIds[item.skillId] && getActivePerGroupInfo(item).groups.length > 0"
+        class="mt-2 max-h-56 calc-scroll-pane rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white/80 dark:bg-slate-900/80 divide-y divide-slate-200/70 dark:divide-slate-800 text-[11px]"
         @click.stop
       >
         <div
-          v-for="g in item.result.perGroupResults"
-          :key="g.groupIndex"
-          class="flex items-center justify-between gap-2 px-2 py-1"
+          v-if="getActivePerGroupInfo(item).segmentLabel"
+          class="flex items-center justify-between gap-2 px-2 py-1 bg-slate-50/90 dark:bg-slate-800/60 text-[10px] text-slate-500 dark:text-slate-400"
         >
-          <div class="flex items-center gap-1.5 min-w-0">
+          <span>当前分段：{{ getActivePerGroupInfo(item).segmentLabel }}（点击任意 hit 查看完整乘区）</span>
+          <span>倍率 / 不暴 / 暴击 / 期望</span>
+        </div>
+        <button
+          v-for="g in getActivePerGroupInfo(item).groups"
+          :key="g.groupIndex"
+          type="button"
+          class="w-full flex items-center justify-between gap-2 px-2 py-1 text-left transition-colors cursor-pointer"
+          :class="
+            selectedSkillId === item.skillId && selectedGroupIndex === g.groupIndex
+              ? 'bg-cyan-50/90 dark:bg-cyan-950/45'
+              : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
+          "
+          :title="`点击在乘区拆解瀑布条查看 #${g.groupIndex} ${g.label}`"
+          @click="emit('selectHitGroup', {
+            skillId: item.skillId,
+            segmentId: getActivePerGroupInfo(item).segmentId,
+            groupIndex: g.groupIndex,
+          })"
+        >
+          <div class="flex flex-wrap items-center gap-1 min-w-0">
             <span class="text-slate-400 tabular-nums">#{{ g.groupIndex }}</span>
             <span class="truncate text-slate-800 dark:text-slate-200">{{ g.label }}</span>
             <n-tag size="tiny" :bordered="false">{{ g.element }}</n-tag>
+            <span
+              v-if="(g.hitCount ?? 1) > 1"
+              class="rounded bg-slate-100 dark:bg-slate-800 px-1 text-[10px] font-medium tabular-nums text-slate-600 dark:text-slate-300"
+            >
+              ×{{ g.hitCount }}
+            </span>
+            <span
+              v-if="g.breakdown.counterCoeff !== 0"
+              class="rounded px-1 text-[10px] font-semibold tabular-nums"
+              :class="
+                g.breakdown.counterCoeff > 0
+                  ? 'bg-emerald-100/80 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300'
+                  : 'bg-rose-100/80 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300'
+              "
+            >
+              {{
+                g.breakdown.counterCoeff > 0
+                  ? `顺克+${Math.round(g.breakdown.counterCoeff * 100)}%`
+                  : `逆克${Math.round(g.breakdown.counterCoeff * 100)}%`
+              }}
+            </span>
+            <span
+              v-if="getActivePerGroupInfo(item).hasElemZoneDiff"
+              class="rounded bg-sky-100/70 dark:bg-sky-950/60 px-1 text-[10px] tabular-nums text-sky-700 dark:text-sky-300"
+              :title="`属性增伤 ${(g.breakdown.attackerElemDmg3 * 100).toFixed(1)}% − 敌抗 ${(g.breakdown.targetElemRes3 * 100).toFixed(1)}%`"
+            >
+              属区×{{ g.breakdown.elemZone.toFixed(2) }}
+            </span>
           </div>
-          <div class="flex items-center gap-2.5 shrink-0 tabular-nums">
-            <span class="text-slate-600 dark:text-slate-400">
-              {{ (g.breakdown.skillMult * 100).toFixed(1) }}%
+          <div class="flex items-center gap-2 shrink-0 tabular-nums">
+            <span
+              class="text-slate-600 dark:text-slate-400"
+              :title="
+                (g.hitCount ?? 1) > 1
+                  ? `单hit ${(g.breakdown.skillMult * 100).toFixed(1)}% × ${g.hitCount} = ${(g.breakdown.skillMult * (g.hitCount ?? 1) * 100).toFixed(1)}%`
+                  : undefined
+              "
+            >
+              {{ (g.breakdown.skillMult * (g.hitCount ?? 1) * 100).toFixed(1) }}%
             </span>
             <span class="text-slate-700 dark:text-slate-300">{{ formatNum(g.nonCrit) }}</span>
             <span class="text-amber-600 dark:text-amber-400">{{ formatNum(g.crit) }}</span>
             <span class="font-semibold text-sky-700 dark:text-sky-300">{{ formatNum(g.expected) }}</span>
           </div>
-        </div>
+        </button>
       </div>
     </div>
   </div>

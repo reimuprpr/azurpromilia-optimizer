@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, h, ref } from 'vue';
+import { getActivePinia } from 'pinia';
 import {
   NButton,
   NCollapse,
@@ -11,22 +12,26 @@ import {
   NTag,
   type SelectOption,
 } from 'naive-ui';
-import { dataset, getEnemy, getEnemyStatsAtLevel } from '@/data/loader';
+import { dataset, getEnemy, getEnemyStatsAtLevel, getHero } from '@/data/loader';
 import {
   ALL_ELEMENTS,
   DEF_BASE_CONST,
   DEF_LEVEL_COEFF,
   ELEMENT_TO_RES_ATTR,
   NINE_ELEMENTS,
+  computeCounterZone,
+  resolveHeroElements,
+  resolveStage3Attribute,
   type ElementName,
   type EnemyConfig,
   type TeamResolutionResult,
 } from '@/engine';
-import { resolveStage3Attribute } from '@/engine';
+import { useCalculatorStore } from '@/stores/calculatorStore';
 
 const props = defineProps<{
   enemyConfig: EnemyConfig;
   teamResolution?: TeamResolutionResult;
+  mainDpsHeroId?: string;
 }>();
 
 const emit = defineEmits<{
@@ -129,6 +134,54 @@ const enemyResSnapshot = computed(() => {
   }
   return res;
 });
+
+const calcStore = getActivePinia() ? useCalculatorStore() : null;
+
+const mainDpsHeroIdResolved = computed(
+  () => props.mainDpsHeroId ?? calcStore?.teamConfig.mainDps.heroId ?? null,
+);
+
+const mainDpsHeroName = computed(() =>
+  mainDpsHeroIdResolved.value ? (getHero(mainDpsHeroIdResolved.value)?.name ?? '') : '',
+);
+
+const mainDpsCounterRows = computed(() => {
+  const heroId = mainDpsHeroIdResolved.value;
+  if (!heroId) return [];
+  const elems: ElementName[] = [];
+  for (const el of resolveHeroElements(heroId)) {
+    if (el !== '无' && !elems.includes(el)) elems.push(el);
+  }
+  const selectedGroups = calcStore?.selectedSkillItem?.result.perGroupResults ?? [];
+  for (const g of selectedGroups) {
+    if (g.element !== '无' && !elems.includes(g.element)) elems.push(g.element);
+  }
+  return elems.map((el) => {
+    const { counterCoeff, counterZone } = computeCounterZone(el, effectiveElements.value);
+    return {
+      element: el,
+      counterCoeff,
+      counterZone,
+    };
+  });
+});
+
+const hasMixedCounterZones = computed(() => {
+  if (mainDpsCounterRows.value.length <= 1) return false;
+  const first = mainDpsCounterRows.value[0].counterZone;
+  return mainDpsCounterRows.value.some((r) => Math.abs(r.counterZone - first) > 0.001);
+});
+
+const isNeutralDummy = computed(
+  () => props.enemyConfig.enemyId === null && effectiveElements.value.length === 0,
+);
+
+function switchToNeutralDummy() {
+  patchEnemy({
+    enemyId: null,
+    elementsOverride: undefined,
+  });
+}
 
 const presetOptions = computed(() => {
   const presets = selectedEnemy.value?.presets ?? [];
@@ -256,14 +309,74 @@ const activeOverrideCount = computed(() => {
             </span>
           </div>
 
-          <n-select
-            v-if="presetOptions.length > 0"
-            size="tiny"
-            class="w-44"
-            placeholder="快速套用世界等级"
-            :options="presetOptions"
-            @update:value="(lv) => lv && patchEnemy({ level: Number(lv) })"
-          />
+          <div class="flex flex-wrap items-center gap-1.5">
+            <n-button
+              v-if="!isNeutralDummy"
+              size="tiny"
+              secondary
+              type="info"
+              aria-label="切换无属性木桩"
+              @click="switchToNeutralDummy"
+            >
+              切换无属性木桩
+            </n-button>
+            <n-select
+              v-if="presetOptions.length > 0"
+              size="tiny"
+              class="w-44"
+              placeholder="快速套用世界等级"
+              :options="presetOptions"
+              @update:value="(lv) => lv && patchEnemy({ level: Number(lv) })"
+            />
+          </div>
+        </div>
+
+        <!-- Elemental Counter Preview vs Main DPS -->
+        <div
+          v-if="mainDpsCounterRows.length > 0"
+          class="flex flex-wrap items-center gap-1.5 rounded-md border px-2 py-1 text-[11px]"
+          :class="
+            hasMixedCounterZones
+              ? 'border-amber-300/80 bg-amber-50/70 dark:border-amber-700/70 dark:bg-amber-950/30'
+              : 'border-slate-200/80 bg-white/70 dark:border-slate-700/70 dark:bg-slate-900/50'
+          "
+        >
+          <span class="text-slate-600 dark:text-slate-400">
+            {{
+              effectiveElements.length > 0
+                ? `对${effectiveElements.join('/')}克制（${mainDpsHeroName || '主C'}）：`
+                : `无属性木桩（${mainDpsHeroName || '主C'}）：`
+            }}
+          </span>
+          <span
+            v-for="row in mainDpsCounterRows"
+            :key="row.element"
+            class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-medium tabular-nums border"
+            :class="
+              row.counterCoeff > 0
+                ? 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-700/80 dark:bg-emerald-950/60 dark:text-emerald-300'
+                : row.counterCoeff < 0
+                  ? 'border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-700/80 dark:bg-rose-950/60 dark:text-rose-300'
+                  : 'border-slate-200 bg-slate-100/80 text-slate-600 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-300'
+            "
+          >
+            <span>{{ row.element }}</span>
+            <span>
+              {{
+                row.counterCoeff > 0
+                  ? `+${Math.round(row.counterCoeff * 100)}% 顺克`
+                  : row.counterCoeff < 0
+                    ? `${Math.round(row.counterCoeff * 100)}% 逆克`
+                    : '中性'
+              }}
+            </span>
+          </span>
+          <span
+            v-if="hasMixedCounterZones"
+            class="text-[10px] text-amber-800 dark:text-amber-300"
+          >
+            （同倍率不同属性命中将因克制区产生差值）
+          </span>
         </div>
 
         <!-- Level slider + input -->

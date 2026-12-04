@@ -52,11 +52,12 @@ import {
   pctToRatio,
   resolveBugToggles,
   resolveComboEntryOverdrivePlan,
+  resolveEffectivePetSkillGroups,
+  resolveEffectiveSkillGroups,
   resolveEnemySnapshot,
   resolveHeroConversionDefsForHero,
   resolveHeroElements,
   resolvePetConversionDefsForPet,
-  resolveSkillActionTags,
   resolveStage3Attribute,
   truncToZero,
 } from '@/engine';
@@ -450,6 +451,9 @@ interface CompiledMod {
   mode: number;
   value: number;
   tagMask: number;
+  allTagMask: number;
+  skillMask: number;
+  segMask: number;
 }
 
 interface CompiledAffixStat {
@@ -484,6 +488,8 @@ interface CompiledSoulRef {
 
 interface CompiledHeroGroup {
   tagMask: number;
+  skillMask: number;
+  segMask: number;
   basisAttrIdx: number;
   elemDmgAttrIdx: number;
   hasNormal: boolean;
@@ -680,6 +686,8 @@ function compileModifiers(
   mods: readonly TaggedModifier[],
   ensureAttr: (id: string) => number,
   tagToBit: Map<string, number>,
+  skillIdToBit: Map<string, number>,
+  segIdToBit: Map<string, number>,
 ): CompiledMod[] {
   const out: CompiledMod[] = [];
   for (const m of mods) {
@@ -688,6 +696,9 @@ function compileModifiers(
       mode: m.injectMode === 'baseAdd' ? MODE_BASE_ADD : m.injectMode === 'pct' ? MODE_PCT : MODE_FIXED_ADD,
       value: m.value,
       tagMask: getActionTagBitmask(m.requiredTags, tagToBit),
+      allTagMask: m.requiredAllTags?.length ? getActionTagBitmask(m.requiredAllTags, tagToBit) : 0,
+      skillMask: m.requiredSkillIds?.length ? getActionTagBitmask(m.requiredSkillIds, skillIdToBit) : 0,
+      segMask: m.requiredSegmentIds?.length ? getActionTagBitmask(m.requiredSegmentIds, segIdToBit) : 0,
     });
   }
   return out;
@@ -800,6 +811,8 @@ function compileEvaluator(
   }
 
   const tagToBit = new Map<string, number>();
+  const skillIdToBit = new Map<string, number>();
+  const segIdToBit = new Map<string, number>();
 
   // 1. Probe heroCatalog + petAuras without external pools, sets, affixes, souls, or conversions
   const heroCatalogProbeEnv = createEmptyFrozenProbe(
@@ -902,16 +915,22 @@ function compileEvaluator(
       res.heroPool.modifiers.filter((m) => m.sourceLabel === label),
       ensureAttr,
       tagToBit,
+      skillIdToBit,
+      segIdToBit,
     );
     set4pcPetMods[sIdx] = compileModifiers(
       res.petPool.modifiers.filter((m) => m.sourceLabel === label),
       ensureAttr,
       tagToBit,
+      skillIdToBit,
+      segIdToBit,
     );
     set4pcEnemyMods[sIdx] = compileModifiers(
       res.enemyPool.modifiers.filter((m) => m.sourceLabel === label),
       ensureAttr,
       tagToBit,
+      skillIdToBit,
+      segIdToBit,
     );
   }
 
@@ -996,6 +1015,8 @@ function compileEvaluator(
           probeRes.heroPool.modifiers.filter((m) => m.sourceLabel === `affix:${affixId}`),
           ensureAttr,
           tagToBit,
+          skillIdToBit,
+          segIdToBit,
         );
       } else {
         affixCondByLv[aIdx][lv] = [];
@@ -1031,16 +1052,22 @@ function compileEvaluator(
         r.heroPool.modifiers.filter((m) => m.sourceLabel === label),
         ensureAttr,
         tagToBit,
+        skillIdToBit,
+        segIdToBit,
       );
       passivePetMods = compileModifiers(
         r.petPool.modifiers.filter((m) => m.sourceLabel === label),
         ensureAttr,
         tagToBit,
+        skillIdToBit,
+        segIdToBit,
       );
       passiveEnemyMods = compileModifiers(
         r.enemyPool.modifiers.filter((m) => m.sourceLabel === label),
         ensureAttr,
         tagToBit,
+        skillIdToBit,
+        segIdToBit,
       );
     }
     return { scItem, passiveHeroMods, passivePetMods, passiveEnemyMods };
@@ -1063,15 +1090,15 @@ function compileEvaluator(
   for (const m of petAuraPetRawMods) ensureAttr(m.attrId);
   for (const m of petAuraEnemyRawMods) ensureAttr(m.attrId);
 
-  const extHeroMods = compileModifiers(frozenEnv.externalHeroPool.modifiers, ensureAttr, tagToBit);
-  const extPetMods = compileModifiers(frozenEnv.externalPetPool.modifiers, ensureAttr, tagToBit);
-  const extEnemyMods = compileModifiers(frozenEnv.enemyPool.modifiers, ensureAttr, tagToBit);
-  const heroCatalogMods = compileModifiers(heroCatalogRawMods, ensureAttr, tagToBit);
-  const petHeroCatalogMods = compileModifiers(petHeroCatalogRawMods, ensureAttr, tagToBit);
-  const enemyCatalogMods = compileModifiers(enemyCatalogRawMods, ensureAttr, tagToBit);
-  const petAuraHeroMods = compileModifiers(petAuraHeroRawMods, ensureAttr, tagToBit);
-  const petAuraPetMods = compileModifiers(petAuraPetRawMods, ensureAttr, tagToBit);
-  const petAuraEnemyMods = compileModifiers(petAuraEnemyRawMods, ensureAttr, tagToBit);
+  const extHeroMods = compileModifiers(frozenEnv.externalHeroPool.modifiers, ensureAttr, tagToBit, skillIdToBit, segIdToBit);
+  const extPetMods = compileModifiers(frozenEnv.externalPetPool.modifiers, ensureAttr, tagToBit, skillIdToBit, segIdToBit);
+  const extEnemyMods = compileModifiers(frozenEnv.enemyPool.modifiers, ensureAttr, tagToBit, skillIdToBit, segIdToBit);
+  const heroCatalogMods = compileModifiers(heroCatalogRawMods, ensureAttr, tagToBit, skillIdToBit, segIdToBit);
+  const petHeroCatalogMods = compileModifiers(petHeroCatalogRawMods, ensureAttr, tagToBit, skillIdToBit, segIdToBit);
+  const enemyCatalogMods = compileModifiers(enemyCatalogRawMods, ensureAttr, tagToBit, skillIdToBit, segIdToBit);
+  const petAuraHeroMods = compileModifiers(petAuraHeroRawMods, ensureAttr, tagToBit, skillIdToBit, segIdToBit);
+  const petAuraPetMods = compileModifiers(petAuraPetRawMods, ensureAttr, tagToBit, skillIdToBit, segIdToBit);
+  const petAuraEnemyMods = compileModifiers(petAuraEnemyRawMods, ensureAttr, tagToBit, skillIdToBit, segIdToBit);
 
   // 6. Active mainDps hero conversions, mainDps.pet conversions, and live Bug 3
   const toggles = resolveBugToggles(effectiveTeam);
@@ -1444,6 +1471,8 @@ function compileEvaluator(
         groups: [
           {
             tagMask,
+            skillMask: 0,
+            segMask: 0,
             basisAttrIdx: ensureAttr(ATTR_ID.ATK),
             elemDmgAttrIdx: ensureAttr(elemDmgAttrId),
             hasNormal: actionTags.includes('普攻'),
@@ -1512,12 +1541,9 @@ function compileEvaluator(
           mode: string;
           liveMultiplier: number;
         }>) ?? [];
-      const selectedGroups =
-        entry.groupIndices && entry.groupIndices.length > 0
-          ? skill.groups.filter((g) => entry.groupIndices!.includes(g.index))
-          : skill.groups.filter((g) => g.damageType !== 12 && g.damageType !== 5);
+      const resolvedPetGroups = resolveEffectivePetSkillGroups(skill, entry);
       const compiledGroups: CompiledHeroGroup[] = [];
-      for (const g of selectedGroups) {
+      for (const { group: g, hitCount: gh } of resolvedPetGroups) {
         const rawPct = g.damagePercentByLevel[lvIdx] ?? null;
         const duelOv =
           petCfg.mode === 'arena' ? duelOverrides.find((d) => d.petSkillId === skill.id) : undefined;
@@ -1584,6 +1610,8 @@ function compileEvaluator(
 
         compiledGroups.push({
           tagMask: getActionTagBitmask(actionTags, tagToBit),
+          skillMask: 0,
+          segMask: 0,
           basisAttrIdx: ensureAttr(basisAttrId),
           elemDmgAttrIdx: ensureAttr(elemDmgAttrId),
           hasNormal: actionTags.includes('普攻'),
@@ -1593,7 +1621,7 @@ function compileEvaluator(
           hasUlt: actionTags.includes('星决技'),
           damageType: g.damageType,
           canCrit: entry.canCrit ?? g.damageType !== 7,
-          hitCount: 1,
+          hitCount: gh,
           skillMult: effectiveMult,
           flatDmg: 0,
           attackerLevel: petCfg.level,
@@ -1631,6 +1659,8 @@ function compileEvaluator(
         const prev = compiledGroups[gi - 1];
         cur.reusePrevEnv =
           cur.tagMask === prev.tagMask &&
+          cur.skillMask === prev.skillMask &&
+          cur.segMask === prev.segMask &&
           cur.basisAttrIdx === prev.basisAttrIdx &&
           cur.elemDmgAttrIdx === prev.elemDmgAttrIdx &&
           cur.hasNormal === prev.hasNormal &&
@@ -1652,7 +1682,7 @@ function compileEvaluator(
           cur.elemWeight === prev.elemWeight &&
           cur.elem === prev.elem;
       }
-      const hitMult = !entry.groupHitCounts && entry.override?.hitCount && selectedGroups.length === 1 ? entry.override.hitCount : 1;
+      const hitMult = !entry.groupHitCounts && entry.override?.hitCount && resolvedPetGroups.length === 1 ? entry.override.hitCount : 1;
       actions.push({
         kind: 'pet',
         entry,
@@ -1675,7 +1705,7 @@ function compileEvaluator(
       continue;
     }
 
-    // Hero skill
+    // Hero skill (uses shared resolveEffectiveSkillGroups for 100% parity with damage.ts)
     const skill = hero.skills.find((s) => s.id === entry.skillId);
     if (!skill) {
       throw new Error(`[optimizer] Unknown skill ${entry.skillId} for hero ${mainDps.heroId}`);
@@ -1685,65 +1715,41 @@ function compileEvaluator(
       Math.min(12, Math.trunc(entry.override?.skillLevel ?? entry.skillLevel)),
     );
     const lvIdx = skillLv - 1;
-    const xiaerOverride = getOverrides().skillOverrides.xiaerHeavy2Hit3 as {
-      heroId: string;
-      skillId: string;
-      levels: Array<{
-        level: number;
-        heavy2Hit3_lt2Marks: number;
-        heavy2Hit3_ge2Marks_no8sTag: number;
-        heavy2Hit3_ge2Marks_with8sTag: number;
-      }>;
+    const combinedBaseMultPool: ScopedStage3Pool = {
+      modifiers: [],
+      xiaerHeavy2BaseFactor:
+        frozenEnv.externalHeroPool.xiaerHeavy2BaseFactor !== 1.0 &&
+        catalogProbeRes.heroPool.xiaerHeavy2BaseFactor !== 1.0
+          ? f32Mul(frozenEnv.externalHeroPool.xiaerHeavy2BaseFactor, catalogProbeRes.heroPool.xiaerHeavy2BaseFactor)
+          : catalogProbeRes.heroPool.xiaerHeavy2BaseFactor !== 1.0
+            ? catalogProbeRes.heroPool.xiaerHeavy2BaseFactor
+            : frozenEnv.externalHeroPool.xiaerHeavy2BaseFactor,
+      baseMultModifiers: [
+        ...frozenEnv.externalHeroPool.baseMultModifiers,
+        ...catalogProbeRes.heroPool.baseMultModifiers,
+      ],
+      specialIndepMult: 1.0,
     };
-    const selectedGroups =
-      entry.groupIndices && entry.groupIndices.length > 0
-        ? skill.groups.filter((g) => entry.groupIndices!.includes(g.index))
-        : skill.groups.filter((g) => g.damageType !== 12 && g.damageType !== 8 && g.damageType !== 5);
+
+    const { groups: resolvedGroups } = resolveEffectiveSkillGroups(
+      hero,
+      skill,
+      entry,
+      lvIdx,
+      effectiveTeam,
+      mainDps,
+      combinedBaseMultPool,
+    );
+    const matchCtx = { skillId: skill.id, segmentId: entry.segmentId };
+    const actionSkillMask = skillIdToBit.get(skill.id) ?? 0;
+    const actionSegMask = entry.segmentId ? (segIdToBit.get(entry.segmentId) ?? 0) : 0;
 
     const compiledGroups: CompiledHeroGroup[] = [];
-    for (const g of selectedGroups) {
-      const rawPct = g.damagePercentByLevel[lvIdx] ?? null;
-      const overrideMult = entry.override?.groupMultipliers?.[g.index] ?? entry.override?.totalMultiplier;
-      let mult =
-        overrideMult !== undefined ? f32(overrideMult) : rawPct !== null ? pctToRatio(rawPct) : null;
-
-      const isXiaerHeavy2Group =
-        mainDps.heroId === xiaerOverride.heroId &&
-        skill.id === xiaerOverride.skillId &&
-        (g.index === 25 || g.index === 26 || g.index === 27);
-      if (isXiaerHeavy2Group && g.index === 27) {
-        const lvSpec = xiaerOverride.levels[lvIdx];
-        const tier = entry.override?.xiaerHeavy2Tier ?? 'lt2Marks';
-        if (lvSpec && overrideMult === undefined) {
-          mult =
-            tier === 'ge2Marks_with8sTag'
-              ? f32(lvSpec.heavy2Hit3_ge2Marks_with8sTag)
-              : tier === 'ge2Marks_no8sTag'
-                ? f32(lvSpec.heavy2Hit3_ge2Marks_no8sTag)
-                : f32(lvSpec.heavy2Hit3_lt2Marks);
-        }
-      }
-
-      if (mult === null && entry.customMult === undefined) continue;
-      let effectiveMult = entry.customMult !== undefined ? f32(entry.customMult) : mult!;
-      if (isXiaerHeavy2Group) {
-        const xiaerFactor =
-          frozenEnv.externalHeroPool.xiaerHeavy2BaseFactor !== 1.0 &&
-          catalogProbeRes.heroPool.xiaerHeavy2BaseFactor !== 1.0
-            ? f32Mul(frozenEnv.externalHeroPool.xiaerHeavy2BaseFactor, catalogProbeRes.heroPool.xiaerHeavy2BaseFactor)
-            : catalogProbeRes.heroPool.xiaerHeavy2BaseFactor !== 1.0
-              ? catalogProbeRes.heroPool.xiaerHeavy2BaseFactor
-              : frozenEnv.externalHeroPool.xiaerHeavy2BaseFactor;
-        if (xiaerFactor !== 1.0) {
-          effectiveMult = f32Mul(effectiveMult, xiaerFactor);
-        }
-      }
-
-      const elem: ElementName =
-        entry.elementOverride ?? (ELEMENT_ID_TO_NAME[String(g.damageElementalType)] ?? '无');
-      const actionTags =
-        entry.actionTagsOverride ??
-        resolveSkillActionTags(skill.kind, `${g.actionLabel} ${g.names.join(' ')}`, elem, g.damageType, g.type);
+    for (const rg of resolvedGroups) {
+      const g = rg.group;
+      const effectiveMult = rg.effectiveMult;
+      const elem = rg.element;
+      const actionTags = rg.actionTags;
 
       const basisAttrId =
         g.basis === 'MAXHP' || g.basis === 'HP'
@@ -1754,47 +1760,61 @@ function compileEvaluator(
       const elemDmgAttrId = ELEMENT_TO_DMG_ATTR[elem];
       const elemResAttrId = ELEMENT_TO_RES_ATTR[elem];
 
-      const def3 = resolveStage3Attribute(ATTR_ID.DEF, enemySnap.baseDef, staticEnemyPool, actionTags);
+      const def3 = resolveStage3Attribute(ATTR_ID.DEF, enemySnap.baseDef, staticEnemyPool, actionTags, false, matchCtx);
       const elemRes3 = resolveStage3Attribute(
         elemResAttrId,
         enemySnap.elementResOverrides[elem] ?? 0,
         staticEnemyPool,
         actionTags,
+        false,
+        matchCtx,
       );
       const genDmgRed3 = resolveStage3Attribute(
         ATTR_ID.GEN_DMG_RED,
         enemySnap.genericDmgRedOverride,
         staticEnemyPool,
         actionTags,
+        false,
+        matchCtx,
       );
       const critRed3 = resolveStage3Attribute(
         ATTR_ID.CRIT_RED,
         enemySnap.critResOverride,
         staticEnemyPool,
         actionTags,
+        false,
+        matchCtx,
       );
       const critDmgRed3 = resolveStage3Attribute(
         ATTR_ID.CRIT_DMG_RED,
         enemySnap.critDmgRedOverride,
         staticEnemyPool,
         actionTags,
+        false,
+        matchCtx,
       );
       const extraBaseBreakVuln3 = resolveStage3Attribute(
         ATTR_ID.BREAK_VULN_BASE,
         enemySnap.baseBreakVulnBonus,
         staticEnemyPool,
         actionTags,
+        false,
+        matchCtx,
       );
       const nonOdBreakVuln3 = resolveStage3Attribute(
         ATTR_ID.NON_OD_BREAK_VULN,
         enemySnap.nonOdBreakVuln,
         staticEnemyPool,
         actionTags,
+        false,
+        matchCtx,
       );
       const baseCounter = computeCounterZone(elem, enemySnap.elements, 'standard', 0, 0, true);
 
       compiledGroups.push({
         tagMask: getActionTagBitmask(actionTags, tagToBit),
+        skillMask: actionSkillMask,
+        segMask: actionSegMask,
         basisAttrIdx: ensureAttr(basisAttrId),
         elemDmgAttrIdx: ensureAttr(elemDmgAttrId),
         hasNormal: actionTags.includes('普攻'),
@@ -1804,7 +1824,7 @@ function compileEvaluator(
         hasUlt: actionTags.includes('星决技'),
         damageType: g.damageType,
         canCrit: entry.canCrit ?? g.damageType !== 7,
-        hitCount: Math.max(1, Math.trunc(entry.groupHitCounts?.[g.index] ?? 1)),
+        hitCount: rg.hitCount,
         skillMult: effectiveMult,
         flatDmg: 0,
         attackerLevel: mainDps.level,
@@ -1842,6 +1862,8 @@ function compileEvaluator(
       const prev = compiledGroups[gi - 1];
       cur.reusePrevEnv =
         cur.tagMask === prev.tagMask &&
+        cur.skillMask === prev.skillMask &&
+        cur.segMask === prev.segMask &&
         cur.basisAttrIdx === prev.basisAttrIdx &&
         cur.elemDmgAttrIdx === prev.elemDmgAttrIdx &&
         cur.hasNormal === prev.hasNormal &&
@@ -1864,7 +1886,7 @@ function compileEvaluator(
         cur.elem === prev.elem;
     }
 
-    const hitMult = !entry.groupHitCounts && entry.override?.hitCount && selectedGroups.length === 1 ? entry.override.hitCount : 1;
+    const hitMult = !entry.groupHitCounts && entry.override?.hitCount && resolvedGroups.length === 1 ? entry.override.hitCount : 1;
     actions.push({
       kind: 'hero',
       entry,
@@ -2252,6 +2274,16 @@ function compileEquipRef(
 // Mutable Scratch Workspace for Zero-Allocation Fast Inner Evaluation
 // ============================================================================
 
+interface ModBuckets {
+  len: Int32Array;
+  mode: Int32Array;
+  val: Float32Array;
+  mask: Int32Array;
+  allMask: Int32Array;
+  skillMask: Int32Array;
+  segMask: Int32Array;
+}
+
 interface EvalScratch {
   pct2_1234: Float32Array;
   fix2_1234: Float32Array;
@@ -2265,20 +2297,21 @@ interface EvalScratch {
   setCnts1234: Int32Array;
   setCnts: Int32Array;
 
-  heroBucketLen: Int32Array;
-  heroBucketMode: Int32Array;
-  heroBucketVal: Float32Array;
-  heroBucketMask: Int32Array;
+  heroBuckets: ModBuckets;
+  petBuckets: ModBuckets;
+  enemyBuckets: ModBuckets;
+}
 
-  petBucketLen: Int32Array;
-  petBucketMode: Int32Array;
-  petBucketVal: Float32Array;
-  petBucketMask: Int32Array;
-
-  enemyBucketLen: Int32Array;
-  enemyBucketMode: Int32Array;
-  enemyBucketVal: Float32Array;
-  enemyBucketMask: Int32Array;
+function createModBuckets(n: number, cap: number): ModBuckets {
+  return {
+    len: new Int32Array(n),
+    mode: new Int32Array(cap),
+    val: new Float32Array(cap),
+    mask: new Int32Array(cap),
+    allMask: new Int32Array(cap),
+    skillMask: new Int32Array(cap),
+    segMask: new Int32Array(cap),
+  };
 }
 
 function createEvalScratch(ev: CompiledEvaluator): EvalScratch {
@@ -2296,62 +2329,63 @@ function createEvalScratch(ev: CompiledEvaluator): EvalScratch {
     affixLvs: new Int32Array(ev.affixIdsAsc.length),
     setCnts1234: new Int32Array(ev.setIdsAsc.length),
     setCnts: new Int32Array(ev.setIdsAsc.length),
-    heroBucketLen: new Int32Array(n),
-    heroBucketMode: new Int32Array(bucketCap),
-    heroBucketVal: new Float32Array(bucketCap),
-    heroBucketMask: new Int32Array(bucketCap),
-    petBucketLen: new Int32Array(n),
-    petBucketMode: new Int32Array(ev.petRequiresUpdate ? bucketCap : 0),
-    petBucketVal: new Float32Array(ev.petRequiresUpdate ? bucketCap : 0),
-    petBucketMask: new Int32Array(ev.petRequiresUpdate ? bucketCap : 0),
-    enemyBucketLen: new Int32Array(n),
-    enemyBucketMode: new Int32Array(ev.hasDynamicEnemyMod ? bucketCap : 0),
-    enemyBucketVal: new Float32Array(ev.hasDynamicEnemyMod ? bucketCap : 0),
-    enemyBucketMask: new Int32Array(ev.hasDynamicEnemyMod ? bucketCap : 0),
+    heroBuckets: createModBuckets(n, bucketCap),
+    petBuckets: createModBuckets(n, ev.petRequiresUpdate ? bucketCap : 0),
+    enemyBuckets: createModBuckets(n, ev.hasDynamicEnemyMod ? bucketCap : 0),
   };
 }
 
 function pushBucketMod(
-  bucketLen: Int32Array,
-  bucketMode: Int32Array,
-  bucketVal: Float32Array,
-  bucketMask: Int32Array,
+  b: ModBuckets,
   attrIdx: number,
   mode: number,
   val: number,
   tagMask: number,
+  allTagMask = 0,
+  skillMask = 0,
+  segMask = 0,
 ): void {
   if (val === 0) return;
-  const len = bucketLen[attrIdx];
+  const len = b.len[attrIdx];
   if (len >= MOD_STRIDE) {
     throw new Error(`[optimizer] Modifier bucket overflow (attrIdx=${attrIdx})`);
   }
   const pos = (attrIdx << MOD_SHIFT) + len;
-  bucketLen[attrIdx] = len + 1;
-  bucketMode[pos] = mode;
-  bucketVal[pos] = val;
-  bucketMask[pos] = tagMask;
+  b.len[attrIdx] = len + 1;
+  b.mode[pos] = mode;
+  b.val[pos] = val;
+  b.mask[pos] = tagMask;
+  b.allMask[pos] = allTagMask;
+  b.skillMask[pos] = skillMask;
+  b.segMask[pos] = segMask;
 }
 
 function pushCompiledBlockToBuckets(
-  bucketLen: Int32Array,
-  bucketMode: Int32Array,
-  bucketVal: Float32Array,
-  bucketMask: Int32Array,
+  b: ModBuckets,
   mods: readonly CompiledMod[],
 ): void {
+  const bLen = b.len;
+  const bMode = b.mode;
+  const bVal = b.val;
+  const bMask = b.mask;
+  const bAllMask = b.allMask;
+  const bSkillMask = b.skillMask;
+  const bSegMask = b.segMask;
   for (let i = 0; i < mods.length; i++) {
     const m = mods[i];
     const attrIdx = m.attrIdx;
-    const len = bucketLen[attrIdx];
+    const len = bLen[attrIdx];
     if (len >= MOD_STRIDE) {
       throw new Error(`[optimizer] Modifier bucket overflow (attrIdx=${attrIdx})`);
     }
     const pos = (attrIdx << MOD_SHIFT) + len;
-    bucketLen[attrIdx] = len + 1;
-    bucketMode[pos] = m.mode;
-    bucketVal[pos] = m.value;
-    bucketMask[pos] = m.tagMask;
+    bLen[attrIdx] = len + 1;
+    bMode[pos] = m.mode;
+    bVal[pos] = m.value;
+    bMask[pos] = m.tagMask;
+    bAllMask[pos] = m.allTagMask;
+    bSkillMask[pos] = m.skillMask;
+    bSegMask[pos] = m.segMask;
   }
 }
 
@@ -2360,13 +2394,12 @@ function resolveStage3FromBuckets(
   attrIdx: number,
   stage2Val: number,
   tagMask: number,
-  bucketLen: Int32Array,
-  bucketMode: Int32Array,
-  bucketVal: Float32Array,
-  bucketMask: Int32Array,
+  b: ModBuckets,
+  skillMask = 0,
+  segMask = 0,
   isHpSnapshot = false,
 ): number {
-  const len = bucketLen[attrIdx];
+  const len = b.len[attrIdx];
   if (len === 0) {
     return clampFast(attrClampKind[attrIdx], stage2Val, isHpSnapshot);
   }
@@ -2375,13 +2408,25 @@ function resolveStage3FromBuckets(
   let fixedAdd = 0;
   const start = attrIdx << MOD_SHIFT;
   const end = start + len;
+  const bMask = b.mask;
+  const bAllMask = b.allMask;
+  const bSkillMask = b.skillMask;
+  const bSegMask = b.segMask;
+  const bMode = b.mode;
+  const bVal = b.val;
   for (let i = start; i < end; i++) {
-    const mk = bucketMask[i];
+    const mk = bMask[i];
     if (mk !== 0 && (mk & tagMask) === 0) continue;
-    const md = bucketMode[i];
-    if (md === MODE_BASE_ADD) baseAdd = fadd(baseAdd, bucketVal[i]);
-    else if (md === MODE_PCT) pct = fadd(pct, bucketVal[i]);
-    else fixedAdd = fadd(fixedAdd, bucketVal[i]);
+    const allMk = bAllMask[i];
+    if (allMk !== 0 && (allMk & tagMask) !== allMk) continue;
+    const skMk = bSkillMask[i];
+    if (skMk !== 0 && (skMk & skillMask) === 0) continue;
+    const sgMk = bSegMask[i];
+    if (sgMk !== 0 && (sgMk & segMask) === 0) continue;
+    const md = bMode[i];
+    if (md === MODE_BASE_ADD) baseAdd = fadd(baseAdd, bVal[i]);
+    else if (md === MODE_PCT) pct = fadd(pct, bVal[i]);
+    else fixedAdd = fadd(fixedAdd, bVal[i]);
   }
   const s2 = baseAdd === 0 ? fr(stage2Val) : fadd(stage2Val, baseAdd);
   const scaled = pct === 0 ? s2 : fmul(s2, fadd(1, pct));
@@ -2561,26 +2606,17 @@ function evaluateFastCandidate(
     }
   }
 
-  const hLen = sc.heroBucketLen;
-  const hMode = sc.heroBucketMode;
-  const hVal = sc.heroBucketVal;
-  const hMask = sc.heroBucketMask;
-  const pLen = sc.petBucketLen;
-  const pMode = sc.petBucketMode;
-  const pVal = sc.petBucketVal;
-  const pMask = sc.petBucketMask;
-  const eLen = sc.enemyBucketLen;
-  const eMode = sc.enemyBucketMode;
-  const eVal = sc.enemyBucketVal;
-  const eMask = sc.enemyBucketMask;
+  const hB = sc.heroBuckets;
+  const pB = sc.petBuckets;
+  const eB = sc.enemyBuckets;
 
-  hLen.fill(0);
-  if (ev.petRequiresUpdate) pLen.fill(0);
-  if (ev.hasDynamicEnemyMod) eLen.fill(0);
+  hB.len.fill(0);
+  if (ev.petRequiresUpdate) pB.len.fill(0);
+  if (ev.hasDynamicEnemyMod) eB.len.fill(0);
 
-  pushCompiledBlockToBuckets(hLen, hMode, hVal, hMask, ev.extHeroMods);
-  if (ev.petRequiresUpdate) pushCompiledBlockToBuckets(pLen, pMode, pVal, pMask, ev.extPetMods);
-  if (ev.hasDynamicEnemyMod) pushCompiledBlockToBuckets(eLen, eMode, eVal, eMask, ev.extEnemyMods);
+  pushCompiledBlockToBuckets(hB, ev.extHeroMods);
+  if (ev.petRequiresUpdate) pushCompiledBlockToBuckets(pB, ev.extPetMods);
+  if (ev.hasDynamicEnemyMod) pushCompiledBlockToBuckets(eB, ev.extEnemyMods);
 
   const bugToggles = ev.bugToggles;
   for (let i = 0; i < ev.mainHeroConvs.length; i++) {
@@ -2590,12 +2626,12 @@ function evaluateFastCandidate(
       const mode = hc.def.injectMode === 'pct' ? MODE_PCT : MODE_FIXED_ADD;
       if (hc.injectsToMainDps) {
         for (const tIdx of hc.targetAttrIndices) {
-          pushBucketMod(hLen, hMode, hVal, hMask, tIdx, mode, res.totalValue, 0);
+          pushBucketMod(hB, tIdx, mode, res.totalValue, 0);
         }
       }
       if (hc.injectsToMainPet && ev.petRequiresUpdate) {
         for (const tIdx of hc.targetAttrIndices) {
-          pushBucketMod(pLen, pMode, pVal, pMask, tIdx, mode, res.totalValue, 0);
+          pushBucketMod(pB, tIdx, mode, res.totalValue, 0);
         }
       }
     }
@@ -2613,37 +2649,37 @@ function evaluateFastCandidate(
     if (res.totalValue !== 0) {
       const mode = res.injectMode === 'pct' ? MODE_PCT : MODE_FIXED_ADD;
       if (pc.injectsToMainDps) {
-        pushBucketMod(hLen, hMode, hVal, hMask, pc.targetAttrIdx, mode, res.totalValue, 0);
+        pushBucketMod(hB, pc.targetAttrIdx, mode, res.totalValue, 0);
       }
       if (pc.injectsToMainPet && ev.petRequiresUpdate) {
-        pushBucketMod(pLen, pMode, pVal, pMask, pc.targetAttrIdx, mode, res.totalValue, 0);
+        pushBucketMod(pB, pc.targetAttrIdx, mode, res.totalValue, 0);
       }
       if (pc.injectsToEnemy && ev.hasDynamicEnemyMod) {
-        pushBucketMod(eLen, eMode, eVal, eMask, pc.targetAttrIdx, mode, res.totalValue, 0);
+        pushBucketMod(eB, pc.targetAttrIdx, mode, res.totalValue, 0);
       }
     }
   }
 
   if (ev.bug3DefSlope > 0) {
     const val = fmul(sc.stage2[ev.idxDEF], ev.bug3DefSlope);
-    pushBucketMod(hLen, hMode, hVal, hMask, ev.idxATK, MODE_FIXED_ADD, val, 0);
+    pushBucketMod(hB, ev.idxATK, MODE_FIXED_ADD, val, 0);
   }
 
-  pushCompiledBlockToBuckets(hLen, hMode, hVal, hMask, ev.heroCatalogMods);
+  pushCompiledBlockToBuckets(hB, ev.heroCatalogMods);
   if (ev.petRequiresUpdate && ev.petHeroCatalogMods.length > 0) {
-    pushCompiledBlockToBuckets(pLen, pMode, pVal, pMask, ev.petHeroCatalogMods);
+    pushCompiledBlockToBuckets(pB, ev.petHeroCatalogMods);
   }
   if (ev.hasDynamicEnemyMod && ev.enemyCatalogMods.length > 0) {
-    pushCompiledBlockToBuckets(eLen, eMode, eVal, eMask, ev.enemyCatalogMods);
+    pushCompiledBlockToBuckets(eB, ev.enemyCatalogMods);
   }
 
   if (fourPcSetIdx >= 0) {
-    pushCompiledBlockToBuckets(hLen, hMode, hVal, hMask, ev.set4pcHeroMods[fourPcSetIdx]);
+    pushCompiledBlockToBuckets(hB, ev.set4pcHeroMods[fourPcSetIdx]);
     if (ev.petRequiresUpdate) {
-      pushCompiledBlockToBuckets(pLen, pMode, pVal, pMask, ev.set4pcPetMods[fourPcSetIdx]);
+      pushCompiledBlockToBuckets(pB, ev.set4pcPetMods[fourPcSetIdx]);
     }
     if (ev.hasDynamicEnemyMod && ev.set4pcEnemyMods[fourPcSetIdx].length > 0) {
-      pushCompiledBlockToBuckets(eLen, eMode, eVal, eMask, ev.set4pcEnemyMods[fourPcSetIdx]);
+      pushCompiledBlockToBuckets(eB, ev.set4pcEnemyMods[fourPcSetIdx]);
     }
   }
 
@@ -2651,41 +2687,41 @@ function evaluateFastCandidate(
     const lv = sc.affixLvs[aIdx];
     if (lv <= 0) continue;
     const mods = ev.affixCondByLv[aIdx][lv];
-    if (mods.length > 0) pushCompiledBlockToBuckets(hLen, hMode, hVal, hMask, mods);
+    if (mods.length > 0) pushCompiledBlockToBuckets(hB, mods);
   }
 
-  if (soul.passiveHeroMods.length > 0) pushCompiledBlockToBuckets(hLen, hMode, hVal, hMask, soul.passiveHeroMods);
+  if (soul.passiveHeroMods.length > 0) pushCompiledBlockToBuckets(hB, soul.passiveHeroMods);
   if (ev.petRequiresUpdate && soul.passivePetMods.length > 0) {
-    pushCompiledBlockToBuckets(pLen, pMode, pVal, pMask, soul.passivePetMods);
+    pushCompiledBlockToBuckets(pB, soul.passivePetMods);
   }
   if (ev.hasDynamicEnemyMod && soul.passiveEnemyMods.length > 0) {
-    pushCompiledBlockToBuckets(eLen, eMode, eVal, eMask, soul.passiveEnemyMods);
+    pushCompiledBlockToBuckets(eB, soul.passiveEnemyMods);
   }
 
-  pushCompiledBlockToBuckets(hLen, hMode, hVal, hMask, ev.petAuraHeroMods);
-  if (ev.petRequiresUpdate) pushCompiledBlockToBuckets(pLen, pMode, pVal, pMask, ev.petAuraPetMods);
+  pushCompiledBlockToBuckets(hB, ev.petAuraHeroMods);
+  if (ev.petRequiresUpdate) pushCompiledBlockToBuckets(pB, ev.petAuraPetMods);
   if (ev.hasDynamicEnemyMod && ev.petAuraEnemyMods.length > 0) {
-    pushCompiledBlockToBuckets(eLen, eMode, eVal, eMask, ev.petAuraEnemyMods);
+    pushCompiledBlockToBuckets(eB, ev.petAuraEnemyMods);
   }
 
   const ck = ev.attrClampKind;
 
   if (ev.minHp !== undefined) {
-    const hp3 = resolveStage3FromBuckets(ck, ev.idxHP, sc.stage2[ev.idxHP], 0, hLen, hMode, hVal, hMask, false);
+    const hp3 = resolveStage3FromBuckets(ck, ev.idxHP, sc.stage2[ev.idxHP], 0, hB, 0, 0, false);
     if (hp3 < ev.minHp) {
       SCRATCH_OUT.valid = false;
       return SCRATCH_OUT;
     }
   }
   if (ev.minDef !== undefined) {
-    const def3 = resolveStage3FromBuckets(ck, ev.idxDEF, sc.stage2[ev.idxDEF], 0, hLen, hMode, hVal, hMask);
+    const def3 = resolveStage3FromBuckets(ck, ev.idxDEF, sc.stage2[ev.idxDEF], 0, hB);
     if (def3 < ev.minDef) {
       SCRATCH_OUT.valid = false;
       return SCRATCH_OUT;
     }
   }
   if (ev.minOverdrive !== undefined) {
-    const od3 = resolveStage3FromBuckets(ck, ev.idxOD, sc.stage2[ev.idxOD], 0, hLen, hMode, hVal, hMask);
+    const od3 = resolveStage3FromBuckets(ck, ev.idxOD, sc.stage2[ev.idxOD], 0, hB);
     if (od3 < ev.minOverdrive) {
       SCRATCH_OUT.valid = false;
       return SCRATCH_OUT;
@@ -2732,33 +2768,33 @@ function evaluateFastCandidate(
       const fireIdx = ev.attrToIdx.get(ATTR_ID.ELEM_DMG_FIRE)!;
       const fireResIdx = ev.attrToIdx.get(ATTR_ID.ELEM_RES_FIRE)!;
       const tm = act.coopTagMask;
-      const od3 = resolveStage3FromBuckets(ck, idxOD, sc.stage2[idxOD], tm, hLen, hMode, hVal, hMask);
-      const fireDmg3 = resolveStage3FromBuckets(ck, fireIdx, sc.stage2[fireIdx], tm, hLen, hMode, hVal, hMask);
-      let genDmg3 = resolveStage3FromBuckets(ck, idxGen, sc.stage2[idxGen], tm, hLen, hMode, hVal, hMask);
-      if (act.coopHasNormal) genDmg3 = fadd(genDmg3, resolveStage3FromBuckets(ck, idxNorm, sc.stage2[idxNorm], tm, hLen, hMode, hVal, hMask));
-      if (act.coopHasHeavy) genDmg3 = fadd(genDmg3, resolveStage3FromBuckets(ck, idxHeavy, sc.stage2[idxHeavy], tm, hLen, hMode, hVal, hMask));
-      if (act.coopHasSkill) genDmg3 = fadd(genDmg3, resolveStage3FromBuckets(ck, idxSkill, sc.stage2[idxSkill], tm, hLen, hMode, hVal, hMask));
-      if (act.coopHasPlunge) genDmg3 = fadd(genDmg3, resolveStage3FromBuckets(ck, idxPlunge, sc.stage2[idxPlunge], tm, hLen, hMode, hVal, hMask));
-      if (act.coopHasUlt) genDmg3 = fadd(genDmg3, resolveStage3FromBuckets(ck, idxUlt, sc.stage2[idxUlt], tm, hLen, hMode, hVal, hMask));
-      const cr3 = resolveStage3FromBuckets(ck, idxCR, sc.stage2[idxCR], tm, hLen, hMode, hVal, hMask);
-      const cd3 = resolveStage3FromBuckets(ck, idxCD, sc.stage2[idxCD], tm, hLen, hMode, hVal, hMask);
+      const od3 = resolveStage3FromBuckets(ck, idxOD, sc.stage2[idxOD], tm, hB);
+      const fireDmg3 = resolveStage3FromBuckets(ck, fireIdx, sc.stage2[fireIdx], tm, hB);
+      let genDmg3 = resolveStage3FromBuckets(ck, idxGen, sc.stage2[idxGen], tm, hB);
+      if (act.coopHasNormal) genDmg3 = fadd(genDmg3, resolveStage3FromBuckets(ck, idxNorm, sc.stage2[idxNorm], tm, hB));
+      if (act.coopHasHeavy) genDmg3 = fadd(genDmg3, resolveStage3FromBuckets(ck, idxHeavy, sc.stage2[idxHeavy], tm, hB));
+      if (act.coopHasSkill) genDmg3 = fadd(genDmg3, resolveStage3FromBuckets(ck, idxSkill, sc.stage2[idxSkill], tm, hB));
+      if (act.coopHasPlunge) genDmg3 = fadd(genDmg3, resolveStage3FromBuckets(ck, idxPlunge, sc.stage2[idxPlunge], tm, hB));
+      if (act.coopHasUlt) genDmg3 = fadd(genDmg3, resolveStage3FromBuckets(ck, idxUlt, sc.stage2[idxUlt], tm, hB));
+      const cr3 = resolveStage3FromBuckets(ck, idxCR, sc.stage2[idxCR], tm, hB);
+      const cd3 = resolveStage3FromBuckets(ck, idxCD, sc.stage2[idxCD], tm, hB);
       const def3 = hasDynamicEnemyMod
-        ? resolveStage3FromBuckets(ck, idxEnemyDef, ev.enemyBaseDef, tm, eLen, eMode, eVal, eMask)
+        ? resolveStage3FromBuckets(ck, idxEnemyDef, ev.enemyBaseDef, tm, eB)
         : act.coopEnemyStaticDef3;
       const fireRes3 = hasDynamicEnemyMod
-        ? resolveStage3FromBuckets(ck, fireResIdx, ev.enemyElementResOverrides['火'] ?? 0, tm, eLen, eMode, eVal, eMask)
+        ? resolveStage3FromBuckets(ck, fireResIdx, ev.enemyElementResOverrides['火'] ?? 0, tm, eB)
         : act.coopEnemyStaticFireRes3;
       const genRed3 = hasDynamicEnemyMod
-        ? resolveStage3FromBuckets(ck, idxEnemyGenRed, ev.enemyGenericDmgRedOverride, tm, eLen, eMode, eVal, eMask)
+        ? resolveStage3FromBuckets(ck, idxEnemyGenRed, ev.enemyGenericDmgRedOverride, tm, eB)
         : act.coopEnemyStaticGenRed3;
       const critRed3 = hasDynamicEnemyMod
-        ? resolveStage3FromBuckets(ck, idxEnemyCritRed, ev.enemyCritResOverride, tm, eLen, eMode, eVal, eMask)
+        ? resolveStage3FromBuckets(ck, idxEnemyCritRed, ev.enemyCritResOverride, tm, eB)
         : act.coopEnemyStaticCritRed3;
       const extraBaseBreakVuln3 = hasDynamicEnemyMod
-        ? resolveStage3FromBuckets(ck, idxEnemyBreakBase, ev.enemyBaseBreakVulnBonus, tm, eLen, eMode, eVal, eMask)
+        ? resolveStage3FromBuckets(ck, idxEnemyBreakBase, ev.enemyBaseBreakVulnBonus, tm, eB)
         : act.coopEnemyStaticBreakBase3;
       const nonOdBreakVuln3 = hasDynamicEnemyMod
-        ? resolveStage3FromBuckets(ck, idxEnemyNonOdBreak, ev.enemyNonOdBreakVuln, tm, eLen, eMode, eVal, eMask)
+        ? resolveStage3FromBuckets(ck, idxEnemyNonOdBreak, ev.enemyNonOdBreakVuln, tm, eB)
         : act.coopEnemyStaticNonOdBreak3;
 
       const baseAccum = act.entry.customMult ?? 100000;
@@ -2798,10 +2834,7 @@ function evaluateFastCandidate(
     const isPet = act.kind === 'pet';
     const indepMult = isPet ? ev.petSpecialIndepMult : ev.heroSpecialIndepMult;
     const srcS2 = isPet ? sc.petStage2 : sc.stage2;
-    const bLen = isPet ? pLen : hLen;
-    const bMode = isPet ? pMode : hMode;
-    const bVal = isPet ? pVal : hVal;
-    const bMask = isPet ? pMask : hMask;
+    const activeB = isPet ? pB : hB;
 
     let actNonCrit = 0;
     let actCrit = 0;
@@ -2915,18 +2948,20 @@ function evaluateFastCandidate(
       }
 
       const tm = g.tagMask;
-      const basisVal = resolveStage3FromBuckets(ck, g.basisAttrIdx, srcS2[g.basisAttrIdx], tm, bLen, bMode, bVal, bMask);
-      const od3 = resolveStage3FromBuckets(ck, idxOD, srcS2[idxOD], tm, bLen, bMode, bVal, bMask);
+      const skm = g.skillMask;
+      const sgm = g.segMask;
+      const basisVal = resolveStage3FromBuckets(ck, g.basisAttrIdx, srcS2[g.basisAttrIdx], tm, activeB, skm, sgm);
+      const od3 = resolveStage3FromBuckets(ck, idxOD, srcS2[idxOD], tm, activeB, skm, sgm);
 
       const baseDmg = fadd(fmul(basisVal, g.skillMult), g.flatDmg);
       const masteryNormal = fadd(1.0, fdiv(od3, NORMAL_MASTERY_DIVISOR));
       const baseBreakZone =
         hasDynamicEnemyMod && g.isBroken
-          ? fadd(1.0, fadd(DEFAULT_BREAK_VULN_BONUS, resolveStage3FromBuckets(ck, idxEnemyBreakBase, ev.enemyBaseBreakVulnBonus, tm, eLen, eMode, eVal, eMask)))
+          ? fadd(1.0, fadd(DEFAULT_BREAK_VULN_BONUS, resolveStage3FromBuckets(ck, idxEnemyBreakBase, ev.enemyBaseBreakVulnBonus, tm, eB, skm, sgm)))
           : g.baseBreakZone;
       const nonOdBreakZone =
         hasDynamicEnemyMod && g.isBroken
-          ? fadd(1.0, resolveStage3FromBuckets(ck, idxEnemyNonOdBreak, ev.enemyNonOdBreakVuln, tm, eLen, eMode, eVal, eMask))
+          ? fadd(1.0, resolveStage3FromBuckets(ck, idxEnemyNonOdBreak, ev.enemyNonOdBreakVuln, tm, eB, skm, sgm))
           : g.nonOdBreakZone;
 
       cachedBasisVal = basisVal;
@@ -2952,31 +2987,31 @@ function evaluateFastCandidate(
         continue;
       }
 
-      const elemDmg3 = resolveStage3FromBuckets(ck, g.elemDmgAttrIdx, srcS2[g.elemDmgAttrIdx], tm, bLen, bMode, bVal, bMask);
-      let genDmg3 = resolveStage3FromBuckets(ck, idxGen, srcS2[idxGen], tm, bLen, bMode, bVal, bMask);
-      if (g.hasNormal) genDmg3 = fadd(genDmg3, resolveStage3FromBuckets(ck, idxNorm, srcS2[idxNorm], tm, bLen, bMode, bVal, bMask));
-      if (g.hasHeavy) genDmg3 = fadd(genDmg3, resolveStage3FromBuckets(ck, idxHeavy, srcS2[idxHeavy], tm, bLen, bMode, bVal, bMask));
-      if (g.hasSkill) genDmg3 = fadd(genDmg3, resolveStage3FromBuckets(ck, idxSkill, srcS2[idxSkill], tm, bLen, bMode, bVal, bMask));
-      if (g.hasPlunge) genDmg3 = fadd(genDmg3, resolveStage3FromBuckets(ck, idxPlunge, srcS2[idxPlunge], tm, bLen, bMode, bVal, bMask));
-      if (g.hasUlt) genDmg3 = fadd(genDmg3, resolveStage3FromBuckets(ck, idxUlt, srcS2[idxUlt], tm, bLen, bMode, bVal, bMask));
+      const elemDmg3 = resolveStage3FromBuckets(ck, g.elemDmgAttrIdx, srcS2[g.elemDmgAttrIdx], tm, activeB, skm, sgm);
+      let genDmg3 = resolveStage3FromBuckets(ck, idxGen, srcS2[idxGen], tm, activeB, skm, sgm);
+      if (g.hasNormal) genDmg3 = fadd(genDmg3, resolveStage3FromBuckets(ck, idxNorm, srcS2[idxNorm], tm, activeB, skm, sgm));
+      if (g.hasHeavy) genDmg3 = fadd(genDmg3, resolveStage3FromBuckets(ck, idxHeavy, srcS2[idxHeavy], tm, activeB, skm, sgm));
+      if (g.hasSkill) genDmg3 = fadd(genDmg3, resolveStage3FromBuckets(ck, idxSkill, srcS2[idxSkill], tm, activeB, skm, sgm));
+      if (g.hasPlunge) genDmg3 = fadd(genDmg3, resolveStage3FromBuckets(ck, idxPlunge, srcS2[idxPlunge], tm, activeB, skm, sgm));
+      if (g.hasUlt) genDmg3 = fadd(genDmg3, resolveStage3FromBuckets(ck, idxUlt, srcS2[idxUlt], tm, activeB, skm, sgm));
 
-      const flatPen3 = resolveStage3FromBuckets(ck, idxFlatPen, srcS2[idxFlatPen], tm, bLen, bMode, bVal, bMask);
-      const pctPen3 = resolveStage3FromBuckets(ck, idxPctPen, srcS2[idxPctPen], tm, bLen, bMode, bVal, bMask);
+      const flatPen3 = resolveStage3FromBuckets(ck, idxFlatPen, srcS2[idxFlatPen], tm, activeB, skm, sgm);
+      const pctPen3 = resolveStage3FromBuckets(ck, idxPctPen, srcS2[idxPctPen], tm, activeB, skm, sgm);
 
       let counterZone = g.counterZone;
       if (g.counterCoeff > 0) {
-        const counterDmg3 = resolveStage3FromBuckets(ck, idxCounterDmg, srcS2[idxCounterDmg], tm, bLen, bMode, bVal, bMask);
+        const counterDmg3 = resolveStage3FromBuckets(ck, idxCounterDmg, srcS2[idxCounterDmg], tm, activeB, skm, sgm);
         if (counterDmg3 !== 0) counterZone = fadd(counterZone, counterDmg3);
       }
 
       const def3 = hasDynamicEnemyMod
-        ? resolveStage3FromBuckets(ck, idxEnemyDef, ev.enemyBaseDef, tm, eLen, eMode, eVal, eMask)
+        ? resolveStage3FromBuckets(ck, idxEnemyDef, ev.enemyBaseDef, tm, eB, skm, sgm)
         : g.enemyStaticDef3;
       const elemRes3 = hasDynamicEnemyMod
-        ? resolveStage3FromBuckets(ck, g.enemyResAttrIdx, ev.enemyElementResOverrides[g.elem] ?? 0, tm, eLen, eMode, eVal, eMask)
+        ? resolveStage3FromBuckets(ck, g.enemyResAttrIdx, ev.enemyElementResOverrides[g.elem] ?? 0, tm, eB, skm, sgm)
         : g.enemyStaticElemRes3;
       const genRed3 = hasDynamicEnemyMod
-        ? resolveStage3FromBuckets(ck, idxEnemyGenRed, ev.enemyGenericDmgRedOverride, tm, eLen, eMode, eVal, eMask)
+        ? resolveStage3FromBuckets(ck, idxEnemyGenRed, ev.enemyGenericDmgRedOverride, tm, eB, skm, sgm)
         : g.enemyStaticGenDmgRed3;
 
       const effDef = Math.max(0, fmul(fsub(def3, flatPen3), fsub(1.0, pctPen3)));
@@ -2991,7 +3026,7 @@ function evaluateFastCandidate(
       cachedCounterZone = counterZone;
 
       if (g.damageType === 10) {
-        const odCr3 = resolveStage3FromBuckets(ck, idxOdCR, srcS2[idxOdCR], tm, bLen, bMode, bVal, bMask);
+        const odCr3 = resolveStage3FromBuckets(ck, idxOdCR, srcS2[idxOdCR], tm, activeB, skm, sgm);
         const effOdCr = g.canCrit ? fclamp(odCr3, 0, 1) : 0;
         const czNC = 1.0;
         const czC = g.canCrit ? OVERDRIVE_CRIT_MULT : 1.0;
@@ -3016,13 +3051,13 @@ function evaluateFastCandidate(
         continue;
       }
 
-      const cr3 = resolveStage3FromBuckets(ck, idxCR, srcS2[idxCR], tm, bLen, bMode, bVal, bMask);
-      const cd3 = resolveStage3FromBuckets(ck, idxCD, srcS2[idxCD], tm, bLen, bMode, bVal, bMask);
+      const cr3 = resolveStage3FromBuckets(ck, idxCR, srcS2[idxCR], tm, activeB, skm, sgm);
+      const cd3 = resolveStage3FromBuckets(ck, idxCD, srcS2[idxCD], tm, activeB, skm, sgm);
       const critRed3 = hasDynamicEnemyMod
-        ? resolveStage3FromBuckets(ck, idxEnemyCritRed, ev.enemyCritResOverride, tm, eLen, eMode, eVal, eMask)
+        ? resolveStage3FromBuckets(ck, idxEnemyCritRed, ev.enemyCritResOverride, tm, eB, skm, sgm)
         : g.enemyStaticCritRed3;
       const critDmgRed3 = hasDynamicEnemyMod
-        ? resolveStage3FromBuckets(ck, idxEnemyCritDmgRed, ev.enemyCritDmgRedOverride, tm, eLen, eMode, eVal, eMask)
+        ? resolveStage3FromBuckets(ck, idxEnemyCritDmgRed, ev.enemyCritDmgRedOverride, tm, eB, skm, sgm)
         : g.enemyStaticCritDmgRed3;
 
       const netCR = g.canCrit ? fclamp(fsub(cr3, critRed3), 0, 1) : 0;
@@ -3070,9 +3105,9 @@ function evaluateFastCandidate(
   } else if (weightedTrack1ExpSum > 0) {
     effectiveCritRate = weightedTrack1CrSum / weightedTrack1ExpSum;
   } else {
-    const globalCr = resolveStage3FromBuckets(ck, idxCR, sc.stage2[idxCR], 0, hLen, hMode, hVal, hMask);
+    const globalCr = resolveStage3FromBuckets(ck, idxCR, sc.stage2[idxCR], 0, hB);
     const globalCritRed = hasDynamicEnemyMod
-      ? resolveStage3FromBuckets(ck, idxEnemyCritRed, ev.enemyCritResOverride, 0, eLen, eMode, eVal, eMask)
+      ? resolveStage3FromBuckets(ck, idxEnemyCritRed, ev.enemyCritResOverride, 0, eB)
       : ev.enemyStaticGlobalCritRed3;
     effectiveCritRate = fclamp(fsub(globalCr, globalCritRed), 0, 1);
   }

@@ -1,11 +1,16 @@
 import { evaluateComboEntryDamage } from './damage';
 import {
+  buildEffectiveSkillGroupMap,
   buildSkillSegments,
+  findSkillSegmentOverrideDef,
   getSkillOverdriveTriggers,
   isDummyPlaceholderGroup,
   isOverdriveOrResonanceGroup,
   resolveComboEntryOverdrivePlan,
+  resolveGroupDamagePercentAtLevel,
   resolveSegmentForEntry,
+  resolveSyntheticHitPercentAtLevel,
+  toSyntheticHeroSkillGroup,
   type BuiltSkillSegmentsResult,
   type ResolvedOverdrivePlanItem,
 } from './segment-catalog';
@@ -25,12 +30,17 @@ import type {
 } from './types';
 
 export {
+  buildEffectiveSkillGroupMap,
   buildSkillSegments,
+  findSkillSegmentOverrideDef,
   getSkillOverdriveTriggers,
   isDummyPlaceholderGroup,
   isOverdriveOrResonanceGroup,
   resolveComboEntryOverdrivePlan,
+  resolveGroupDamagePercentAtLevel,
   resolveSegmentForEntry,
+  resolveSyntheticHitPercentAtLevel,
+  toSyntheticHeroSkillGroup,
   type BuiltSkillSegmentsResult,
   type ResolvedOverdrivePlanItem,
 };
@@ -236,7 +246,12 @@ export function evaluateSkillSegments(params: EvaluateSkillSegmentsParams): Eval
     for (const sid of ss.segmentIds) {
       const sr = segResultById.get(sid);
       if (!sr) continue;
-      totalMultiplier += sr.segment.totalMultiplier;
+      const perGroups = sr.result.perGroupResults;
+      const segMult =
+        perGroups && perGroups.length > 0
+          ? perGroups.reduce((acc, g) => acc + g.breakdown.skillMult * (g.hitCount ?? 1), 0)
+          : sr.segment.totalMultiplier;
+      totalMultiplier += segMult;
       nonCrit += sr.result.nonCrit;
       crit += sr.result.crit;
       expected += sr.result.expected;

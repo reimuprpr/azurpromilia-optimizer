@@ -10,6 +10,7 @@ import {
   ALL_ELEM_DMG_ATTR_IDS,
   ATTR_ID,
   ELEMENT_TO_DMG_ATTR,
+  ELEMENT_TO_RES_ATTR,
   OVERDRIVE_SECONDARY_BUFFS,
   TUNING_MARKS,
 } from './constants';
@@ -23,6 +24,7 @@ import {
 import { bpsToRatio, f32, f32Add, f32Div, f32Mul, f32Sub, pctToRatio } from './math';
 import type {
   AttrMap,
+  BaseMultModifier,
   BugToggles,
   CheckedBuffConfig,
   ConversionEvalResult,
@@ -45,6 +47,7 @@ export function createEmptyPool(): ScopedStage3Pool {
   return {
     modifiers: [],
     xiaerHeavy2BaseFactor: 1.0,
+    baseMultModifiers: [],
     specialIndepMult: 1.0,
   };
 }
@@ -53,6 +56,7 @@ export function clonePool(pool: ScopedStage3Pool): ScopedStage3Pool {
   return {
     modifiers: [...pool.modifiers],
     xiaerHeavy2BaseFactor: pool.xiaerHeavy2BaseFactor,
+    baseMultModifiers: [...pool.baseMultModifiers],
     specialIndepMult: pool.specialIndepMult,
   };
 }
@@ -109,6 +113,12 @@ interface BuffCatalogFoodTemplate {
   variants: Array<{ foodId: string; title: string; summary: string }>;
 }
 
+interface ModifierScopeOpts {
+  requiredAllTags?: string[];
+  requiredSkillIds?: string[];
+  requiredSegmentIds?: string[];
+}
+
 function addModifier(
   pool: ScopedStage3Pool,
   attrId: string,
@@ -116,6 +126,7 @@ function addModifier(
   value: number,
   requiredTags: string[] = [],
   sourceLabel?: string,
+  scopeOpts?: ModifierScopeOpts,
 ): void {
   if (value === 0) return;
   pool.modifiers.push({
@@ -123,6 +134,9 @@ function addModifier(
     injectMode,
     value: f32(value),
     requiredTags,
+    ...(scopeOpts?.requiredAllTags?.length ? { requiredAllTags: scopeOpts.requiredAllTags } : {}),
+    ...(scopeOpts?.requiredSkillIds?.length ? { requiredSkillIds: scopeOpts.requiredSkillIds } : {}),
+    ...(scopeOpts?.requiredSegmentIds?.length ? { requiredSegmentIds: scopeOpts.requiredSegmentIds } : {}),
     sourceLabel,
   });
 }
@@ -163,7 +177,7 @@ function applyBuffByScope(
   scope: string,
   sourceRole: TeamMemberRole,
   attrIds: string[],
-  injectMode: 'pct' | 'fixedAdd',
+  injectMode: 'pct' | 'fixedAdd' | 'baseAdd',
   value: number,
   requiredTags: string[],
   heroPools: Record<TeamMemberRole, ScopedStage3Pool>,
@@ -174,10 +188,11 @@ function applyBuffByScope(
   team: TeamConfig,
   sourceLabel?: string,
   targetRoleOverride?: TeamMemberRole,
+  scopeOpts?: ModifierScopeOpts,
 ): void {
   const pushTo = (pool: ScopedStage3Pool) => {
     for (const attrId of attrIds) {
-      addModifier(pool, attrId, injectMode, value, requiredTags, sourceLabel);
+      addModifier(pool, attrId, injectMode, value, requiredTags, sourceLabel, scopeOpts);
     }
   };
 
@@ -225,6 +240,68 @@ function applyBuffByScope(
   }
 }
 
+function resolveSelectableAttrIds(
+  attrIds: string[],
+  selectableElements: ElementName[] | undefined,
+  selectedElement: ElementName | undefined,
+): string[] {
+  if (!selectedElement || !selectableElements || !selectableElements.includes(selectedElement)) {
+    return attrIds;
+  }
+  const allRes = attrIds.length > 0 && attrIds.every((id) => Number(id) >= 61 && Number(id) <= 70);
+  if (allRes) {
+    const mapped = ELEMENT_TO_RES_ATTR[selectedElement];
+    return mapped ? [mapped] : attrIds;
+  }
+  const allDmg = attrIds.length > 0 && attrIds.every((id) => Number(id) >= 51 && Number(id) <= 60);
+  if (allDmg) {
+    const mapped = ELEMENT_TO_DMG_ATTR[selectedElement];
+    return mapped ? [mapped] : attrIds;
+  }
+  return attrIds;
+}
+
+function getExclusiveScopeRank(scope: string): number {
+  if (scope === 'allAllies') return 3;
+  if (scope === 'mainControl' || scope === 'fieldAllies') return 2;
+  return 1;
+}
+
+function pushBaseMultByScope(
+  scope: string,
+  sourceRole: TeamMemberRole,
+  mod: BaseMultModifier,
+  heroPools: Record<TeamMemberRole, ScopedStage3Pool>,
+  hasHero: Record<TeamMemberRole, boolean>,
+  team: TeamConfig,
+  targetRoleOverride?: TeamMemberRole,
+): void {
+  if (mod.factor === 1.0) return;
+  switch (scope) {
+    case 'allAllies':
+      for (const r of ROLES) {
+        if (hasHero[r]) heroPools[r].baseMultModifiers.push(mod);
+      }
+      break;
+    case 'mainControl':
+    case 'fieldAllies':
+      heroPools.mainDps.baseMultModifiers.push(mod);
+      break;
+    case 'shieldHolder':
+      if (team.hasShield !== false) {
+        heroPools[targetRoleOverride ?? 'mainDps'].baseMultModifiers.push(mod);
+      }
+      break;
+    case 'buffHolder':
+      heroPools[targetRoleOverride ?? 'mainDps'].baseMultModifiers.push(mod);
+      break;
+    case 'self':
+    default:
+      heroPools[sourceRole].baseMultModifiers.push(mod);
+      break;
+  }
+}
+
 /**
  * Apply hero team/self buffs from buff-catalog.json for a specific role.
  */
@@ -243,41 +320,196 @@ function applyHeroCatalogBuffs(
   const entry = catalog.find((h) => h.heroId === heroCfg.heroId);
   if (!entry) return;
 
+  // Pre-filter eligible checked buffs so mutuallyExclusiveGroup resolves deterministically
+  const eligible: Array<{ buff: Record<string, unknown>; checked: CheckedBuffConfig }> = [];
   for (const buff of entry.buffs) {
     const id = String(buff.id);
     const injectModeRaw = buff.injectMode as string | undefined;
     if (injectModeRaw === 'conversion') continue; // Already evaluated by conversions.ts
 
-    // Constellation requirement check
     const gradeReq = typeof buff.grade === 'number' ? buff.grade : 0;
     if (gradeReq > 0 && heroCfg.constellation < gradeReq) continue;
 
     const checked = findChecked(team.checkedBuffs, id, role);
     if (!checked) continue;
 
-    // Enemy broken condition check
-    if (buff.condition === 'targetBroken' && enemy && !enemy.isBroken) {
+    if (buff.condition === 'targetBroken' && enemy && !enemy.isBroken) continue;
+    if (buff.requiresShield === true && team.hasShield === false) continue;
+
+    eligible.push({ buff, checked });
+  }
+
+  // Resolve mutuallyExclusiveGroup: prefer broader scope (allAllies > mainControl > self), then higher grade
+  const exclusiveWinner = new Map<string, string>();
+  for (const { buff } of eligible) {
+    const grp = typeof buff.mutuallyExclusiveGroup === 'string' ? buff.mutuallyExclusiveGroup : '';
+    if (!grp) continue;
+    const prevId = exclusiveWinner.get(grp);
+    if (!prevId) {
+      exclusiveWinner.set(grp, String(buff.id));
       continue;
     }
+    const prevBuff = eligible.find((x) => String(x.buff.id) === prevId)?.buff;
+    if (!prevBuff) {
+      exclusiveWinner.set(grp, String(buff.id));
+      continue;
+    }
+    const curRank = getExclusiveScopeRank(String(buff.scope ?? 'self'));
+    const prevRank = getExclusiveScopeRank(String(prevBuff.scope ?? 'self'));
+    const curGrade = typeof buff.grade === 'number' ? buff.grade : 0;
+    const prevGrade = typeof prevBuff.grade === 'number' ? prevBuff.grade : 0;
+    if (curRank > prevRank || (curRank === prevRank && curGrade > prevGrade)) {
+      exclusiveWinner.set(grp, String(buff.id));
+    }
+  }
 
-    // Special Xiaer C2 heavy2 base multiplier factor (x1.15 in base multiplier zone)
-    if (typeof buff.baseMultFactorHeavy2 === 'number' && role === 'mainDps') {
+  for (const { buff, checked } of eligible) {
+    const id = String(buff.id);
+    const grp = typeof buff.mutuallyExclusiveGroup === 'string' ? buff.mutuallyExclusiveGroup : '';
+    if (grp && exclusiveWinner.get(grp) !== id) continue;
+
+    const injectModeRaw = buff.injectMode as string | undefined;
+    const scope = String(buff.scope ?? 'self');
+    const selectableElements = Array.isArray(buff.selectableElements)
+      ? (buff.selectableElements as ElementName[])
+      : undefined;
+
+    let maxStacks = typeof buff.maxStacks === 'number' ? buff.maxStacks : 1;
+    if (typeof buff.c1MaxStacks === 'number' && heroCfg.constellation >= 1) {
+      maxStacks = Math.max(maxStacks, buff.c1MaxStacks);
+    }
+    if (typeof buff.c4MaxStacks === 'number' && heroCfg.constellation >= 4) {
+      maxStacks = Math.max(maxStacks, buff.c4MaxStacks);
+    }
+    const stacks = Math.max(0, Math.min(maxStacks, checked.stacks ?? maxStacks));
+
+    // Unified scoped base-multiplier bonus (Xiaer C2, Peipei C6, Ruby C6, etc.)
+    const bmb = buff.baseMultBonus as
+      | {
+          factor?: number;
+          factorPerStack?: number;
+          skillIds?: string[];
+          segmentIds?: string[];
+          actionCategories?: string[];
+          groupIndices?: number[];
+          requiredAllTags?: string[];
+        }
+      | undefined;
+    if (bmb && (typeof bmb.factor === 'number' || typeof bmb.factorPerStack === 'number')) {
+      const factor =
+        typeof bmb.factorPerStack === 'number'
+          ? f32Add(1.0, f32Mul(bmb.factorPerStack, stacks))
+          : f32(bmb.factor ?? 1.0);
+      pushBaseMultByScope(
+        scope,
+        role,
+        {
+          factor,
+          ...(bmb.skillIds?.length ? { skillIds: bmb.skillIds } : {}),
+          ...(bmb.segmentIds?.length ? { segmentIds: bmb.segmentIds } : {}),
+          ...(bmb.actionCategories?.length ? { actionCategories: bmb.actionCategories } : {}),
+          ...(bmb.groupIndices?.length ? { groupIndices: bmb.groupIndices } : {}),
+          ...(bmb.requiredAllTags?.length ? { requiredAllTags: bmb.requiredAllTags } : {}),
+          sourceLabel: id,
+        },
+        heroPools,
+        hasHero,
+        team,
+        checked.targetRole,
+      );
+    } else if (typeof buff.baseMultFactorHeavy2 === 'number' && role === 'mainDps') {
+      // Legacy fallback when only baseMultFactorHeavy2 is set without baseMultBonus
       heroPools[role].xiaerHeavy2BaseFactor = f32Mul(
         heroPools[role].xiaerHeavy2BaseFactor,
         f32(buff.baseMultFactorHeavy2),
       );
     }
 
-    const injectMode: 'pct' | 'fixedAdd' = injectModeRaw === 'pct' ? 'pct' : 'fixedAdd';
-    const scope = String(buff.scope ?? 'self');
-    const reqTags = [
+    const baseReqTags = [
       ...((buff.requiredDamageTags as string[] | undefined) ?? []),
+      ...((buff.requiredTags as string[] | undefined) ?? []),
       ...((buff.actionTags as string[] | undefined) ?? []),
     ];
+    const baseScopeOpts: ModifierScopeOpts = {
+      requiredAllTags: buff.requiredAllTags as string[] | undefined,
+      requiredSkillIds: buff.requiredSkillIds as string[] | undefined,
+      requiredSegmentIds: buff.requiredSegmentIds as string[] | undefined,
+    };
 
     const skillLv =
       checked.level ??
       getHeroSkillLevelForSource(heroCfg, String(buff.sourceId ?? ''));
+
+    // Multi-effect buffs (effects[]) take precedence over top-level single attrId/value
+    if (Array.isArray(buff.effects) && buff.effects.length > 0) {
+      for (const rawEf of buff.effects as Array<Record<string, unknown>>) {
+        if (rawEf.requiresShield === true && team.hasShield === false) continue;
+        const efScope = String(rawEf.scope ?? scope);
+        const efInjectMode: 'pct' | 'fixedAdd' | 'baseAdd' =
+          rawEf.injectMode === 'pct'
+            ? 'pct'
+            : rawEf.injectMode === 'baseAdd'
+              ? 'baseAdd'
+              : 'fixedAdd';
+        const rawEfAttrs = Array.isArray(rawEf.attrIds)
+          ? (rawEf.attrIds as string[])
+          : rawEf.attrId
+            ? [String(rawEf.attrId)]
+            : [];
+        const efAttrIds = resolveSelectableAttrIds(
+          rawEfAttrs,
+          selectableElements,
+          checked.selectedElement,
+        );
+        if (efAttrIds.length === 0) continue;
+
+        const efStacks =
+          typeof rawEf.maxStacks === 'number'
+            ? Math.max(0, Math.min(rawEf.maxStacks, checked.stacks ?? rawEf.maxStacks))
+            : stacks;
+        const efVal =
+          typeof rawEf.valuePerStack === 'number'
+            ? f32Mul(rawEf.valuePerStack, efStacks)
+            : f32(typeof rawEf.value === 'number' ? rawEf.value : 0);
+
+        const efReqTags = [
+          ...((rawEf.requiredTags as string[] | undefined) ?? []),
+          ...((rawEf.actionTags as string[] | undefined) ?? []),
+        ];
+        const efScopeOpts: ModifierScopeOpts = {
+          requiredAllTags:
+            (rawEf.requiredAllTags as string[] | undefined) ?? baseScopeOpts.requiredAllTags,
+          requiredSkillIds:
+            (rawEf.requiredSkillIds as string[] | undefined) ?? baseScopeOpts.requiredSkillIds,
+          requiredSegmentIds:
+            (rawEf.requiredSegmentIds as string[] | undefined) ?? baseScopeOpts.requiredSegmentIds,
+        };
+
+        applyBuffByScope(
+          efScope,
+          role,
+          efAttrIds,
+          efInjectMode,
+          efVal,
+          efReqTags,
+          heroPools,
+          petPools,
+          enemyPool,
+          hasHero,
+          hasPet,
+          team,
+          id,
+          checked.targetRole,
+          efScopeOpts,
+        );
+      }
+      continue;
+    }
+
+    if (injectModeRaw === 'baseMult') continue;
+
+    const injectMode: 'pct' | 'fixedAdd' | 'baseAdd' =
+      injectModeRaw === 'pct' ? 'pct' : injectModeRaw === 'baseAdd' ? 'baseAdd' : 'fixedAdd';
 
     // Determine attribute(s) and value(s)
     if (buff.values && typeof buff.values === 'object') {
@@ -288,7 +520,7 @@ function applyHeroCatalogBuffs(
           [aId],
           injectMode,
           f32(v),
-          reqTags,
+          baseReqTags,
           heroPools,
           petPools,
           enemyPool,
@@ -297,30 +529,32 @@ function applyHeroCatalogBuffs(
           team,
           id,
           checked.targetRole,
+          baseScopeOpts,
         );
       }
       continue;
     }
 
-    const attrIds = Array.isArray(buff.attrIds)
+    const rawAttrIds = Array.isArray(buff.attrIds)
       ? (buff.attrIds as string[])
       : buff.attrId
         ? [String(buff.attrId)]
         : [];
+    const attrIds = resolveSelectableAttrIds(rawAttrIds, selectableElements, checked.selectedElement);
     if (attrIds.length === 0) continue;
 
     let val = 0;
     if (checked.customValue !== undefined) {
       val = checked.customValue;
     } else if (typeof buff.valuePerStack === 'number') {
-      let maxStacks = typeof buff.maxStacks === 'number' ? buff.maxStacks : 1;
-      if (typeof buff.c4MaxStacks === 'number' && heroCfg.constellation >= 4) {
-        maxStacks = buff.c4MaxStacks;
-      }
-      const stacks = Math.max(0, Math.min(maxStacks, checked.stacks ?? maxStacks));
-      val = f32Mul(buff.valuePerStack, stacks);
+      const perStack =
+        typeof buff.c2UpgradeValuePerStack === 'number' && heroCfg.constellation >= 2
+          ? buff.c2UpgradeValuePerStack
+          : buff.valuePerStack;
+      val = f32Mul(perStack, stacks);
     } else if (typeof buff.lv1Value === 'number' && typeof buff.lv11Value === 'number') {
-      val = interpolateSkillBuffValue(buff.lv1Value, buff.lv11Value, skillLv);
+      const baseVal = interpolateSkillBuffValue(buff.lv1Value, buff.lv11Value, skillLv);
+      val = maxStacks > 1 ? f32Mul(baseVal, stacks) : baseVal;
     } else if (typeof buff.value === 'number') {
       val = buff.value;
       if (typeof buff.c1UpgradeValue === 'number' && heroCfg.constellation >= 1) {
@@ -343,7 +577,7 @@ function applyHeroCatalogBuffs(
       attrIds,
       injectMode,
       val,
-      reqTags,
+      baseReqTags,
       heroPools,
       petPools,
       enemyPool,
@@ -352,7 +586,58 @@ function applyHeroCatalogBuffs(
       team,
       id,
       checked.targetRole,
+      baseScopeOpts,
     );
+
+    // Optional C4 extra per-stack effects (e.g. Ruby C4: +2% dmg per stack of 红温)
+    if (heroCfg.constellation >= 4 && Array.isArray(buff.c4ExtraEffectsPerStack)) {
+      for (const rawEf of buff.c4ExtraEffectsPerStack as Array<Record<string, unknown>>) {
+        if (rawEf.requiresShield === true && team.hasShield === false) continue;
+        const efScope = String(rawEf.scope ?? scope);
+        const efInjectMode: 'pct' | 'fixedAdd' | 'baseAdd' =
+          rawEf.injectMode === 'pct'
+            ? 'pct'
+            : rawEf.injectMode === 'baseAdd'
+              ? 'baseAdd'
+              : 'fixedAdd';
+        const efAttrIds = Array.isArray(rawEf.attrIds)
+          ? (rawEf.attrIds as string[])
+          : rawEf.attrId
+            ? [String(rawEf.attrId)]
+            : [];
+        if (efAttrIds.length === 0) continue;
+        const efVal =
+          typeof rawEf.valuePerStack === 'number'
+            ? f32Mul(rawEf.valuePerStack, stacks)
+            : f32(typeof rawEf.value === 'number' ? rawEf.value : 0);
+        const efReqTags = [
+          ...((rawEf.requiredTags as string[] | undefined) ?? []),
+          ...((rawEf.actionTags as string[] | undefined) ?? []),
+        ];
+        const efScopeOpts: ModifierScopeOpts = {
+          requiredAllTags: rawEf.requiredAllTags as string[] | undefined,
+          requiredSkillIds: rawEf.requiredSkillIds as string[] | undefined,
+          requiredSegmentIds: rawEf.requiredSegmentIds as string[] | undefined,
+        };
+        applyBuffByScope(
+          efScope,
+          role,
+          efAttrIds,
+          efInjectMode,
+          efVal,
+          efReqTags,
+          heroPools,
+          petPools,
+          enemyPool,
+          hasHero,
+          hasPet,
+          team,
+          id,
+          checked.targetRole,
+          efScopeOpts,
+        );
+      }
+    }
   }
 }
 

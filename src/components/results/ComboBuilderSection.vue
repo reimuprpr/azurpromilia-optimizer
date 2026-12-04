@@ -101,6 +101,7 @@ const selectedAddKey = ref<string>('');
 const draftCoopAccum = ref<number>(100000);
 
 // Standalone 9-element overdrive adder state
+const standaloneOverdriveExpanded = ref<boolean>(false);
 const standaloneAction = ref<StandaloneOdAction>('overdriveBurst');
 const standaloneElement = ref<ElementName>('火');
 const standaloneStacks = ref<number>(5);
@@ -616,79 +617,90 @@ function formatNum(val: number): string {
       </n-button>
     </div>
 
-    <!-- Req 3: Dedicated 9-Element Standalone Overdrive Adder -->
-    <div class="rounded-lg border border-amber-300/75 dark:border-amber-700/60 bg-amber-50/50 dark:bg-amber-950/20 p-2 space-y-2">
-      <div class="flex flex-wrap items-center justify-between gap-1.5">
-        <span class="text-[11px] font-semibold text-amber-900 dark:text-amber-200">
-          ⚡ 添加各属性超限伤害
+    <!-- Req 3: Dedicated 9-Element Standalone Overdrive Adder (collapsible disclosure to keep combo entries above the fold) -->
+    <div class="rounded-lg border border-amber-300/75 dark:border-amber-700/60 bg-amber-50/50 dark:bg-amber-950/20 overflow-hidden">
+      <button
+        type="button"
+        class="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 text-[11px] font-semibold text-amber-900 dark:text-amber-200 hover:bg-amber-100/60 dark:hover:bg-amber-950/40 transition-colors cursor-pointer"
+        :aria-expanded="standaloneOverdriveExpanded"
+        @click="standaloneOverdriveExpanded = !standaloneOverdriveExpanded"
+      >
+        <span>⚡ 添加独立 9 属性超限伤害 / 灼烧 / 周期伤</span>
+        <span class="text-[10px] font-normal opacity-80">
+          {{ standaloneOverdriveExpanded ? '收起 ▴' : '展开 ▾' }}
         </span>
-        <div class="flex flex-wrap items-center gap-1" role="group" aria-label="超限伤害类型">
+      </button>
+
+      <div v-if="standaloneOverdriveExpanded" class="px-2 pb-2 pt-1 border-t border-amber-300/50 dark:border-amber-800/50 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-1.5">
+          <div class="flex flex-wrap items-center gap-1" role="group" aria-label="超限伤害类型">
+            <button
+              v-for="act in STANDALONE_OD_ACTIONS"
+              :key="act.value"
+              type="button"
+              class="rounded border px-1.5 py-0.5 text-[10px] font-medium transition-colors cursor-pointer"
+              :class="
+                standaloneAction === act.value
+                  ? 'border-amber-500 bg-amber-500 text-white dark:bg-amber-600'
+                  : 'border-amber-300/70 bg-white/80 text-slate-700 hover:bg-amber-100 dark:border-amber-800/70 dark:bg-slate-900/70 dark:text-slate-300 dark:hover:bg-amber-950/50'
+              "
+              @click="selectStandaloneAction(act.value)"
+            >
+              {{ act.label }}
+            </button>
+          </div>
+        </div>
+
+        <!-- All 9 Elements Picker -->
+        <div class="flex flex-wrap items-center gap-1" role="group" aria-label="选择超限属性（9属性）">
           <button
-            v-for="act in STANDALONE_OD_ACTIONS"
-            :key="act.value"
+            v-for="el in NINE_ELEMENTS"
+            :key="el"
             type="button"
-            class="rounded border px-1.5 py-0.5 text-[10px] font-medium transition-colors cursor-pointer"
+            class="rounded border px-2 py-0.5 text-[11px] font-semibold transition-all cursor-pointer"
             :class="
-              standaloneAction === act.value
-                ? 'border-amber-500 bg-amber-500 text-white dark:bg-amber-600'
-                : 'border-amber-300/70 bg-white/80 text-slate-700 hover:bg-amber-100 dark:border-amber-800/70 dark:bg-slate-900/70 dark:text-slate-300 dark:hover:bg-amber-950/50'
+              standaloneElement === el
+                ? `${ELEMENT_BADGE_CLASSES[el]} ring-1 ring-amber-500 dark:ring-amber-400 shadow-sm`
+                : 'border-slate-200 bg-white/75 text-slate-600 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-300'
             "
-            @click="selectStandaloneAction(act.value)"
+            :aria-pressed="standaloneElement === el"
+            @click="selectStandaloneElement(el)"
           >
-            {{ act.label }}
+            {{ el }}
           </button>
         </div>
-      </div>
 
-      <!-- All 9 Elements Picker -->
-      <div class="flex flex-wrap items-center gap-1" role="group" aria-label="选择超限属性（9属性）">
-        <button
-          v-for="el in NINE_ELEMENTS"
-          :key="el"
-          type="button"
-          class="rounded border px-2 py-0.5 text-[11px] font-semibold transition-all cursor-pointer"
-          :class="
-            standaloneElement === el
-              ? `${ELEMENT_BADGE_CLASSES[el]} ring-1 ring-amber-500 dark:ring-amber-400 shadow-sm`
-              : 'border-slate-200 bg-white/75 text-slate-600 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-300'
-          "
-          :aria-pressed="standaloneElement === el"
-          @click="selectStandaloneElement(el)"
-        >
-          {{ el }}
-        </button>
-      </div>
-
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex flex-wrap items-center gap-2">
-          <div class="flex items-center gap-1">
-            <span class="text-[11px] text-slate-600 dark:text-slate-300">层数</span>
-            <n-input-number
-              v-model:value="standaloneStacks"
-              size="tiny"
-              class="w-[88px] tabular-nums"
-              :min="1"
-              :max="5"
-              aria-label="超限印记层数"
-            >
-              <template #suffix><span class="text-[10px]">层</span></template>
-            </n-input-number>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center gap-1">
+              <span class="text-[11px] text-slate-600 dark:text-slate-300">层数</span>
+              <n-input-number
+                v-model:value="standaloneStacks"
+                size="tiny"
+                class="w-[88px] tabular-nums"
+                :min="1"
+                :max="5"
+                aria-label="超限印记层数"
+              >
+                <template #suffix><span class="text-[10px]">层</span></template>
+              </n-input-number>
+            </div>
+            <div class="flex items-center gap-1">
+              <span class="text-[11px] text-slate-600 dark:text-slate-300">次数</span>
+              <n-input-number
+                v-model:value="standaloneCount"
+                size="tiny"
+                class="w-[84px] tabular-nums"
+                :min="1"
+                :max="99"
+                aria-label="超限触发次数"
+              />
+            </div>
           </div>
-          <div class="flex items-center gap-1">
-            <span class="text-[11px] text-slate-600 dark:text-slate-300">次数</span>
-            <n-input-number
-              v-model:value="standaloneCount"
-              size="tiny"
-              class="w-[84px] tabular-nums"
-              :min="1"
-              :max="99"
-              aria-label="超限触发次数"
-            />
-          </div>
+          <n-button size="tiny" type="warning" secondary @click="addStandaloneOverdrive">
+            + 添加{{ standaloneElement }}超限
+          </n-button>
         </div>
-        <n-button size="tiny" type="warning" secondary @click="addStandaloneOverdrive">
-          + 添加{{ standaloneElement }}超限
-        </n-button>
       </div>
     </div>
 

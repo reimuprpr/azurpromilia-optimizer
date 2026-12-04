@@ -87,17 +87,84 @@ export function evaluateCombo(
 }
 
 /**
+ * Collect distinct non-'无' damage elements present in a baseline ComboResult,
+ * ordered by descending expected damage share.
+ */
+export function collectDistinctComboElements(combo: ComboResult): ElementName[] {
+  const dmgByElem = new Map<ElementName, number>();
+  for (const item of combo.entries) {
+    const count = Math.max(0, item.entry.count);
+    if (count <= 0) continue;
+    const groups = item.single.perGroupResults ?? [];
+    for (const g of groups) {
+      if (g.element && g.element !== '无') {
+        dmgByElem.set(g.element, (dmgByElem.get(g.element) ?? 0) + g.expected * count);
+      }
+    }
+    if (item.single.triggeredOverdrive) {
+      for (const od of item.single.triggeredOverdrive) {
+        if (od.element && od.element !== '无') {
+          dmgByElem.set(od.element, (dmgByElem.get(od.element) ?? 0) + od.totalExpected * count);
+        }
+      }
+    }
+    if (
+      groups.length === 0 &&
+      item.entry.specialElement &&
+      item.entry.specialElement !== '无'
+    ) {
+      dmgByElem.set(
+        item.entry.specialElement,
+        (dmgByElem.get(item.entry.specialElement) ?? 0) + item.totalExpected,
+      );
+    }
+  }
+  return [...dmgByElem.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .map(([el]) => el);
+}
+
+/**
  * Compute marginal stat gains (+10% ATK, +5% CritRate, +10% CritDmg, +10% ElemDmg,
  * +50 Overdrive, +10% DefPen, +10% HP, +10% DEF) for a combo or single skill.
+ *
+ * Pass a single ElementName for legacy single-element evaluation (8 items),
+ * an array of ElementName for explicit multi-element evaluation, or `'auto'`
+ * to automatically evaluate every distinct non-'无' element present in `entries`.
  */
 export function computeMarginalGains(
   entries: readonly ComboEntry[],
   team: TeamConfig,
   enemy: EnemyConfig,
-  primaryElement: ElementName = '火',
+  primaryElementOrElements: ElementName | readonly ElementName[] | 'auto' = '火',
 ): MarginalGainItem[] {
   const baseline = evaluateCombo(entries, team, enemy);
   const baseExp = baseline.totalExpected;
+
+  let targetElements: ElementName[];
+  if (primaryElementOrElements === 'auto') {
+    const detected = collectDistinctComboElements(baseline);
+    targetElements = detected.length > 0 ? detected : ['火'];
+  } else if (Array.isArray(primaryElementOrElements)) {
+    const dedup = [...new Set(primaryElementOrElements.filter((e) => e && e !== '无'))];
+    targetElements = dedup.length > 0 ? dedup : ['火'];
+  } else {
+    targetElements = [primaryElementOrElements as ElementName];
+  }
+
+  const elemPerturbations = targetElements.map((el, idx) => ({
+    key: idx === 0 ? 'elemDmg10' : `elemDmg10:${el}`,
+    label: `${el}属伤 +10%`,
+    deltaDescription: `+10% ${el}属性伤害增幅`,
+    buff: {
+      id: `__marginal_elem10_${el}`,
+      name: `marginal elem ${el}`,
+      target: 'mainDps' as const,
+      attrId: ELEMENT_TO_DMG_ATTR[el],
+      injectMode: 'fixedAdd' as const,
+      value: 0.1,
+    },
+  }));
 
   const perturbations: Array<{
     key: string;
@@ -144,19 +211,7 @@ export function computeMarginalGains(
         value: 0.1,
       },
     },
-    {
-      key: 'elemDmg10',
-      label: `${primaryElement}属伤 +10%`,
-      deltaDescription: `+10% ${primaryElement}属性伤害增幅`,
-      buff: {
-        id: '__marginal_elem10',
-        name: 'marginal elem',
-        target: 'mainDps',
-        attrId: ELEMENT_TO_DMG_ATTR[primaryElement],
-        injectMode: 'fixedAdd',
-        value: 0.1,
-      },
-    },
+    ...elemPerturbations,
     {
       key: 'overdrive50',
       label: '超限强度 +50',

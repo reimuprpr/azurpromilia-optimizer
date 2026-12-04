@@ -499,5 +499,17 @@ export function resolveSkillActionTags(
   if (actionLabel.includes('跃击') || actionLabel.includes('下落')) {
     tags.add('下落攻击');
   }
+  if (actionLabel.includes('强化重击')) {
+    tags.add('强化重击');
+  }
+  if (actionLabel.includes('强化普攻') || actionLabel.includes('爆发普攻')) {
+    tags.add('强化普攻');
+  }
+  if (actionLabel.includes('追击')) {
+    tags.add('追击');
+  }
+  if (actionLabel.includes('派生重击') || actionLabel.includes('重击派生')) {
+    tags.add('派生重击');
+  }
   return [...tags];
 }

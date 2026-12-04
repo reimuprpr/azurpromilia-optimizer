@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { dataset, getHero } from '@/data/loader';
+import { dataset, getHero, getSkillConditionalBranches } from '@/data/loader';
 import {
+  buildEffectiveSkillGroupMap,
   buildSkillSegments,
   evaluateCombo,
   evaluateSingleSkill,
@@ -330,8 +331,8 @@ describe('Skill segments & Overdrive trigger metadata (all 23 heroes)', () => {
     expect(new Set(rubyLabels).size).toBe(rubyLabels.length);
 
     // 4. Fallback skills with missing hits preserve 'default' confidence instead of 'reconciled'
-    const anyseNormal = buildSkillSegments('112002', '11200201', 1, 0);
-    expect(anyseNormal.segments.find((s) => s.id === 'a1')?.hitCountConfidence).toBe('default');
+    const pengpengNormal = buildSkillSegments('101007', '10100701', 1, 0);
+    expect(pengpengNormal.segments.find((s) => s.id === 'a1')?.hitCountConfidence).toBe('default');
 
     // 5. Fire 6-tick burn scales preRound* identically by hitCount=6
     const fireTeam = makeTeamConfig('108001', 0);
@@ -368,5 +369,206 @@ describe('Skill segments & Overdrive trigger metadata (all 23 heroes)', () => {
     expect(sixTick.single.preRoundNonCrit).toBeCloseTo(oneTick.single.preRoundNonCrit * 6, 4);
     expect(sixTick.single.preRoundCrit).toBeCloseTo(oneTick.single.preRoundCrit * 6, 4);
     expect(sixTick.single.preRoundExpected).toBeCloseTo(oneTick.single.preRoundExpected * 6, 4);
+  });
+
+  it('reconciles 佩佩 (101008) 星决技/普攻/星携技 exact hit order, Lv1/Lv12 totals, synthetic parry, and conditional detonate branches', () => {
+    // 10100813 星决技 佩佩元气弹: #6 (75%×7 地) + #1 (250% 光) + #2 (300% 地) + #4 (125% 光) + #5 (125% 地)
+    // = 950% 地 + 375% 光 = 1325% (Lv1) -> 1995% 地 + 787.5% 光 = 2782.5% (Lv12); #3 引爆 excluded from base
+    const ultLv1 = buildSkillSegments('101008', '10100813', 1, 0);
+    const ultLv12 = buildSkillSegments('101008', '10100813', 12, 0);
+    const segLv1 = ultLv1.segments.find((s) => s.id === 'ultimate')!;
+    const segLv12 = ultLv12.segments.find((s) => s.id === 'ultimate')!;
+
+    expect(segLv1.groupIndices).toEqual([6, 1, 2, 4, 5]);
+    expect(segLv1.groupIndices).not.toContain(3);
+    expect(segLv1.groupHitCounts).toEqual({ 6: 7, 1: 1, 2: 1, 4: 1, 5: 1 });
+    expect(segLv1.hitCount).toBe(11);
+    expect(segLv1.totalMultiplier).toBeCloseTo(13.25, 5);
+    expect(segLv12.totalMultiplier).toBeCloseTo(27.825, 5);
+
+    // Split Earth vs Light at Lv12 via effective group map
+    const ultMap = buildEffectiveSkillGroupMap('101008', '10100813', 'ultimate', segLv12.groupIndices);
+    let earthLv12 = 0;
+    let lightLv12 = 0;
+    for (const idx of segLv12.groupIndices) {
+      const g = ultMap.get(idx)!;
+      const pct = (g.damagePercentByLevel[11] ?? 0) * (segLv12.groupHitCounts[idx] ?? 1);
+      if (g.damageElementalType === 3) earthLv12 += pct;
+      if (g.damageElementalType === 8) lightLv12 += pct;
+    }
+    expect(earthLv12).toBeCloseTo(1995, 5);
+    expect(lightLv12).toBeCloseTo(787.5, 5);
+
+    // 10100813 conditional detonate branch replaces #2 (630%) with #3 (1228.5% = 630% + 30% * 1995%)
+    const ultBranches = getSkillConditionalBranches('10100813');
+    expect(ultBranches).toHaveLength(1);
+    expect(ultBranches[0].id).toBe('branch-10100813-earth-detonate');
+    expect(ultBranches[0].groupReplacements).toEqual({ '2': 3 });
+
+    // 10100801 普攻 & 强化重击 (detonated #14/#17/#21/#27 excluded from base, bound to branch-10100801-eheavy-detonate)
+    const naLv1 = buildSkillSegments('101008', '10100801', 1, 0);
+    const naLv12 = buildSkillSegments('101008', '10100801', 12, 0);
+    const eheavyIds = ['eheavy_1', 'eheavy_2', 'eheavy_3', 'eheavy_4'];
+    const eheavySumLv1 = eheavyIds.reduce((s, id) => s + (naLv1.segments.find((x) => x.id === id)?.totalMultiplier ?? 0), 0);
+    const eheavySumLv12 = eheavyIds.reduce((s, id) => s + (naLv12.segments.find((x) => x.id === id)?.totalMultiplier ?? 0), 0);
+    expect(eheavySumLv1).toBeCloseTo(14.45, 5);
+    expect(eheavySumLv12).toBeCloseTo(30.345, 5);
+    for (const detIdx of [14, 17, 21, 27]) {
+      expect(naLv1.segments.some((s) => s.groupIndices.includes(detIdx))).toBe(false);
+    }
+    const naBranches = getSkillConditionalBranches('10100801');
+    expect(naBranches[0]?.groupReplacements).toEqual({ '13': 14, '16': 17, '20': 21, '26': 27 });
+
+    // 10100821 星携技: synthetic parry group -1 (120% Lv1 -> 252% Lv12)
+    const coopLv1 = buildSkillSegments('101008', '10100821', 1, 0);
+    const coopLv12 = buildSkillSegments('101008', '10100821', 12, 0);
+    const parryLv1 = coopLv1.segments.find((s) => s.id === 'parry')!;
+    const parryLv12 = coopLv12.segments.find((s) => s.id === 'parry')!;
+    expect(parryLv1.groupIndices).toEqual([-1]);
+    expect(parryLv1.totalMultiplier).toBeCloseTo(1.2, 5);
+    expect(parryLv12.totalMultiplier).toBeCloseTo(2.52, 5);
+    const parryMap = buildEffectiveSkillGroupMap('101008', '10100821', 'parry', parryLv1.groupIndices);
+    expect(parryMap.get(-1)?.damagePercentByLevel[0]).toBeCloseTo(120, 5);
+    expect(parryMap.get(-1)?.damagePercentByLevel[11]).toBeCloseTo(252, 5);
+
+    // End-to-end evaluateSkillSegments parity (base vs >=2 地 marks + synthetic parry)
+    const enemy = makeEnemyConfig();
+    const sumPerGroupMult = (perGroups?: Array<{ breakdown: { skillMult: number }; hitCount?: number }>) =>
+      (perGroups ?? []).reduce((acc, g) => acc + g.breakdown.skillMult * (g.hitCount ?? 1), 0);
+
+    const teamBase = makeTeamConfig('101008', 0);
+    const teamEarth2 = makeTeamConfig('101008', 0);
+    teamEarth2.tuning.marks = { 地: 2 };
+
+    const evalUltBase = evaluateSkillSegments({ heroId: '101008', skillId: '10100813', skillLevel: 12, team: teamBase, enemy });
+    const evalUltDet = evaluateSkillSegments({ heroId: '101008', skillId: '10100813', skillLevel: 12, team: teamEarth2, enemy });
+    expect(sumPerGroupMult(evalUltBase.segments[0].result.perGroupResults)).toBeCloseTo(27.825, 4);
+    expect(sumPerGroupMult(evalUltDet.segments[0].result.perGroupResults)).toBeCloseTo(33.81, 4);
+
+    const evalNaBase = evaluateSkillSegments({ heroId: '101008', skillId: '10100801', skillLevel: 12, team: teamBase, enemy });
+    const evalNaDet = evaluateSkillSegments({ heroId: '101008', skillId: '10100801', skillLevel: 12, team: teamEarth2, enemy });
+    expect(evalNaBase.summarySets.find((s) => s.id === 'eheavy_combo')?.totalMultiplier).toBeCloseTo(30.345, 4);
+    expect(evalNaDet.summarySets.find((s) => s.id === 'eheavy_combo')?.totalMultiplier).toBeCloseTo(34.02, 4);
+
+    const evalParry = evaluateSkillSegments({ heroId: '101008', skillId: '10100821', skillLevel: 12, team: teamBase, enemy });
+    const evalParrySeg = evalParry.segments.find((s) => s.segment.id === 'parry')!;
+    expect(evalParrySeg.result.expected).toBeGreaterThan(0);
+    expect(evalParrySeg.result.breakdown.skillMult).toBeCloseTo(2.52, 4);
+  });
+
+  it('fixes 西芙莉雅 (10700112) frozen scaling and reconciles all Pattern A/B/C/D hero overrides at Lv1 & Lv12', () => {
+    // 10700112 西芙莉雅 星鸣技: Lv1 155% -> Lv12 325.5% (must NOT stay frozen at 155%)
+    const xflLv1 = buildSkillSegments('107001', '10700112', 1, 0);
+    const xflLv12 = buildSkillSegments('107001', '10700112', 12, 0);
+    const xflSkill1 = xflLv1.segments.find((s) => s.id === 'skill')!;
+    const xflSkill12 = xflLv12.segments.find((s) => s.id === 'skill')!;
+    expect(xflSkill1.totalMultiplier).toBeCloseTo(1.55, 5);
+    expect(xflSkill12.totalMultiplier).toBeCloseTo(3.255, 5);
+    const xflEff = buildEffectiveSkillGroupMap('107001', '10700112', 'skill', xflSkill12.groupIndices);
+    const xflEffSum12 = xflSkill12.groupIndices.reduce(
+      (s, idx) => s + (xflEff.get(idx)?.damagePercentByLevel[11] ?? 0) * (xflSkill12.groupHitCounts[idx] ?? 1),
+      0,
+    );
+    expect(xflEffSum12).toBeCloseTo(325.5, 5);
+
+    const expectSeg = (heroId: string, skillId: string, segId: string, lv1Mult: number, lv12Mult: number) => {
+      const s1 = buildSkillSegments(heroId, skillId, 1, 0).segments.find((s) => s.id === segId);
+      const s12 = buildSkillSegments(heroId, skillId, 12, 0).segments.find((s) => s.id === segId);
+      expect(s1, `${skillId}.${segId} Lv1`).toBeDefined();
+      expect(s12, `${skillId}.${segId} Lv12`).toBeDefined();
+      expect(s1!.totalMultiplier, `${skillId}.${segId} Lv1 mult`).toBeCloseTo(lv1Mult, 4);
+      expect(s12!.totalMultiplier, `${skillId}.${segId} Lv12 mult`).toBeCloseTo(lv12Mult, 4);
+    };
+
+    // 蓝向子 (101014)
+    expectSeg('101014', '10101401', 'heavy', 0.6, 1.26);
+    expectSeg('101014', '10101412', 'skill', 1.35, 2.835);
+    expectSeg('101014', '10101412', 'coffin_lv3', 1.01, 2.121);
+    expectSeg('101014', '10101413', 'ultimate', 1.64, 3.444);
+    expectSeg('101014', '10101413', 'ultimate_coffin', 1.5, 3.15);
+
+    // 艾妮丝 (112002)
+    expectSeg('112002', '11200201', 'a3', 1.05, 2.205);
+    expectSeg('112002', '11200201', 'heavy', 0.66, 1.386);
+    expectSeg('112002', '11200201', 'heavy_2', 2.24, 4.704);
+    expectSeg('112002', '11200212', 'skill', 1.36, 2.856);
+    expectSeg('112002', '11200222', 'parry', 0.64, 1.344);
+
+    // 咪缇 (108003)
+    expectSeg('108003', '10800301', 'heavy_3', 2.36, 4.956);
+    expectSeg('108003', '10800313', 'ultimate', 3.4, 7.14);
+    expectSeg('108003', '10800313', 'ultimate_chain', 2.7, 5.67);
+    expectSeg('108003', '10800322', 'parry', 1.31, 2.751);
+
+    // 露露卡 (108002)
+    expectSeg('108002', '10800201', 'heavy_3', 2.4, 5.04);
+    expectSeg('108002', '10800212', 'skill', 1.6, 3.36);
+    expectSeg('108002', '10800213', 'ultimate', 1.5, 3.15);
+    expectSeg('108002', '10800213', 'summon_entry', 1.7, 3.57);
+    expectSeg('108002', '10800222', 'parry', 0.7, 1.47);
+
+    // 寒悠悠 (101003), 枫糖 (199008), 姬瑟贝露 (112001)
+    expectSeg('101003', '10100301', 'heavy_detonate', 0.75, 1.575);
+    expectSeg('101003', '10100322', 'counter', 0.9, 1.89);
+    expectSeg('199008', '19900813', 'ultimate', 2.8, 5.88);
+    expectSeg('199008', '19900813', 'ultimate_field', 2.0, 2.0); // genuinely fixed 200%
+    expectSeg('199008', '19900822', 'parry', 0.9, 1.89);
+    expectSeg('112001', '11200121', 'coop', 2.58, 5.418);
+  });
+
+  it('enforces roster-wide invariants: effective group map parity, no unintended frozen scaling, no double-counted 引爆', () => {
+    const allowedFixedSegments = new Set([
+      '19900801.true_dmg_proc',
+      '19900813.ultimate_field',
+    ]);
+
+    for (const hero of dataset.heroes) {
+      for (const skill of hero.skills) {
+        if (skill.id.endsWith('61') || skill.id.endsWith('62')) continue;
+        const lv1 = buildSkillSegments(hero.id, skill.id, 1, 0);
+        const lv12 = buildSkillSegments(hero.id, skill.id, 12, 0);
+        expect(lv1.segments.length).toBe(lv12.segments.length);
+
+        for (let i = 0; i < lv1.segments.length; i++) {
+          const s1 = lv1.segments[i];
+          const s12 = lv12.segments[i];
+          const key = `${skill.id}.${s1.id}`;
+
+          // 1. No unintended frozen scaling
+          if (!allowedFixedSegments.has(key)) {
+            expect(s12.totalMultiplier, `${key} should scale above Lv1`).toBeGreaterThan(s1.totalMultiplier);
+          }
+
+          // 2. Effective group map covers every groupIndex (positive native & negative synthetic) and sums identically
+          const effMap = buildEffectiveSkillGroupMap(hero.id, skill.id, s1.id, s1.groupIndices);
+          let effSum1 = 0;
+          let effSum12 = 0;
+          for (const idx of s1.groupIndices) {
+            const g = effMap.get(idx);
+            expect(g, `${key} group ${idx} missing in effectiveMap`).toBeDefined();
+            const cnt = s1.groupHitCounts[idx] ?? 1;
+            effSum1 += ((g!.damagePercentByLevel[0] ?? 0) / 100) * cnt;
+            effSum12 += ((g!.damagePercentByLevel[11] ?? 0) / 100) * cnt;
+          }
+          expect(effSum1, `${key} Lv1 effectiveMap sum`).toBeCloseTo(s1.totalMultiplier, 4);
+          expect(effSum12, `${key} Lv12 effectiveMap sum`).toBeCloseTo(s12.totalMultiplier, 4);
+
+          // 3. No double-counting of detonated ("引爆" excluding "未引爆") alongside non-detonated hits
+          const names = s1.groupIndices.map((idx) => skill.groups.find((g) => g.index === idx)?.names?.join('/') ?? '');
+          const hasDetonated = names.some((n) => n.includes('引爆') && !n.includes('未引爆'));
+          const hasNonDetonated = names.some((n) => n.length > 0 && (!n.includes('引爆') || n.includes('未引爆')));
+          expect(hasDetonated && hasNonDetonated, `${key} mixes 引爆 and base hits: ${names.join(' | ')}`).toBe(false);
+        }
+      }
+    }
+
+    // All 6 conditional branches are present and reference valid heroes/skills
+    const allBranches = getSkillConditionalBranches();
+    expect(allBranches.length).toBeGreaterThanOrEqual(6);
+    for (const br of allBranches) {
+      const hero = getHero(br.heroId);
+      expect(hero, `branch ${br.id} hero`).toBeDefined();
+      expect(hero!.skills.some((s) => s.id === br.skillId), `branch ${br.id} skill`).toBe(true);
+    }
   });
 });

@@ -1,14 +1,25 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { NCollapse, NCollapseItem, NTag } from 'naive-ui';
-import type {
-  CheckedBuffConfig,
-  CustomBuffInput,
-  KnownBugId,
-  TeamConfig,
-  TeamMemberRole,
-  TeamResolutionResult,
-  TuningConfig,
+import {
+  getAffix,
+  getHero,
+  getHeroTeamBuffCatalog,
+  getOverrides,
+  getSoul,
+  getSoulPassiveLevel,
+} from '@/data/loader';
+import {
+  computeHeroEquipAndSetStage2,
+  type CheckedBuffConfig,
+  type CustomBuffInput,
+  type ElementName,
+  type HeroBuildConfig,
+  type KnownBugId,
+  type TeamConfig,
+  type TeamMemberRole,
+  type TeamResolutionResult,
+  type TuningConfig,
 } from '@/engine';
 import ConversionBuffsSection from './ConversionBuffsSection.vue';
 import CatalogBuffsSection from './CatalogBuffsSection.vue';
@@ -24,6 +35,17 @@ const emit = defineEmits<{
   'update:teamConfig': [val: TeamConfig];
 }>();
 
+const CONDITIONAL_AFFIX_MIN_LV: Record<string, number> = {
+  '1001': 10,
+  '1003': 10,
+  '1007': 10,
+  '1020': 1,
+  '1022': 1,
+  '1023': 1,
+  '1024': 1,
+  '1025': 1,
+};
+
 const activeConversionsCount = computed(() => props.teamResolution.conversions.length);
 
 const activeTuningCount = computed(() => {
@@ -37,9 +59,166 @@ const activeTuningCount = computed(() => {
   return count;
 });
 
-const activeCatalogCount = computed(() =>
-  props.teamConfig.checkedBuffs.filter((b) => b.enabled && !b.id.startsWith('conv-')).length,
-);
+function hasEnabledBuff(ids: readonly string[], role?: TeamMemberRole): boolean {
+  const idSet = new Set(ids);
+  if (role) {
+    if (
+      props.teamConfig.checkedBuffs.some(
+        (b) => b.enabled && idSet.has(b.id) && b.sourceRole === role,
+      )
+    ) {
+      return true;
+    }
+  }
+  return props.teamConfig.checkedBuffs.some(
+    (b) => b.enabled && idSet.has(b.id) && (!role || !b.sourceRole),
+  );
+}
+
+const activeCatalogCount = computed(() => {
+  let count = 0;
+  const bc = getOverrides().buffCatalog as {
+    souls?: Array<{ soulId: string; isTeamSupportPassive?: boolean }>;
+    petAurasAndFactors?: {
+      notableFlatAndTraitAuras?: Array<{ petId: string; sourceId: string }>;
+      combatFactors?: Array<{ factorId: string; description: string }>;
+    };
+    combatFoodTemplates?: Array<{ variants: Array<{ foodId: string }> }>;
+  };
+  const heroCatalog = getHeroTeamBuffCatalog();
+  const soulCatalog = bc.souls ?? [];
+  const notableAuras = bc.petAurasAndFactors?.notableFlatAndTraitAuras ?? [];
+  const combatFactors = bc.petAurasAndFactors?.combatFactors ?? [];
+
+  const members: Array<{ role: TeamMemberRole; cfg: HeroBuildConfig | null }> = [
+    { role: 'mainDps', cfg: props.teamConfig.mainDps },
+    { role: 'teammate1', cfg: props.teamConfig.teammate1 },
+    { role: 'teammate2', cfg: props.teamConfig.teammate2 },
+  ];
+
+  for (const { role, cfg } of members) {
+    if (!cfg) continue;
+
+    // 1. Unlocked & enabled hero team buffs (non-conversion)
+    const heroEntry = heroCatalog.find((h) => h.heroId === cfg.heroId);
+    if (heroEntry) {
+      for (const buff of heroEntry.buffs) {
+        if (buff.injectMode === 'conversion') continue;
+        const gradeReq = buff.grade ?? 0;
+        if (gradeReq > 0 && cfg.constellation < gradeReq) continue;
+        if (hasEnabledBuff([buff.id], role)) count++;
+      }
+    }
+
+    // 2. Equipped 4pc sets & conditional affixes
+    const summary =
+      role === 'mainDps'
+        ? {
+            setCounts: props.teamResolution.mainDpsSetCounts,
+            affixLevels: props.teamResolution.mainDpsAffixLevels,
+          }
+        : computeHeroEquipAndSetStage2(cfg);
+
+    for (const [setId, pieces] of Object.entries(summary.setCounts)) {
+      if (pieces < 4) continue;
+      if (
+        hasEnabledBuff([setId, `set-${setId}`, `set-4pc-${setId}`], role) ||
+        props.teamConfig.conditionalStacks?.[setId] !== undefined
+      ) {
+        count++;
+      }
+    }
+
+    for (const [affixId, rawLv] of Object.entries(summary.affixLevels)) {
+      const minLv = CONDITIONAL_AFFIX_MIN_LV[affixId];
+      if (!minLv || rawLv <= 0) continue;
+      const affix = getAffix(affixId);
+      if (!affix) continue;
+      const lv = Math.min(affix.maxLevel, rawLv);
+      if (lv < minLv) continue;
+      if (
+        hasEnabledBuff([`affix-${affixId}`, affixId], role) ||
+        props.teamConfig.conditionalStacks?.[`affix-${affixId}`] !== undefined ||
+        props.teamConfig.conditionalStacks?.[affixId] !== undefined
+      ) {
+        count++;
+      }
+    }
+
+    // 3. Equipped profession-matched soul passives (conditional only)
+    if (cfg.soul && cfg.soul.activePassive !== false) {
+      const hero = getHero(cfg.heroId);
+      const soul = getSoul(cfg.soul.soulId);
+      if (
+        hero &&
+        soul &&
+        (soul.professionId === '0' ||
+          soul.professionId === '' ||
+          hero.professionId === soul.professionId)
+      ) {
+        const gradeIdx = Math.max(
+          0,
+          Math.min(soul.grades.length - 1, Math.trunc(cfg.soul.stage) - 1),
+        );
+        const gradeObj = soul.grades[gradeIdx];
+        const passiveLv = gradeObj ? getSoulPassiveLevel(gradeObj.id, gradeObj.level) : undefined;
+        if (gradeObj && passiveLv) {
+          const desc = passiveLv.description;
+          const soulMeta = soulCatalog.find((s) => s.soulId === soul.id);
+          const alwaysOn =
+            !soulMeta?.isTeamSupportPassive &&
+            !desc.includes('持续') &&
+            !desc.includes('时，') &&
+            !desc.includes('后，') &&
+            !desc.includes('拥有') &&
+            !desc.includes('获得');
+          if (!alwaysOn && hasEnabledBuff([`soul-${soul.id}`, soul.id, gradeObj.id], role)) {
+            count++;
+          }
+        }
+      }
+    }
+
+    // 4. Equipped pet notable auras & conditional combat factors
+    if (cfg.pet) {
+      for (const aura of notableAuras) {
+        if (aura.petId !== cfg.pet.petId) continue;
+        if (hasEnabledBuff([aura.sourceId, `${aura.petId}:${aura.sourceId}`], role)) {
+          count++;
+        }
+      }
+      for (const factorId of cfg.pet.factors) {
+        const cf = combatFactors.find((f) => f.factorId === factorId);
+        if (!cf) continue;
+        const alwaysOn =
+          !cf.description.includes('时，') &&
+          !cf.description.includes('后，') &&
+          !cf.description.includes('概率');
+        if (!alwaysOn && hasEnabledBuff([factorId], role)) {
+          count++;
+        }
+      }
+    }
+  }
+
+  // 5. Active combat foods
+  const seenFoodIds = new Set<string>();
+  for (const fam of bc.combatFoodTemplates ?? []) {
+    for (const v of fam.variants) {
+      if (seenFoodIds.has(v.foodId)) continue;
+      if (
+        props.teamConfig.checkedBuffs.some(
+          (b) => b.enabled && (b.id === v.foodId || b.id === `food-${v.foodId}`),
+        )
+      ) {
+        seenFoodIds.add(v.foodId);
+        count++;
+      }
+    }
+  }
+
+  return count;
+});
 
 function handleToggleBuff(payload: {
   id: string;
@@ -48,6 +227,7 @@ function handleToggleBuff(payload: {
   stacks?: number;
   level?: number;
   targetRole?: TeamMemberRole;
+  selectedElement?: ElementName | null;
   alsoDisableIds?: string[];
   enableSiblingIds?: string[];
   clearConditionalKey?: string;
@@ -88,6 +268,11 @@ function handleToggleBuff(payload: {
       ...(payload.level !== undefined ? { level: payload.level } : {}),
       ...(payload.targetRole !== undefined ? { targetRole: payload.targetRole } : {}),
     };
+    if (payload.selectedElement === null) {
+      delete entry.selectedElement;
+    } else if (payload.selectedElement !== undefined) {
+      entry.selectedElement = payload.selectedElement;
+    }
     if (idx >= 0) {
       nextChecked[idx] = entry;
     } else {
@@ -240,6 +425,7 @@ function handleUpdateCustomBuffs(customBuffs: CustomBuffInput[]) {
         </template>
         <TuningMatrixSection
           :tuning="teamConfig.tuning"
+          :main-dps-hero-id="teamConfig.mainDps.heroId"
           @update:tuning="handleUpdateTuning"
         />
       </n-collapse-item>

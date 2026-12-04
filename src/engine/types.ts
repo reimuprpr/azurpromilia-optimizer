@@ -1,4 +1,8 @@
-import type { VerificationStatus } from '@/data/types';
+import type {
+  HeroSkillGroup,
+  SkillConditionalBranch,
+  VerificationStatus,
+} from '@/data/types';
 
 export type BugMode = 'live' | 'fixed';
 export type PetMode = 'standard' | 'arena';
@@ -109,6 +113,8 @@ export interface CheckedBuffConfig {
   sourceRole?: TeamMemberRole;
   /** Optional explicit source role for partner-targeted buffs */
   targetRole?: TeamMemberRole;
+  /** Optional selected element for selectable-element buffs (e.g. Faranta C6, Moyin C4) */
+  selectedElement?: ElementName;
 }
 
 export interface CustomBuffInput {
@@ -179,6 +185,8 @@ export interface SkillOverrideInput {
   groupMultipliers?: Record<number, number>;
   totalMultiplier?: number;
   xiaerHeavy2Tier?: 'lt2Marks' | 'ge2Marks_no8sTag' | 'ge2Marks_with8sTag';
+  /** Per-branch conditional overrides keyed by SkillConditionalBranch.id ('auto' | 'on' | 'off' | choiceValue) */
+  conditionalBranches?: Record<string, 'auto' | 'on' | 'off' | string>;
   skillLevel?: number;
 }
 
@@ -287,22 +295,83 @@ export interface ConversionEvalResult {
   isUiIconSwapped?: boolean;
 }
 
+/** Optional extra scoping context when matching Stage 3 modifiers */
+export interface ModifierMatchContext {
+  skillId?: string;
+  segmentId?: string;
+}
+
 /** Tagged Stage 3 modifier entry */
 export interface TaggedModifier {
   attrId: string;
   injectMode: 'pct' | 'fixedAdd' | 'baseAdd';
   value: number;
-  /** Empty array = global (matches any action); non-empty = matches if intersection != empty */
+  /** Empty array = global (matches any action); non-empty = OR match (intersects actionTags) */
   requiredTags: string[];
+  /** Optional AND tags: every tag here must be present in actionTags */
+  requiredAllTags?: string[];
+  /** Optional skill ID scope: matches only if context.skillId is in list */
+  requiredSkillIds?: string[];
+  /** Optional segment ID scope: matches only if context.segmentId is in list */
+  requiredSegmentIds?: string[];
+  sourceLabel?: string;
+}
+
+/** Scoped base-multiplier zone modifier (e.g. Xiaer C2 x1.15, Peipei C6 x1.35) */
+export interface BaseMultModifier {
+  factor: number;
+  skillIds?: string[];
+  segmentIds?: string[];
+  actionCategories?: string[];
+  groupIndices?: number[];
+  requiredAllTags?: string[];
   sourceLabel?: string;
 }
 
 export interface ScopedStage3Pool {
   modifiers: TaggedModifier[];
-  /** Special hero base multiplier factor (e.g. Xiaer C2 1.15x on heavy2) */
+  /** Legacy Xiaer C2 heavy2 base multiplier factor (kept for backward compatibility) */
   xiaerHeavy2BaseFactor: number;
+  /** Generic scoped base-multiplier modifiers applied directly to skillMult in base multiplier zone */
+  baseMultModifiers: BaseMultModifier[];
   /** Special independent damage multiplier (default 1.0) */
   specialIndepMult: number;
+}
+
+export interface SkillConditionalBranchState {
+  branch: SkillConditionalBranch;
+  mode: 'toggle' | 'choice';
+  /** Whether autoCondition is currently met by teamConfig / heroCfg */
+  autoTriggered: boolean;
+  /** Effective active boolean (true when toggle is active or non-default choice is active) */
+  active: boolean;
+  /** Effective choice value for choice-mode branches, else null */
+  selectedChoice: string | null;
+  /** Current override mode ('auto' | 'on' | 'off' | choiceValue) */
+  overrideValue: string;
+  /** Human-readable live status description (e.g. mark counts & trigger state) */
+  statusText: string;
+}
+
+export interface ResolvedEffectiveSkillGroup {
+  group: HeroSkillGroup;
+  hitCount: number;
+  element: ElementName;
+  actionTags: string[];
+  /** Base multiplier BEFORE baseMultModifiers (decimal ratio, e.g. 5.85 for 585%) */
+  baseMult: number;
+  /** Combined base-multiplier-zone factor (e.g. 1.15, 1.35; 1.0 if none) */
+  baseMultFactor: number;
+  /** Effective multiplier AFTER baseMultModifiers */
+  effectiveMult: number;
+  isSynthetic: boolean;
+  replacedFromGroupIndex?: number;
+  appliedBranchIds: string[];
+}
+
+export interface ResolvedEffectiveSkillGroupsResult {
+  groups: ResolvedEffectiveSkillGroup[];
+  branchStates: SkillConditionalBranchState[];
 }
 
 export interface TeamResolutionResult {
@@ -360,6 +429,12 @@ export interface DamageGroupResult {
   element: ElementName;
   /** Resolved hit count multiplied into this group's nonCrit/crit/expected/poise */
   hitCount?: number;
+  /** True when synthesized from SkillSegmentOverrideEntry.syntheticHits */
+  isSynthetic?: boolean;
+  /** Combined base-multiplier-zone factor applied to this group (when != 1) */
+  baseMultFactor?: number;
+  /** Conditional branch IDs that modified or added this group */
+  appliedBranchIds?: string[];
   nonCrit: number;
   crit: number;
   expected: number;

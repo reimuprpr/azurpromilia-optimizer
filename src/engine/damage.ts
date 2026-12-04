@@ -1,4 +1,22 @@
-import { getEnemy, getEnemyStatsAtLevel, getHero, getOverrides, getPet } from '@/data/loader';
+import {
+  getEnemy,
+  getEnemyStatsAtLevel,
+  getHero,
+  getOverrides,
+  getPet,
+  getSkillConditionalBranches,
+  getSkillSegmentOverride,
+} from '@/data/loader';
+import type {
+  HeroData,
+  HeroSkillData,
+  HeroSkillGroup,
+  PetBattleSkill,
+  PetSkillGroup,
+  SkillConditionalAutoCondition,
+  SkillConditionalBranch,
+  SkillConditionalChoiceOption,
+} from '@/data/types';
 import { resolveStage3Attribute } from './attributes';
 import {
   ARENA_COUNTER_UNIT,
@@ -39,7 +57,11 @@ import {
   pctToRatio,
   truncToZero,
 } from './math';
-import { resolveComboEntryOverdrivePlan } from './segment-catalog';
+import {
+  buildEffectiveSkillGroupMap,
+  findSkillSegmentOverrideDef,
+  resolveComboEntryOverdrivePlan,
+} from './segment-catalog';
 import { createEmptyPool } from './team-buffs';
 import type {
   AttrMap,
@@ -49,9 +71,15 @@ import type {
   DamageTrack,
   ElementName,
   EnemyConfig,
+  HeroBuildConfig,
+  ModifierMatchContext,
   MultiplierBreakdown,
   PetMode,
+  ResolvedEffectiveSkillGroup,
+  ResolvedEffectiveSkillGroupsResult,
   ScopedStage3Pool,
+  SkillConditionalBranchState,
+  SkillOverrideInput,
   SkillSegmentOverdriveEval,
   TeamConfig,
   TeamMemberRole,
@@ -841,22 +869,23 @@ function getGeneralDmgBonus3(
   stage2: AttrMap,
   pool: ScopedStage3Pool,
   actionTags: readonly string[],
+  ctx?: ModifierMatchContext,
 ): number {
-  let gen = resolveStage3Attribute(ATTR_ID.GEN_DMG_BONUS, stage2[ATTR_ID.GEN_DMG_BONUS] ?? 0, pool, actionTags);
+  let gen = resolveStage3Attribute(ATTR_ID.GEN_DMG_BONUS, stage2[ATTR_ID.GEN_DMG_BONUS] ?? 0, pool, actionTags, false, ctx);
   if (actionTags.includes('普攻')) {
-    gen = f32Add(gen, resolveStage3Attribute(ATTR_ID.NORMAL_DMG_BONUS, stage2[ATTR_ID.NORMAL_DMG_BONUS] ?? 0, pool, actionTags));
+    gen = f32Add(gen, resolveStage3Attribute(ATTR_ID.NORMAL_DMG_BONUS, stage2[ATTR_ID.NORMAL_DMG_BONUS] ?? 0, pool, actionTags, false, ctx));
   }
   if (actionTags.includes('重击')) {
-    gen = f32Add(gen, resolveStage3Attribute(ATTR_ID.HEAVY_DMG_BONUS, stage2[ATTR_ID.HEAVY_DMG_BONUS] ?? 0, pool, actionTags));
+    gen = f32Add(gen, resolveStage3Attribute(ATTR_ID.HEAVY_DMG_BONUS, stage2[ATTR_ID.HEAVY_DMG_BONUS] ?? 0, pool, actionTags, false, ctx));
   }
   if (actionTags.includes('星鸣技')) {
-    gen = f32Add(gen, resolveStage3Attribute(ATTR_ID.SKILL_DMG_BONUS, stage2[ATTR_ID.SKILL_DMG_BONUS] ?? 0, pool, actionTags));
+    gen = f32Add(gen, resolveStage3Attribute(ATTR_ID.SKILL_DMG_BONUS, stage2[ATTR_ID.SKILL_DMG_BONUS] ?? 0, pool, actionTags, false, ctx));
   }
   if (actionTags.includes('下落攻击')) {
-    gen = f32Add(gen, resolveStage3Attribute(ATTR_ID.PLUNGE_DMG_BONUS, stage2[ATTR_ID.PLUNGE_DMG_BONUS] ?? 0, pool, actionTags));
+    gen = f32Add(gen, resolveStage3Attribute(ATTR_ID.PLUNGE_DMG_BONUS, stage2[ATTR_ID.PLUNGE_DMG_BONUS] ?? 0, pool, actionTags, false, ctx));
   }
   if (actionTags.includes('星决技')) {
-    gen = f32Add(gen, resolveStage3Attribute(ATTR_ID.ULT_DMG_BONUS, stage2[ATTR_ID.ULT_DMG_BONUS] ?? 0, pool, actionTags));
+    gen = f32Add(gen, resolveStage3Attribute(ATTR_ID.ULT_DMG_BONUS, stage2[ATTR_ID.ULT_DMG_BONUS] ?? 0, pool, actionTags, false, ctx));
   }
   return gen;
 }
@@ -908,8 +937,8 @@ export function evaluateComboEntryDamage(
 
   const baseRes = evaluateHeroSkillAction(
     entry,
-    heroCfg.heroId,
-    heroCfg.level,
+    heroCfg,
+    teamConfig,
     heroSnap.stage2,
     teamRes.heroPools[role],
     enemySnap,
@@ -1066,40 +1095,51 @@ function resolveEnemyStage3ForHit(
   actionTags: readonly string[],
   enemySnap: ResolvedEnemySnapshot,
   enemyPool: ScopedStage3Pool,
+  ctx?: ModifierMatchContext,
 ) {
-  const def3 = resolveStage3Attribute(ATTR_ID.DEF, enemySnap.baseDef, enemyPool, actionTags);
+  const def3 = resolveStage3Attribute(ATTR_ID.DEF, enemySnap.baseDef, enemyPool, actionTags, false, ctx);
   const resAttrId = ELEMENT_TO_RES_ATTR[element];
   const elemRes3 = resolveStage3Attribute(
     resAttrId,
     enemySnap.elementResOverrides[element] ?? 0,
     enemyPool,
     actionTags,
+    false,
+    ctx,
   );
   const genDmgRed3 = resolveStage3Attribute(
     ATTR_ID.GEN_DMG_RED,
     enemySnap.genericDmgRedOverride,
     enemyPool,
     actionTags,
+    false,
+    ctx,
   );
-  const critRed3 = resolveStage3Attribute(ATTR_ID.CRIT_RED, enemySnap.critResOverride, enemyPool, actionTags);
-  const critDmgRed3 = resolveStage3Attribute(ATTR_ID.CRIT_DMG_RED, enemySnap.critDmgRedOverride, enemyPool, actionTags);
+  const critRed3 = resolveStage3Attribute(ATTR_ID.CRIT_RED, enemySnap.critResOverride, enemyPool, actionTags, false, ctx);
+  const critDmgRed3 = resolveStage3Attribute(ATTR_ID.CRIT_DMG_RED, enemySnap.critDmgRedOverride, enemyPool, actionTags, false, ctx);
   const extraBaseBreakVuln3 = resolveStage3Attribute(
     ATTR_ID.BREAK_VULN_BASE,
     enemySnap.baseBreakVulnBonus,
     enemyPool,
     actionTags,
+    false,
+    ctx,
   );
   const nonOdBreakVuln3 = resolveStage3Attribute(
     ATTR_ID.NON_OD_BREAK_VULN,
     enemySnap.nonOdBreakVuln,
     enemyPool,
     actionTags,
+    false,
+    ctx,
   );
   const genericBreakRecvEff3 = resolveStage3Attribute(
     ATTR_ID.RECV_BREAK_EFF,
     enemySnap.genericBreakRecvEffOverride,
     enemyPool,
     actionTags,
+    false,
+    ctx,
   );
   const elemBreakAttr = ELEMENT_TO_WEAKNESS_BREAK_ATTR[element];
   const elemBreakRecvEff3 = resolveStage3Attribute(
@@ -1107,6 +1147,8 @@ function resolveEnemyStage3ForHit(
     enemySnap.elemBreakRecvEffOverrides[element] ?? 1.0,
     enemyPool,
     actionTags,
+    false,
+    ctx,
   );
   return {
     def3,
@@ -1382,15 +1424,579 @@ function evaluateSpecialComboAction(
   };
 }
 
+interface XiaerHeavy2LevelSpec {
+  level: number;
+  heavy2Hit3_lt2Marks: number;
+  heavy2Hit3_ge2Marks_no8sTag: number;
+  heavy2Hit3_ge2Marks_with8sTag: number;
+}
+
+interface XiaerHeavy2OverrideSpec {
+  heroId: string;
+  skillId: string;
+  levels: XiaerHeavy2LevelSpec[];
+}
+
+function evaluateAutoCondition(
+  cond: SkillConditionalAutoCondition | undefined,
+  team: TeamConfig,
+  heroCfg: HeroBuildConfig,
+): { met: boolean; detailParts: string[] } {
+  if (!cond) return { met: false, detailParts: [] };
+  let met = true;
+  const detailParts: string[] = [];
+
+  if (cond.anyOfMarks && cond.anyOfMarks.length > 0) {
+    const marks = team.tuning.marks ?? {};
+    const anyMet = cond.anyOfMarks.some((req) => (marks[req.element] ?? 0) >= req.min);
+    if (!anyMet) met = false;
+    detailParts.push(
+      cond.anyOfMarks.map((req) => `${req.element}印记 ${marks[req.element] ?? 0}/${req.min}`).join(' 或 '),
+    );
+  }
+
+  if (cond.allOfMarks && cond.allOfMarks.length > 0) {
+    const marks = team.tuning.marks ?? {};
+    const allMet = cond.allOfMarks.every((req) => (marks[req.element] ?? 0) >= req.min);
+    if (!allMet) met = false;
+    detailParts.push(
+      cond.allOfMarks.map((req) => `${req.element}印记 ${marks[req.element] ?? 0}/${req.min}`).join(' 且 '),
+    );
+  }
+
+  if (typeof cond.minConstellation === 'number') {
+    const cMet = heroCfg.constellation >= cond.minConstellation;
+    if (!cMet) met = false;
+    detailParts.push(`定弦 C${heroCfg.constellation}/C${cond.minConstellation}`);
+  }
+
+  if (cond.requiresShield === true) {
+    const sMet = team.hasShield !== false;
+    if (!sMet) met = false;
+    detailParts.push(sMet ? '护盾生效' : '需护盾');
+  }
+
+  return { met, detailParts };
+}
+
+/**
+ * Evaluate live auto-trigger & override state for a single SkillConditionalBranch.
+ * Shared by damage.ts, optimizer/solver.ts, and SkillResultCards.vue.
+ */
+export function evaluateSkillConditionalBranchState(
+  branch: SkillConditionalBranch,
+  team: TeamConfig,
+  heroCfg: HeroBuildConfig,
+  override?: SkillOverrideInput,
+): SkillConditionalBranchState {
+  const mode: 'toggle' | 'choice' =
+    branch.mode ?? (branch.choices && branch.choices.length > 0 ? 'choice' : 'toggle');
+  const rawOverride = override?.conditionalBranches?.[branch.id];
+
+  if (mode === 'choice' && branch.choices && branch.choices.length > 0) {
+    const defaultVal = branch.defaultChoice ?? branch.choices[0].value;
+    let autoChoice = defaultVal;
+    let autoTriggered = false;
+    let autoDetail = '';
+
+    for (const ch of branch.choices) {
+      if (ch.autoCondition) {
+        const ev = evaluateAutoCondition(ch.autoCondition, team, heroCfg);
+        if (ev.detailParts.length > 0) {
+          autoDetail = ev.detailParts.join(' · ');
+        }
+        if (ev.met) {
+          autoChoice = ch.value;
+          autoTriggered = true;
+        }
+      }
+    }
+
+    let overrideValue = rawOverride ?? 'auto';
+    let selectedChoice = autoChoice;
+
+    if (rawOverride && rawOverride !== 'auto' && branch.choices.some((c) => c.value === rawOverride)) {
+      selectedChoice = rawOverride;
+      overrideValue = rawOverride;
+    } else if (
+      (!rawOverride || rawOverride === 'auto') &&
+      override?.xiaerHeavy2Tier
+    ) {
+      const legacyMatch = branch.choices.find((c) => c.xiaerHeavy2Tier === override.xiaerHeavy2Tier);
+      if (legacyMatch) {
+        selectedChoice = legacyMatch.value;
+        overrideValue = legacyMatch.value;
+      }
+    }
+
+    const chosenOpt = branch.choices.find((c) => c.value === selectedChoice);
+    const chosenLabel = chosenOpt?.label ?? selectedChoice;
+    const statusText =
+      overrideValue !== 'auto'
+        ? `${autoDetail ? `${autoDetail} · ` : ''}手动档位：${chosenLabel}`
+        : `${autoDetail ? `${autoDetail} → ` : ''}${chosenLabel}`;
+
+    return {
+      branch,
+      mode: 'choice',
+      autoTriggered,
+      active: selectedChoice !== defaultVal,
+      selectedChoice,
+      overrideValue,
+      statusText,
+    };
+  }
+
+  // Toggle mode
+  const autoEval = branch.autoCondition
+    ? evaluateAutoCondition(branch.autoCondition, team, heroCfg)
+    : { met: Boolean(branch.defaultActive), detailParts: [] };
+  const overrideValue = rawOverride === 'on' || rawOverride === 'off' ? rawOverride : 'auto';
+  const active =
+    overrideValue === 'on'
+      ? true
+      : overrideValue === 'off'
+        ? false
+        : autoEval.met;
+  const prefix = autoEval.detailParts.length > 0 ? autoEval.detailParts.join(' · ') : '';
+  const statusText =
+    overrideValue === 'on'
+      ? `${prefix ? `${prefix} · ` : ''}已强制触发`
+      : overrideValue === 'off'
+        ? `${prefix ? `${prefix} · ` : ''}已强制关闭`
+        : `${prefix ? `${prefix} → ` : ''}${active ? '自动触发' : '未触发'}`;
+
+  return {
+    branch,
+    mode: 'toggle',
+    autoTriggered: autoEval.met,
+    active,
+    selectedChoice: null,
+    overrideValue,
+    statusText,
+  };
+}
+
+/**
+ * List & evaluate all SkillConditionalBranches applicable to a hero skill (optionally filtered by segmentId).
+ */
+export function resolveSkillConditionalBranchesForEntry(
+  heroId: string,
+  skillId: string,
+  segmentId: string | undefined,
+  team: TeamConfig,
+  heroCfg: HeroBuildConfig,
+  override?: SkillOverrideInput,
+): SkillConditionalBranchState[] {
+  const branches = getSkillConditionalBranches(skillId).filter((b) => {
+    if (b.heroId !== heroId) return false;
+    if (segmentId && b.segmentIds && b.segmentIds.length > 0) {
+      return b.segmentIds.includes(segmentId);
+    }
+    return true;
+  });
+  return branches.map((b) => evaluateSkillConditionalBranchState(b, team, heroCfg, override));
+}
+
+/**
+ * Resolve combined base-multiplier-zone factor (e.g. Xiaer C2 x1.15, Peipei C6 x1.35)
+ * for a specific skill group from a ScopedStage3Pool.
+ */
+export function resolveBaseMultFactorForGroup(
+  pool: ScopedStage3Pool,
+  skillId: string,
+  segmentId: string | undefined,
+  groupIndex: number,
+  actionTags: readonly string[],
+): number {
+  let factor = 1.0;
+
+  for (let i = 0; i < pool.baseMultModifiers.length; i++) {
+    const mod = pool.baseMultModifiers[i];
+    if (mod.skillIds && mod.skillIds.length > 0 && !mod.skillIds.includes(skillId)) {
+      continue;
+    }
+
+    if (mod.segmentIds && mod.segmentIds.length > 0) {
+      if (segmentId) {
+        if (!mod.segmentIds.includes(segmentId)) continue;
+      } else if (mod.groupIndices && mod.groupIndices.length > 0) {
+        if (!mod.groupIndices.includes(groupIndex)) continue;
+      }
+    } else if (mod.groupIndices && mod.groupIndices.length > 0) {
+      if (!mod.groupIndices.includes(groupIndex)) continue;
+    }
+
+    if (
+      mod.actionCategories &&
+      mod.actionCategories.length > 0 &&
+      !mod.actionCategories.some((cat) => actionTags.includes(cat))
+    ) {
+      continue;
+    }
+
+    if (
+      mod.requiredAllTags &&
+      mod.requiredAllTags.length > 0 &&
+      !mod.requiredAllTags.every((t) => actionTags.includes(t))
+    ) {
+      continue;
+    }
+
+    factor = f32Mul(factor, f32(mod.factor));
+  }
+
+  // Legacy Xiaer C2 fallback when xiaerHeavy2BaseFactor was populated directly
+  if (
+    pool.xiaerHeavy2BaseFactor !== 1.0 &&
+    skillId === '10900201' &&
+    (groupIndex === 25 || groupIndex === 26 || groupIndex === 27 || groupIndex === 30 || groupIndex === 31)
+  ) {
+    factor = f32Mul(factor, f32(pool.xiaerHeavy2BaseFactor));
+  }
+
+  return factor;
+}
+
+/**
+ * Shared hero skill group resolution used by BOTH damage.ts and optimizer/solver.ts
+ * to guarantee 100% bit-for-bit parity on:
+ * - group ordering (preserving entry.groupIndices order)
+ * - syntheticHits & scaleFromSkillId / scalePerLvOverride (via buildEffectiveSkillGroupMap)
+ * - skillConditionalBranches (groupReplacements, extraGroupIndices, choice overrides, auto marks/constellation)
+ * - scoped baseMultModifiers (Xiaer C2, Peipei C6, Ruby C6, etc.)
+ * - hitCount fallback (entry.groupHitCounts -> branch extraGroupHitCounts -> g.hitCount -> 1)
+ */
+export function resolveEffectiveSkillGroups(
+  hero: HeroData,
+  skill: HeroSkillData,
+  entry: ComboEntry,
+  lvIdx: number,
+  team: TeamConfig,
+  heroCfg: HeroBuildConfig,
+  pool: ScopedStage3Pool,
+): ResolvedEffectiveSkillGroupsResult {
+  const groupMap = buildEffectiveSkillGroupMap(hero.id, skill.id, entry.segmentId, entry.groupIndices);
+  const segBlock = getSkillSegmentOverride(skill.id);
+  const segDef = findSkillSegmentOverrideDef(skill.id, entry.segmentId, entry.groupIndices);
+  const explicitIndices = Boolean(entry.groupIndices && entry.groupIndices.length > 0);
+
+  let workingIndices: number[] = [];
+  if (explicitIndices) {
+    workingIndices = [...entry.groupIndices!];
+  } else if (segDef) {
+    workingIndices = [...segDef.groupIndices];
+    if (segDef.syntheticHits && segDef.syntheticHits.length > 0) {
+      for (const [idx] of groupMap.entries()) {
+        if (idx < 0 && !workingIndices.includes(idx)) {
+          workingIndices.push(idx);
+        }
+      }
+    }
+  } else {
+    workingIndices = skill.groups
+      .filter((g) => g.damageType !== 12 && g.damageType !== 8 && g.damageType !== 5)
+      .map((g) => g.index);
+  }
+
+  const allSkillBranches = getSkillConditionalBranches(skill.id).filter((b) => b.heroId === hero.id);
+  const branchStates: SkillConditionalBranchState[] = [];
+  const replacedFromMap = new Map<number, number>();
+  const branchAppliedByGroup = new Map<number, string[]>();
+  const extraHitCounts = new Map<number, number>();
+  const lv1PctOverrides = new Map<number, number>();
+  const inactiveReplacementTargets = new Set<number>();
+  let choiceXiaerTier: SkillOverrideInput['xiaerHeavy2Tier'] | undefined;
+
+  const pushBranchTag = (gi: number, branchId: string) => {
+    const arr = branchAppliedByGroup.get(gi);
+    if (arr) {
+      if (!arr.includes(branchId)) arr.push(branchId);
+    } else {
+      branchAppliedByGroup.set(gi, [branchId]);
+    }
+  };
+
+  for (const branch of allSkillBranches) {
+    const hasSegScope = Boolean(branch.segmentIds && branch.segmentIds.length > 0);
+    let matchesSegmentStrictly = !hasSegScope;
+    let matchesByGroupOverlap = !hasSegScope;
+
+    if (hasSegScope) {
+      if (entry.segmentId) {
+        matchesSegmentStrictly = branch.segmentIds!.includes(entry.segmentId);
+        matchesByGroupOverlap = matchesSegmentStrictly;
+      } else {
+        // Check if workingIndices matches the full base indices of any target segment
+        if (segBlock) {
+          for (const targetSegId of branch.segmentIds!) {
+            const tSeg = segBlock.segments.find((s) => s.id === targetSegId);
+            if (
+              tSeg &&
+              tSeg.groupIndices.length > 0 &&
+              tSeg.groupIndices.every((gi) => workingIndices.includes(gi))
+            ) {
+              matchesSegmentStrictly = true;
+              matchesByGroupOverlap = true;
+              break;
+            }
+          }
+        }
+        // For replacements or per-group Lv1 overrides (NOT extraGroupIndices), also allow overlap
+        if (!matchesByGroupOverlap) {
+          if (branch.groupReplacements) {
+            for (const k of Object.keys(branch.groupReplacements)) {
+              if (workingIndices.includes(Number(k))) {
+                matchesByGroupOverlap = true;
+                break;
+              }
+            }
+          }
+          if (!matchesByGroupOverlap && branch.choices) {
+            for (const ch of branch.choices) {
+              if (ch.groupLv1PctOverrides) {
+                for (const k of Object.keys(ch.groupLv1PctOverrides)) {
+                  if (workingIndices.includes(Number(k))) {
+                    matchesByGroupOverlap = true;
+                    break;
+                  }
+                }
+              }
+              if (matchesByGroupOverlap) break;
+            }
+          }
+        }
+      }
+    }
+
+    if (!matchesSegmentStrictly && !matchesByGroupOverlap) continue;
+
+    const st = evaluateSkillConditionalBranchState(branch, team, heroCfg, entry.override);
+    branchStates.push(st);
+
+    let replacements: Record<string, number> | undefined;
+    let extras: number[] | undefined;
+    let extraHits: Record<string, number> | undefined;
+    let lv1Ovs: Record<string, number> | undefined;
+
+    if (st.mode === 'choice' && branch.choices) {
+      const chosen: SkillConditionalChoiceOption | undefined = branch.choices.find(
+        (c) => c.value === st.selectedChoice,
+      );
+      if (chosen) {
+        replacements = chosen.groupReplacements;
+        extras = chosen.extraGroupIndices;
+        extraHits = chosen.extraGroupHitCounts;
+        lv1Ovs = chosen.groupLv1PctOverrides;
+        if (chosen.xiaerHeavy2Tier) {
+          choiceXiaerTier = chosen.xiaerHeavy2Tier;
+        }
+      }
+    } else if (st.active) {
+      replacements = branch.groupReplacements;
+      extras = branch.extraGroupIndices;
+      extraHits = branch.extraGroupHitCounts;
+    } else if (branch.groupReplacements) {
+      // Inactive toggle branch: track replacement target indices so bare raw-skill eval never double-counts them
+      for (const [baseKey, replIdx] of Object.entries(branch.groupReplacements)) {
+        if (workingIndices.includes(Number(baseKey))) {
+          inactiveReplacementTargets.add(replIdx);
+        }
+      }
+    }
+
+    if (replacements) {
+      for (const [baseKey, replIdx] of Object.entries(replacements)) {
+        const baseIdx = Number(baseKey);
+        const pos = workingIndices.indexOf(baseIdx);
+        if (pos !== -1) {
+          workingIndices[pos] = replIdx;
+          replacedFromMap.set(replIdx, baseIdx);
+          pushBranchTag(replIdx, branch.id);
+        }
+      }
+      // Deduplicate in place while preserving first-seen order
+      const seen = new Set<number>();
+      workingIndices = workingIndices.filter((gi) => {
+        if (seen.has(gi)) return false;
+        seen.add(gi);
+        return true;
+      });
+    }
+
+    if (extras && extras.length > 0 && matchesSegmentStrictly) {
+      for (const exIdx of extras) {
+        if (!workingIndices.includes(exIdx)) {
+          workingIndices.push(exIdx);
+        }
+        const hCnt = extraHits?.[String(exIdx)];
+        if (typeof hCnt === 'number' && hCnt > 0) {
+          extraHitCounts.set(exIdx, Math.trunc(hCnt));
+        }
+        pushBranchTag(exIdx, branch.id);
+      }
+    }
+
+    if (lv1Ovs) {
+      for (const [gKey, pct] of Object.entries(lv1Ovs)) {
+        const gi = Number(gKey);
+        lv1PctOverrides.set(gi, pct);
+        if (st.active) pushBranchTag(gi, branch.id);
+      }
+    }
+  }
+
+  // If entry.groupIndices was omitted (bare skill eval), exclude inactive mutually-exclusive replacement targets
+  if (!explicitIndices && inactiveReplacementTargets.size > 0) {
+    workingIndices = workingIndices.filter((gi) => !inactiveReplacementTargets.has(gi));
+  }
+
+  const xiaerOverride = getOverrides().skillOverrides.xiaerHeavy2Hit3 as XiaerHeavy2OverrideSpec | undefined;
+  const effectiveXiaerTier = choiceXiaerTier ?? entry.override?.xiaerHeavy2Tier;
+
+  const groups: ResolvedEffectiveSkillGroup[] = [];
+  for (const gi of workingIndices) {
+    const g: HeroSkillGroup | undefined = groupMap.get(gi);
+    if (!g) continue;
+
+    const overrideMult = entry.override?.groupMultipliers?.[g.index] ?? entry.override?.totalMultiplier;
+    let baseMult: number | null = null;
+
+    if (overrideMult !== undefined) {
+      baseMult = f32(overrideMult);
+    } else if (
+      xiaerOverride &&
+      hero.id === xiaerOverride.heroId &&
+      skill.id === xiaerOverride.skillId &&
+      g.index === 27 &&
+      effectiveXiaerTier
+    ) {
+      const lvSpec = xiaerOverride.levels[lvIdx];
+      if (lvSpec) {
+        baseMult =
+          effectiveXiaerTier === 'ge2Marks_with8sTag'
+            ? f32(lvSpec.heavy2Hit3_ge2Marks_with8sTag)
+            : effectiveXiaerTier === 'ge2Marks_no8sTag'
+              ? f32(lvSpec.heavy2Hit3_ge2Marks_no8sTag)
+              : f32(lvSpec.heavy2Hit3_lt2Marks);
+      }
+    } else if (lv1PctOverrides.has(g.index)) {
+      const lv1Pct = lv1PctOverrides.get(g.index)!;
+      const origLv1 = g.damagePercentByLevel[0];
+      const origLv = g.damagePercentByLevel[lvIdx];
+      const scaledPct =
+        typeof origLv1 === 'number' && origLv1 > 0 && typeof origLv === 'number'
+          ? lv1Pct * (origLv / origLv1)
+          : lv1Pct * (1 + 0.1 * lvIdx);
+      baseMult = pctToRatio(scaledPct);
+    } else {
+      const rawPct = g.damagePercentByLevel[lvIdx] ?? null;
+      baseMult = rawPct !== null ? pctToRatio(rawPct) : null;
+    }
+
+    if (baseMult === null && entry.customMult === undefined) {
+      continue;
+    }
+
+    const elem: ElementName =
+      entry.elementOverride ??
+      (ELEMENT_ID_TO_NAME[String(g.damageElementalType)] ?? '无');
+    const actionTags =
+      entry.actionTagsOverride ??
+      resolveSkillActionTags(skill.kind, `${g.actionLabel} ${g.names.join(' ')}`, elem, g.damageType, g.type);
+
+    const rawBaseMult = entry.customMult !== undefined ? f32(entry.customMult) : baseMult!;
+    const baseMultFactor = resolveBaseMultFactorForGroup(
+      pool,
+      skill.id,
+      entry.segmentId,
+      g.index,
+      actionTags,
+    );
+    const effectiveMult = baseMultFactor !== 1.0 ? f32Mul(rawBaseMult, baseMultFactor) : rawBaseMult;
+
+    const segOverrideHitCount = segDef?.groupHitCounts?.[String(g.index)];
+    const hitCount = Math.max(
+      1,
+      Math.trunc(
+        entry.groupHitCounts?.[g.index] ??
+          extraHitCounts.get(g.index) ??
+          segOverrideHitCount ??
+          g.hitCount ??
+          1,
+      ),
+    );
+
+    groups.push({
+      group: g,
+      hitCount,
+      element: elem,
+      actionTags,
+      baseMult: rawBaseMult,
+      baseMultFactor,
+      effectiveMult,
+      isSynthetic: g.index < 0 || g.evidenceState === 'synthetic',
+      ...(replacedFromMap.has(g.index) ? { replacedFromGroupIndex: replacedFromMap.get(g.index) } : {}),
+      appliedBranchIds: branchAppliedByGroup.get(g.index) ?? [],
+    });
+  }
+
+  return { groups, branchStates };
+}
+
+function isPetDummyPlaceholderGroup(g: PetSkillGroup, allGroups: readonly PetSkillGroup[]): boolean {
+  const vals = g.damagePercentByLevel.filter((v): v is number => typeof v === 'number');
+  if (vals.length === 0) return true;
+  if (vals.length >= 2 && vals.every((v) => v === vals[0]) && (vals[0] === 10 || vals[0] === 20 || vals[0] === 100)) {
+    const hasScalingSibling = allGroups.some((other) => {
+      if (other.index === g.index) return false;
+      const oVals = other.damagePercentByLevel.filter((v): v is number => typeof v === 'number');
+      return oVals.length >= 2 && oVals[oVals.length - 1] > oVals[0];
+    });
+    if (hasScalingSibling) return true;
+  }
+  return false;
+}
+
+/**
+ * Shared pet skill group selection & hit-count resolution used by BOTH damage.ts and optimizer/solver.ts.
+ */
+export function resolveEffectivePetSkillGroups(
+  skill: PetBattleSkill,
+  entry: ComboEntry,
+): Array<{ group: PetSkillGroup; hitCount: number }> {
+  const byIdx = new Map<number, PetSkillGroup>(skill.groups.map((g: PetSkillGroup) => [g.index, g]));
+  let selected: PetSkillGroup[];
+  if (entry.groupIndices && entry.groupIndices.length > 0) {
+    selected = entry.groupIndices
+      .map((gi) => byIdx.get(gi))
+      .filter((g): g is PetSkillGroup => g !== undefined);
+  } else {
+    const direct = skill.groups.filter(
+      (g: PetSkillGroup) =>
+        g.damageType !== 12 && g.damageType !== 8 && g.damageType !== 5 && g.damageType !== 10,
+    );
+    const nonDummy = direct.filter((g: PetSkillGroup) => !isPetDummyPlaceholderGroup(g, direct));
+    selected = nonDummy.length > 0 ? nonDummy : direct;
+  }
+
+  return selected.map((g: PetSkillGroup) => ({
+    group: g,
+    hitCount: Math.max(1, Math.trunc(entry.groupHitCounts?.[g.index] ?? g.hitCount ?? 1)),
+  }));
+}
+
 function evaluateHeroSkillAction(
   entry: ComboEntry,
-  heroId: string,
-  heroLevel: number,
+  heroCfg: HeroBuildConfig,
+  teamConfig: TeamConfig,
   stage2: AttrMap,
   pool: ScopedStage3Pool,
   enemySnap: ResolvedEnemySnapshot,
   enemyPool: ScopedStage3Pool,
 ): DamageResult {
+  const heroId = heroCfg.heroId;
+  const heroLevel = heroCfg.level;
   const hero = getHero(heroId);
   const skill = hero?.skills.find((s) => s.id === entry.skillId);
   if (!hero || !skill) {
@@ -1402,20 +2008,19 @@ function evaluateHeroSkillAction(
     Math.min(12, Math.trunc(entry.override?.skillLevel ?? entry.skillLevel)),
   );
   const lvIdx = skillLv - 1;
-  const xiaerOverride = getOverrides().skillOverrides.xiaerHeavy2Hit3 as {
-    heroId: string;
-    skillId: string;
-    levels: Array<{
-      level: number;
-      heavy2Hit3_lt2Marks: number;
-      heavy2Hit3_ge2Marks_no8sTag: number;
-      heavy2Hit3_ge2Marks_with8sTag: number;
-    }>;
+  const { groups: resolvedGroups } = resolveEffectiveSkillGroups(
+    hero,
+    skill,
+    entry,
+    lvIdx,
+    teamConfig,
+    heroCfg,
+    pool,
+  );
+  const matchCtx: ModifierMatchContext = {
+    skillId: skill.id,
+    segmentId: entry.segmentId,
   };
-
-  const selectedGroups = entry.groupIndices && entry.groupIndices.length > 0
-    ? skill.groups.filter((g) => entry.groupIndices!.includes(g.index))
-    : skill.groups.filter((g) => g.damageType !== 12 && g.damageType !== 8 && g.damageType !== 5);
 
   const perGroupResults: DamageGroupResult[] = [];
   let totalNonCrit = 0;
@@ -1426,65 +2031,27 @@ function evaluateHeroSkillAction(
   let totalPreExpected = 0;
   let totalPoise = 0;
 
-  for (const g of selectedGroups) {
-    let rawPct = g.damagePercentByLevel[lvIdx] ?? null;
-    const overrideMult = entry.override?.groupMultipliers?.[g.index] ?? entry.override?.totalMultiplier;
-
-    let mult = overrideMult !== undefined
-      ? f32(overrideMult)
-      : rawPct !== null
-        ? pctToRatio(rawPct)
-        : null;
-
-    // Xiaer 10900201 heavy2 (strictly groups 25, 26, 27) 3-tier replacement & C2 x1.15 in base multiplier zone
-    const isXiaerHeavy2Group =
-      heroId === xiaerOverride.heroId &&
-      skill.id === xiaerOverride.skillId &&
-      (g.index === 25 || g.index === 26 || g.index === 27);
-
-    if (isXiaerHeavy2Group && g.index === 27) {
-      const lvSpec = xiaerOverride.levels[lvIdx];
-      const tier = entry.override?.xiaerHeavy2Tier ?? 'lt2Marks';
-      if (lvSpec && overrideMult === undefined) {
-        mult =
-          tier === 'ge2Marks_with8sTag'
-            ? f32(lvSpec.heavy2Hit3_ge2Marks_with8sTag)
-            : tier === 'ge2Marks_no8sTag'
-              ? f32(lvSpec.heavy2Hit3_ge2Marks_no8sTag)
-              : f32(lvSpec.heavy2Hit3_lt2Marks);
-      }
-    }
-
-    if (mult === null && entry.customMult === undefined) {
-      continue;
-    }
-    let effectiveMult = entry.customMult !== undefined ? f32(entry.customMult) : mult!;
-    if (isXiaerHeavy2Group && pool.xiaerHeavy2BaseFactor !== 1.0) {
-      effectiveMult = f32Mul(effectiveMult, pool.xiaerHeavy2BaseFactor);
-    }
-
-    const elem: ElementName =
-      entry.elementOverride ??
-      (ELEMENT_ID_TO_NAME[String(g.damageElementalType)] ?? '无');
-    const actionTags =
-      entry.actionTagsOverride ??
-      resolveSkillActionTags(skill.kind, `${g.actionLabel} ${g.names.join(' ')}`, elem, g.damageType, g.type);
+  for (const rg of resolvedGroups) {
+    const g = rg.group;
+    const elem = rg.element;
+    const actionTags = rg.actionTags;
+    const effectiveMult = rg.effectiveMult;
 
     const basisAttrId = getBasisAttrId(g.basis);
-    const basisVal = resolveStage3Attribute(basisAttrId, stage2[basisAttrId] ?? 0, pool, actionTags);
-    const od3 = resolveStage3Attribute(ATTR_ID.OVERDRIVE, stage2[ATTR_ID.OVERDRIVE] ?? 0, pool, actionTags);
-    const cr3 = resolveStage3Attribute(ATTR_ID.CRIT_RATE, stage2[ATTR_ID.CRIT_RATE] ?? DEFAULT_BASE_CRIT_RATE, pool, actionTags);
-    const cd3 = resolveStage3Attribute(ATTR_ID.CRIT_DMG, stage2[ATTR_ID.CRIT_DMG] ?? DEFAULT_BASE_CRIT_DMG, pool, actionTags);
-    const odCr3 = resolveStage3Attribute(ATTR_ID.OVERDRIVE_CRIT_RATE, stage2[ATTR_ID.OVERDRIVE_CRIT_RATE] ?? 0, pool, actionTags);
-    const elemDmg3 = resolveStage3Attribute(ELEMENT_TO_DMG_ATTR[elem], stage2[ELEMENT_TO_DMG_ATTR[elem]] ?? 0, pool, actionTags);
-    const genDmg3 = getGeneralDmgBonus3(stage2, pool, actionTags);
-    const flatPen3 = resolveStage3Attribute(ATTR_ID.DEF_PEN_FLAT, stage2[ATTR_ID.DEF_PEN_FLAT] ?? 0, pool, actionTags);
-    const pctPen3 = resolveStage3Attribute(ATTR_ID.DEF_PEN_PCT, stage2[ATTR_ID.DEF_PEN_PCT] ?? 0, pool, actionTags);
-    const counterDmg3 = resolveStage3Attribute(ATTR_ID.COUNTER_DMG_MULT, stage2[ATTR_ID.COUNTER_DMG_MULT] ?? 0, pool, actionTags);
-    const breakVal3 = resolveStage3Attribute(ATTR_ID.BREAK_VALUE, stage2[ATTR_ID.BREAK_VALUE] ?? 0, pool, actionTags);
-    const breakEff3 = resolveStage3Attribute(ATTR_ID.BREAK_EFF, stage2[ATTR_ID.BREAK_EFF] ?? 0, pool, actionTags);
+    const basisVal = resolveStage3Attribute(basisAttrId, stage2[basisAttrId] ?? 0, pool, actionTags, false, matchCtx);
+    const od3 = resolveStage3Attribute(ATTR_ID.OVERDRIVE, stage2[ATTR_ID.OVERDRIVE] ?? 0, pool, actionTags, false, matchCtx);
+    const cr3 = resolveStage3Attribute(ATTR_ID.CRIT_RATE, stage2[ATTR_ID.CRIT_RATE] ?? DEFAULT_BASE_CRIT_RATE, pool, actionTags, false, matchCtx);
+    const cd3 = resolveStage3Attribute(ATTR_ID.CRIT_DMG, stage2[ATTR_ID.CRIT_DMG] ?? DEFAULT_BASE_CRIT_DMG, pool, actionTags, false, matchCtx);
+    const odCr3 = resolveStage3Attribute(ATTR_ID.OVERDRIVE_CRIT_RATE, stage2[ATTR_ID.OVERDRIVE_CRIT_RATE] ?? 0, pool, actionTags, false, matchCtx);
+    const elemDmg3 = resolveStage3Attribute(ELEMENT_TO_DMG_ATTR[elem], stage2[ELEMENT_TO_DMG_ATTR[elem]] ?? 0, pool, actionTags, false, matchCtx);
+    const genDmg3 = getGeneralDmgBonus3(stage2, pool, actionTags, matchCtx);
+    const flatPen3 = resolveStage3Attribute(ATTR_ID.DEF_PEN_FLAT, stage2[ATTR_ID.DEF_PEN_FLAT] ?? 0, pool, actionTags, false, matchCtx);
+    const pctPen3 = resolveStage3Attribute(ATTR_ID.DEF_PEN_PCT, stage2[ATTR_ID.DEF_PEN_PCT] ?? 0, pool, actionTags, false, matchCtx);
+    const counterDmg3 = resolveStage3Attribute(ATTR_ID.COUNTER_DMG_MULT, stage2[ATTR_ID.COUNTER_DMG_MULT] ?? 0, pool, actionTags, false, matchCtx);
+    const breakVal3 = resolveStage3Attribute(ATTR_ID.BREAK_VALUE, stage2[ATTR_ID.BREAK_VALUE] ?? 0, pool, actionTags, false, matchCtx);
+    const breakEff3 = resolveStage3Attribute(ATTR_ID.BREAK_EFF, stage2[ATTR_ID.BREAK_EFF] ?? 0, pool, actionTags, false, matchCtx);
 
-    const e3 = resolveEnemyStage3ForHit(elem, actionTags, enemySnap, enemyPool);
+    const e3 = resolveEnemyStage3ForHit(elem, actionTags, enemySnap, enemyPool, matchCtx);
 
     const kernelInput: TrackKernelInput = {
       baseAttrId: basisAttrId,
@@ -1545,7 +2112,7 @@ function evaluateHeroSkillAction(
         }).poiseDamage
       : 0;
 
-    const gh = Math.max(1, Math.trunc(entry.groupHitCounts?.[g.index] ?? 1));
+    const gh = rg.hitCount;
 
     perGroupResults.push({
       groupIndex: g.index,
@@ -1553,6 +2120,9 @@ function evaluateHeroSkillAction(
       track: gRes.track,
       element: elem,
       ...(gh > 1 ? { hitCount: gh } : {}),
+      ...(rg.isSynthetic ? { isSynthetic: true } : {}),
+      ...(rg.baseMultFactor !== 1.0 ? { baseMultFactor: rg.baseMultFactor } : {}),
+      ...(rg.appliedBranchIds.length > 0 ? { appliedBranchIds: rg.appliedBranchIds } : {}),
       nonCrit: gRes.nonCrit * gh,
       crit: gRes.crit * gh,
       expected: gRes.expected * gh,
@@ -1572,7 +2142,7 @@ function evaluateHeroSkillAction(
     totalPoise += poise * gh;
   }
 
-  const hitMult = !entry.groupHitCounts && entry.override?.hitCount && selectedGroups.length === 1 ? entry.override.hitCount : 1;
+  const hitMult = !entry.groupHitCounts && entry.override?.hitCount && resolvedGroups.length === 1 ? entry.override.hitCount : 1;
   const finalNonCrit = totalNonCrit * hitMult;
   const finalCrit = totalCrit * hitMult;
   const finalExpected = totalExpected * hitMult;
@@ -1645,9 +2215,7 @@ function evaluatePetSkillAction(
     liveMultiplier: number;
   }>) ?? [];
 
-  const selectedGroups = entry.groupIndices && entry.groupIndices.length > 0
-    ? skill.groups.filter((g) => entry.groupIndices!.includes(g.index))
-    : skill.groups.filter((g) => g.damageType !== 12 && g.damageType !== 5);
+  const resolvedPetGroups = resolveEffectivePetSkillGroups(skill, entry);
 
   const perGroupResults: DamageGroupResult[] = [];
   let totalNonCrit = 0;
@@ -1658,7 +2226,7 @@ function evaluatePetSkillAction(
   let totalPreExpected = 0;
   let totalPoise = 0;
 
-  for (const g of selectedGroups) {
+  for (const { group: g, hitCount: gh } of resolvedPetGroups) {
     let rawPct = g.damagePercentByLevel[lvIdx] ?? null;
     const duelOv = mode === 'arena' ? duelOverrides.find((d) => d.petSkillId === skill.id) : undefined;
     const overrideMult = entry.override?.groupMultipliers?.[g.index] ?? entry.override?.totalMultiplier;
@@ -1757,26 +2325,27 @@ function evaluatePetSkillAction(
       label: g.names[0] || `Group ${g.index}`,
       track: gRes.track,
       element: elem,
-      nonCrit: gRes.nonCrit,
-      crit: gRes.crit,
-      expected: gRes.expected,
-      preRoundNonCrit: gRes.preRoundNonCrit,
-      preRoundCrit: gRes.preRoundCrit,
-      preRoundExpected: gRes.preRoundExpected,
-      poiseDamage: poise,
+      ...(gh > 1 ? { hitCount: gh } : {}),
+      nonCrit: gRes.nonCrit * gh,
+      crit: gRes.crit * gh,
+      expected: gRes.expected * gh,
+      preRoundNonCrit: gRes.preRoundNonCrit * gh,
+      preRoundCrit: gRes.preRoundCrit * gh,
+      preRoundExpected: gRes.preRoundExpected * gh,
+      poiseDamage: poise * gh,
       breakdown: gRes.breakdown,
     });
 
-    totalNonCrit += gRes.nonCrit;
-    totalCrit += gRes.crit;
-    totalExpected += gRes.expected;
-    totalPreNonCrit += gRes.preRoundNonCrit;
-    totalPreCrit += gRes.preRoundCrit;
-    totalPreExpected += gRes.preRoundExpected;
-    totalPoise += poise;
+    totalNonCrit += gRes.nonCrit * gh;
+    totalCrit += gRes.crit * gh;
+    totalExpected += gRes.expected * gh;
+    totalPreNonCrit += gRes.preRoundNonCrit * gh;
+    totalPreCrit += gRes.preRoundCrit * gh;
+    totalPreExpected += gRes.preRoundExpected * gh;
+    totalPoise += poise * gh;
   }
 
-  const hitMult = entry.override?.hitCount && selectedGroups.length === 1 ? entry.override.hitCount : 1;
+  const hitMult = !entry.groupHitCounts && entry.override?.hitCount && resolvedPetGroups.length === 1 ? entry.override.hitCount : 1;
   const finalNonCrit = totalNonCrit * hitMult;
   const finalCrit = totalCrit * hitMult;
   const finalExpected = totalExpected * hitMult;

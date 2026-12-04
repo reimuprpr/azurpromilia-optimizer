@@ -711,19 +711,45 @@ export function computePetStagePanel(
 }
 
 /**
- * Filter a Stage 3 modifier pool by actionTags:
- * matches when mod.requiredTags is empty OR intersects actionTags.
+ * Filter a Stage 3 modifier pool by actionTags and optional skill/segment context:
+ * - requiredTags (OR): empty OR intersects actionTags
+ * - requiredAllTags (AND): every tag must be present in actionTags
+ * - requiredSkillIds: ctx.skillId must be included
+ * - requiredSegmentIds: ctx.segmentId must be included
  */
 export function doesModifierMatchTags(
   mod: TaggedModifier,
   actionTags: readonly string[],
+  ctx?: { skillId?: string; segmentId?: string },
 ): boolean {
-  if (mod.requiredTags.length === 0) return true;
-  if (actionTags.length === 0) return false;
-  for (let i = 0; i < mod.requiredTags.length; i++) {
-    if (actionTags.includes(mod.requiredTags[i])) return true;
+  if (mod.requiredTags.length > 0) {
+    if (actionTags.length === 0) return false;
+    let matchedOr = false;
+    for (let i = 0; i < mod.requiredTags.length; i++) {
+      if (actionTags.includes(mod.requiredTags[i])) {
+        matchedOr = true;
+        break;
+      }
+    }
+    if (!matchedOr) return false;
   }
-  return false;
+
+  if (mod.requiredAllTags && mod.requiredAllTags.length > 0) {
+    if (actionTags.length === 0) return false;
+    for (let i = 0; i < mod.requiredAllTags.length; i++) {
+      if (!actionTags.includes(mod.requiredAllTags[i])) return false;
+    }
+  }
+
+  if (mod.requiredSkillIds && mod.requiredSkillIds.length > 0) {
+    if (!ctx?.skillId || !mod.requiredSkillIds.includes(ctx.skillId)) return false;
+  }
+
+  if (mod.requiredSegmentIds && mod.requiredSegmentIds.length > 0) {
+    if (!ctx?.segmentId || !mod.requiredSegmentIds.includes(ctx.segmentId)) return false;
+  }
+
+  return true;
 }
 
 /**
@@ -738,6 +764,7 @@ export function resolveStage3Attribute(
   pool: ScopedStage3Pool,
   actionTags: readonly string[],
   isSnapshotRead = false,
+  ctx?: { skillId?: string; segmentId?: string },
 ): number {
   let baseAdd = 0;
   let pct = 0;
@@ -746,7 +773,7 @@ export function resolveStage3Attribute(
   for (let i = 0; i < pool.modifiers.length; i++) {
     const mod = pool.modifiers[i];
     if (mod.attrId !== attrId) continue;
-    if (!doesModifierMatchTags(mod, actionTags)) continue;
+    if (!doesModifierMatchTags(mod, actionTags, ctx)) continue;
     if (mod.injectMode === 'baseAdd') {
       baseAdd = f32Add(baseAdd, mod.value);
     } else if (mod.injectMode === 'pct') {
@@ -775,16 +802,17 @@ export function resolveStage3Snapshot(
   pool: ScopedStage3Pool,
   actionTags: readonly string[],
   isSnapshotRead = false,
+  ctx?: { skillId?: string; segmentId?: string },
 ): AttrMap {
   const keys = new Set<string>(Object.keys(stage2));
   for (const mod of pool.modifiers) {
-    if (doesModifierMatchTags(mod, actionTags)) {
+    if (doesModifierMatchTags(mod, actionTags, ctx)) {
       keys.add(mod.attrId);
     }
   }
   const result: AttrMap = {};
   for (const k of keys) {
-    result[k] = resolveStage3Attribute(k, stage2[k] ?? 0, pool, actionTags, isSnapshotRead);
+    result[k] = resolveStage3Attribute(k, stage2[k] ?? 0, pool, actionTags, isSnapshotRead, ctx);
   }
   return result;
 }

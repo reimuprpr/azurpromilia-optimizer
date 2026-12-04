@@ -17,6 +17,8 @@ import type {
   HeroData,
   HeroSkillData,
   HeroSkillGroup,
+  HeroSkillGroupHitMeta,
+  HeroTeamBuffGroup,
   OverridesDataset,
   PendingSkillSummaryItem,
   PetBattleSkill,
@@ -24,6 +26,8 @@ import type {
   PetPulseBonus,
   PetSkillGroup,
   PetsDataset,
+  SkillConditionalBranch,
+  SkillSegmentOverrideBlock,
   SoulData,
   SoulsDataset,
   VerificationStatus,
@@ -36,6 +40,7 @@ import type {
   RawHeroLoadout,
   RawPetAttributeModel,
   RawPetDetail,
+  RawSkillNativeGroup,
 } from './types-raw.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -64,6 +69,66 @@ function readOverrideJson<T extends Record<string, unknown>>(filename: string): 
   const parsed = JSON.parse(readFileSync(fullPath, 'utf8')) as unknown;
   assert(parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed), `${filename} must be a JSON object`);
   return parsed as T;
+}
+
+function readGeneratedJson<T>(filename: string): T {
+  const fullPath = resolve(GENERATED_DIR, filename);
+  assert(existsSync(fullPath), `Missing canonical generated file: ${fullPath}. Run full build-dataset first.`);
+  return JSON.parse(readFileSync(fullPath, 'utf8')) as T;
+}
+
+function extractGroupHitMeta(g: RawSkillNativeGroup): {
+  rawHitsDeduped: HeroSkillGroupHitMeta[];
+  formIndexes: number[];
+  hitCount: number;
+  hitCountSource: 'hits' | 'formWindows' | 'default';
+} {
+  const rawHitsDeduped: HeroSkillGroupHitMeta[] = [];
+  const seenHitKeys = new Set<string>();
+  for (const h of g.hits ?? []) {
+    if (!h || typeof h.count !== 'number' || h.count <= 0) continue;
+    const key = `${h.playerId ?? ''}:${h.count}:${h.confirmed ? 1 : 0}`;
+    if (seenHitKeys.has(key)) continue;
+    seenHitKeys.add(key);
+    rawHitsDeduped.push({
+      ...(typeof h.playerId === 'number' ? { playerId: h.playerId } : {}),
+      count: h.count,
+      ...(h.confirmed !== undefined ? { confirmed: h.confirmed } : {}),
+    });
+  }
+
+  const fwList = Array.isArray(g.nativeEvidence?.formWindows) ? g.nativeEvidence.formWindows : [];
+  const formIndexes = [
+    ...new Set(
+      fwList
+        .map((w) => w?.formIndex)
+        .filter((fi): fi is number => typeof fi === 'number' && Number.isFinite(fi)),
+    ),
+  ].sort((a, b) => a - b);
+
+  let primaryFwCount = 0;
+  if (fwList.length > 0) {
+    const firstPsi = fwList[0]?.playerSkillId ?? '';
+    const firstFi = fwList[0]?.formIndex ?? 0;
+    primaryFwCount = fwList.filter(
+      (w) => (w?.playerSkillId ?? '') === firstPsi && (w?.formIndex ?? 0) === firstFi,
+    ).length;
+  }
+
+  const hitCount =
+    rawHitsDeduped.length > 0
+      ? rawHitsDeduped[0].count
+      : primaryFwCount > 0
+        ? primaryFwCount
+        : 1;
+  const hitCountSource: 'hits' | 'formWindows' | 'default' =
+    rawHitsDeduped.length > 0
+      ? 'hits'
+      : primaryFwCount > 0
+        ? 'formWindows'
+        : 'default';
+
+  return { rawHitsDeduped, formIndexes, hitCount, hitCountSource };
 }
 
 function parseRarity(label: string | undefined): number {
@@ -217,9 +282,81 @@ function validateOverrides(overrides: OverridesDataset): {
   const odRouting = sk.overdriveAndMarkRouting as Record<string, unknown> | undefined;
   assert(odRouting && odRouting.fireOverdriveBurn && odRouting.lightMarkPeriodic, 'skill-overrides.json must define fireOverdriveBurn and lightMarkPeriodic');
 
+  const segOverrides = sk.skillSegmentOverrides as Record<string, SkillSegmentOverrideBlock> | undefined;
+  assert(
+    segOverrides && typeof segOverrides === 'object' && !Array.isArray(segOverrides) && Object.keys(segOverrides).length > 0,
+    'skill-overrides.json must define non-empty skillSegmentOverrides',
+  );
+  for (const [skillId, block] of Object.entries(segOverrides)) {
+    assert(Array.isArray(block.segments) && block.segments.length > 0, `skillSegmentOverrides[${skillId}] must define segments[]`);
+    const seenSegIds = new Set<string>();
+    const seenSynthIndices = new Set<number>();
+    for (const seg of block.segments) {
+      assert(typeof seg.id === 'string' && seg.id.length > 0, `skillSegmentOverrides[${skillId}] segment missing id`);
+      assert(!seenSegIds.has(seg.id), `skillSegmentOverrides[${skillId}] duplicate segment id '${seg.id}'`);
+      seenSegIds.add(seg.id);
+      const hasGroups = Array.isArray(seg.groupIndices) && seg.groupIndices.length > 0;
+      const hasSynth = Array.isArray(seg.syntheticHits) && seg.syntheticHits.length > 0;
+      assert(hasGroups || hasSynth, `skillSegmentOverrides[${skillId}].${seg.id} must define groupIndices or syntheticHits`);
+      if (seg.scalePerLvOverride !== undefined) {
+        assert(
+          typeof seg.scalePerLvOverride === 'number' && Number.isFinite(seg.scalePerLvOverride) && seg.scalePerLvOverride >= 0,
+          `skillSegmentOverrides[${skillId}].${seg.id} invalid scalePerLvOverride`,
+        );
+      }
+      if (seg.syntheticHits) {
+        for (const sh of seg.syntheticHits) {
+          assert(typeof sh.label === 'string' && sh.label.length > 0, `skillSegmentOverrides[${skillId}].${seg.id} syntheticHit missing label`);
+          assert(typeof sh.lv1Pct === 'number' && sh.lv1Pct > 0, `skillSegmentOverrides[${skillId}].${seg.id} syntheticHit '${sh.label}' invalid lv1Pct`);
+          if (sh.groupIndex !== undefined) {
+            assert(
+              Number.isInteger(sh.groupIndex) && sh.groupIndex < 0,
+              `skillSegmentOverrides[${skillId}].${seg.id} syntheticHit '${sh.label}' groupIndex must be a negative integer`,
+            );
+            assert(
+              !seenSynthIndices.has(sh.groupIndex),
+              `skillSegmentOverrides[${skillId}] duplicate synthetic groupIndex ${sh.groupIndex}`,
+            );
+            seenSynthIndices.add(sh.groupIndex);
+          }
+          if (sh.hitCount !== undefined) {
+            assert(Number.isInteger(sh.hitCount) && sh.hitCount > 0, `skillSegmentOverrides[${skillId}].${seg.id} syntheticHit '${sh.label}' invalid hitCount`);
+          }
+        }
+      }
+    }
+  }
+
+  const condBranches = sk.skillConditionalBranches as SkillConditionalBranch[] | undefined;
+  assert(Array.isArray(condBranches), 'skill-overrides.json must define skillConditionalBranches[]');
+  const seenBranchIds = new Set<string>();
+  for (const br of condBranches) {
+    assert(typeof br.id === 'string' && br.id.length > 0, 'skillConditionalBranches entry missing id');
+    assert(!seenBranchIds.has(br.id), `Duplicate skillConditionalBranches id '${br.id}'`);
+    seenBranchIds.add(br.id);
+    assert(typeof br.heroId === 'string' && br.heroId.length > 0, `Branch ${br.id} missing heroId`);
+    assert(typeof br.skillId === 'string' && br.skillId.length > 0, `Branch ${br.id} missing skillId`);
+    const mode = br.mode ?? 'toggle';
+    assert(mode === 'toggle' || mode === 'choice', `Branch ${br.id} invalid mode '${String(br.mode)}'`);
+    if (mode === 'choice') {
+      assert(Array.isArray(br.choices) && br.choices.length > 0, `Choice branch ${br.id} must define choices[]`);
+    }
+  }
+
   // 5. Buff catalog
   const bc = overrides.buffCatalog;
   assert(Array.isArray(bc.heroTeamBuffs) && bc.heroTeamBuffs.length === 23, 'buff-catalog.json must cover 23 heroes');
+  const seenHeroBuffIds = new Set<string>();
+  for (const heroGroup of bc.heroTeamBuffs as HeroTeamBuffGroup[]) {
+    assert(typeof heroGroup.heroId === 'string' && heroGroup.heroId.length > 0, 'buff-catalog heroTeamBuffs entry missing heroId');
+    assert(Array.isArray(heroGroup.buffs), `buff-catalog hero ${heroGroup.heroId} missing buffs[]`);
+    for (const buff of heroGroup.buffs) {
+      assert(typeof buff.id === 'string' && buff.id.length > 0, `buff-catalog hero ${heroGroup.heroId} buff missing id`);
+      assert(!seenHeroBuffIds.has(buff.id), `buff-catalog duplicate hero buff id '${buff.id}'`);
+      seenHeroBuffIds.add(buff.id);
+      assert(typeof buff.name === 'string' && buff.name.length > 0, `buff-catalog buff ${buff.id} missing name`);
+    }
+  }
   assert(Array.isArray(bc.equipmentSets) && bc.equipmentSets.length === 10, 'buff-catalog.json must cover 10 equip sets');
   assert(Array.isArray(bc.equipmentAffixes) && bc.equipmentAffixes.length === 23, 'buff-catalog.json must cover 23 equip affixes');
   assert(Array.isArray(bc.souls) && bc.souls.length === 77, 'buff-catalog.json must cover 77 souls');
@@ -237,12 +374,25 @@ function validateOverrides(overrides: OverridesDataset): {
 
 function validateOverrideReferentialIntegrity(
   overrides: OverridesDataset,
-  heroIds: Set<string>,
+  heroes: HeroData[],
   petIds: Set<string>,
   setIds: Set<string>,
   affixIds: Set<string>,
   soulIds: Set<string>,
 ): void {
+  const heroIds = new Set(heroes.map((h) => h.id));
+  const heroById = new Map(heroes.map((h) => [h.id, h]));
+  const skillLookup = new Map<string, { hero: HeroData; skill: HeroSkillData; groupIndices: Set<number> }>();
+  for (const h of heroes) {
+    for (const sk of h.skills) {
+      skillLookup.set(sk.id, {
+        hero: h,
+        skill: sk,
+        groupIndices: new Set(sk.groups.map((g) => g.index)),
+      });
+    }
+  }
+
   const sc = overrides.statConversions;
   for (const hc of sc.heroConversions as Array<Record<string, unknown>>) {
     assert(heroIds.has(String(hc.heroId)), `stat-conversions heroId ${String(hc.heroId)} not found in canonical heroes`);
@@ -250,9 +400,118 @@ function validateOverrideReferentialIntegrity(
   for (const pc of sc.petConversions as Array<Record<string, unknown>>) {
     assert(petIds.has(String(pc.petId)), `stat-conversions petId ${String(pc.petId)} not found in canonical pets`);
   }
+
+  const sk = overrides.skillOverrides;
+  const segOverrides = (sk.skillSegmentOverrides ?? {}) as Record<string, SkillSegmentOverrideBlock>;
+  for (const [skillId, block] of Object.entries(segOverrides)) {
+    const entry = skillLookup.get(skillId);
+    assert(entry, `skillSegmentOverrides skillId ${skillId} not found in canonical heroes`);
+    const segIdSet = new Set(block.segments.map((s) => s.id));
+    for (const seg of block.segments) {
+      for (const idx of seg.groupIndices ?? []) {
+        if (idx >= 0) {
+          assert(
+            entry.groupIndices.has(idx),
+            `skillSegmentOverrides[${skillId}].${seg.id} groupIndex ${idx} not found in skill groups`,
+          );
+        }
+      }
+      if (seg.groupHitCounts) {
+        for (const [k, count] of Object.entries(seg.groupHitCounts)) {
+          const idx = Number(k);
+          assert(Number.isInteger(count) && count > 0, `skillSegmentOverrides[${skillId}].${seg.id} groupHitCounts[${k}] must be positive integer`);
+          if (idx >= 0) {
+            assert(
+              entry.groupIndices.has(idx),
+              `skillSegmentOverrides[${skillId}].${seg.id} groupHitCounts key ${k} not found in skill groups`,
+            );
+          }
+        }
+      }
+      if (seg.scaleFromSkillId) {
+        const refEntry = skillLookup.get(seg.scaleFromSkillId);
+        assert(refEntry, `skillSegmentOverrides[${skillId}].${seg.id} scaleFromSkillId ${seg.scaleFromSkillId} not found`);
+        assert(
+          refEntry.hero.id === entry.hero.id,
+          `skillSegmentOverrides[${skillId}].${seg.id} scaleFromSkillId ${seg.scaleFromSkillId} belongs to ${refEntry.hero.id}, expected ${entry.hero.id}`,
+        );
+        if (seg.scaleFromGroupMap) {
+          for (const [srcKey, targetIdx] of Object.entries(seg.scaleFromGroupMap)) {
+            const srcIdx = Number(srcKey);
+            assert(
+              entry.groupIndices.has(srcIdx),
+              `skillSegmentOverrides[${skillId}].${seg.id} scaleFromGroupMap source group ${srcKey} not found`,
+            );
+            assert(
+              refEntry.groupIndices.has(targetIdx),
+              `skillSegmentOverrides[${skillId}].${seg.id} scaleFromGroupMap target group ${targetIdx} not found in ${seg.scaleFromSkillId}`,
+            );
+          }
+        }
+      }
+    }
+    if (block.summarySets) {
+      for (const ss of block.summarySets) {
+        for (const refSegId of ss.segmentIds) {
+          assert(
+            segIdSet.has(refSegId),
+            `skillSegmentOverrides[${skillId}] summarySet '${ss.id}' references unknown segmentId '${refSegId}'`,
+          );
+        }
+      }
+    }
+  }
+
+  const condBranches = (sk.skillConditionalBranches ?? []) as SkillConditionalBranch[];
+  for (const br of condBranches) {
+    const entry = skillLookup.get(br.skillId);
+    assert(entry, `skillConditionalBranches[${br.id}] skillId ${br.skillId} not found in canonical heroes`);
+    assert(
+      entry.hero.id === br.heroId,
+      `skillConditionalBranches[${br.id}] heroId ${br.heroId} mismatches owner ${entry.hero.id}`,
+    );
+    const checkGroupIdx = (idx: number, field: string) => {
+      assert(
+        entry.groupIndices.has(idx),
+        `skillConditionalBranches[${br.id}] ${field} groupIndex ${idx} not found in skill ${br.skillId}`,
+      );
+    };
+    const checkReplacements = (repl?: Record<string, number>, field = 'groupReplacements') => {
+      if (!repl) return;
+      for (const [fromStr, toIdx] of Object.entries(repl)) {
+        checkGroupIdx(Number(fromStr), `${field} key`);
+        checkGroupIdx(toIdx, `${field} target`);
+      }
+    };
+    const checkExtras = (extras?: number[], hitCounts?: Record<string, number>, lv1Overrides?: Record<string, number>, prefix = '') => {
+      for (const idx of extras ?? []) checkGroupIdx(idx, `${prefix}extraGroupIndices`);
+      for (const k of Object.keys(hitCounts ?? {})) checkGroupIdx(Number(k), `${prefix}extraGroupHitCounts`);
+      for (const k of Object.keys(lv1Overrides ?? {})) checkGroupIdx(Number(k), `${prefix}groupLv1PctOverrides`);
+    };
+    checkReplacements(br.groupReplacements);
+    checkExtras(br.extraGroupIndices, br.extraGroupHitCounts);
+    for (const opt of br.choices ?? []) {
+      checkReplacements(opt.groupReplacements, `choices[${opt.value}].groupReplacements`);
+      checkExtras(opt.extraGroupIndices, opt.extraGroupHitCounts, opt.groupLv1PctOverrides, `choices[${opt.value}].`);
+    }
+  }
+
   const bc = overrides.buffCatalog;
-  for (const h of bc.heroTeamBuffs as Array<Record<string, unknown>>) {
-    assert(heroIds.has(String(h.heroId)), `buff-catalog heroId ${String(h.heroId)} not found in canonical heroes`);
+  for (const h of bc.heroTeamBuffs as HeroTeamBuffGroup[]) {
+    const hero = heroById.get(String(h.heroId));
+    assert(hero, `buff-catalog heroId ${String(h.heroId)} not found in canonical heroes`);
+    const heroSkillIds = new Set(hero.skills.map((s) => s.id));
+    for (const buff of h.buffs) {
+      const checkBaseMult = (bm?: { skillIds?: string[] }, label = buff.id) => {
+        for (const sid of bm?.skillIds ?? []) {
+          assert(heroSkillIds.has(sid), `buff-catalog buff ${label} baseMultBonus.skillId ${sid} not found on hero ${hero.id}`);
+        }
+      };
+      checkBaseMult(buff.baseMultBonus);
+      for (const ef of buff.effects ?? []) {
+        checkBaseMult(ef.baseMultBonus, `${buff.id}.effects`);
+      }
+    }
   }
   for (const s of bc.equipmentSets as Array<Record<string, unknown>>) {
     assert(setIds.has(String(s.setId ?? s.id)), `buff-catalog setId ${String(s.setId ?? s.id)} not found in canonical sets`);
@@ -265,13 +524,63 @@ function validateOverrideReferentialIntegrity(
   }
 }
 
+function loadAndValidateOverrides(): {
+  overrides: OverridesDataset;
+  overrideMeta: ReturnType<typeof validateOverrides>;
+} {
+  console.log('[build-dataset] Reading and validating data/overrides/...');
+  const overrides: OverridesDataset = {
+    petBondFeedback: readOverrideJson('pet-bond-feedback.json'),
+    petPulseStage: readOverrideJson('pet-pulse-stage.json'),
+    statConversions: readOverrideJson('stat-conversions.json'),
+    skillOverrides: readOverrideJson('skill-overrides.json'),
+    buffCatalog: readOverrideJson('buff-catalog.json'),
+  };
+  const overrideMeta = validateOverrides(overrides);
+  return { overrides, overrideMeta };
+}
+
 function writeJson(filename: string, data: unknown): void {
   mkdirSync(GENERATED_DIR, { recursive: true });
   const target = resolve(GENERATED_DIR, filename);
   writeFileSync(target, JSON.stringify(data), 'utf8');
 }
 
+function buildOverridesOnly(): void {
+  const { overrides, overrideMeta } = loadAndValidateOverrides();
+  console.log('[build-dataset] Validating overrides against canonical src/data/generated/*.json...');
+  const heroesJson = readGeneratedJson<{ items: HeroData[] }>('heroes.json');
+  const petsJson = readGeneratedJson<PetsDataset>('pets.json');
+  const equipsJson = readGeneratedJson<EquipsDataset>('equips.json');
+  const soulsJson = readGeneratedJson<SoulsDataset>('souls.json');
+
+  validateOverrideReferentialIntegrity(
+    overrides,
+    heroesJson.items,
+    new Set(petsJson.items.map((p) => p.id)),
+    new Set(equipsJson.sets.map((s) => s.id)),
+    new Set(equipsJson.affixes.map((a) => a.id)),
+    new Set(soulsJson.items.map((s) => s.id)),
+  );
+
+  writeJson('overrides.json', overrides);
+
+  const segOverrideCount = Object.keys((overrides.skillOverrides.skillSegmentOverrides ?? {}) as Record<string, unknown>).length;
+  const branchCount = ((overrides.skillOverrides.skillConditionalBranches ?? []) as unknown[]).length;
+  const heroBuffCount = (overrides.buffCatalog.heroTeamBuffs as HeroTeamBuffGroup[]).reduce((s, h) => s + h.buffs.length, 0);
+  console.log(
+    `[build-dataset] --overrides-only success! Wrote src/data/generated/overrides.json ` +
+      `(skillSegmentOverrides=${segOverrideCount}, skillConditionalBranches=${branchCount}, ` +
+      `heroTeamBuffs=${heroBuffCount}, statConversions=${overrideMeta.statConversionsCount}, knownBugs=${overrideMeta.knownBugsCount})`,
+  );
+}
+
 function main(): void {
+  if (process.argv.includes('--overrides-only')) {
+    buildOverridesOnly();
+    return;
+  }
+
   console.log('[build-dataset] Reading cached wiki payloads...');
   const heroLoadout = readGzipJson<RawHeroLoadout>('hero-loadout.json.gz');
   const petModel = readGzipJson<RawPetAttributeModel>('pet-attribute-model.json.gz');
@@ -282,15 +591,7 @@ function main(): void {
   const enemyCat = readGzipJson<RawCatalogFile>('catalogs/enemy.json.gz');
   const foodCat = readGzipJson<RawCatalogFile>('catalogs/food.json.gz');
 
-  console.log('[build-dataset] Reading and validating data/overrides/...');
-  const overrides: OverridesDataset = {
-    petBondFeedback: readOverrideJson('pet-bond-feedback.json'),
-    petPulseStage: readOverrideJson('pet-pulse-stage.json'),
-    statConversions: readOverrideJson('stat-conversions.json'),
-    skillOverrides: readOverrideJson('skill-overrides.json'),
-    buffCatalog: readOverrideJson('buff-catalog.json'),
-  };
-  const overrideMeta = validateOverrides(overrides);
+  const { overrides, overrideMeta } = loadAndValidateOverrides();
 
   // 1. Attributes
   const elementNamesRaw = (equipCat.elementFacetSource?.elementNames ?? {
@@ -375,50 +676,7 @@ function main(): void {
       totalSkills++;
       const lv0Groups = sk.levels[0]?.breakInfo?.damageDetails?.groups ?? [];
       const groups: HeroSkillGroup[] = lv0Groups.map((g, gIdx) => {
-        const rawHitsDeduped: Array<{ playerId?: number; count: number; confirmed?: boolean }> = [];
-        const seenHitKeys = new Set<string>();
-        for (const h of g.hits ?? []) {
-          if (!h || typeof h.count !== 'number' || h.count <= 0) continue;
-          const key = `${h.playerId ?? ''}:${h.count}:${h.confirmed ? 1 : 0}`;
-          if (seenHitKeys.has(key)) continue;
-          seenHitKeys.add(key);
-          rawHitsDeduped.push({
-            ...(typeof h.playerId === 'number' ? { playerId: h.playerId } : {}),
-            count: h.count,
-            ...(h.confirmed !== undefined ? { confirmed: h.confirmed } : {}),
-          });
-        }
-
-        const fwList = Array.isArray(g.nativeEvidence?.formWindows) ? g.nativeEvidence.formWindows : [];
-        const formIndexes = [
-          ...new Set(
-            fwList
-              .map((w) => w?.formIndex)
-              .filter((fi): fi is number => typeof fi === 'number' && Number.isFinite(fi)),
-          ),
-        ].sort((a, b) => a - b);
-
-        let primaryFwCount = 0;
-        if (fwList.length > 0) {
-          const firstPsi = fwList[0]?.playerSkillId ?? '';
-          const firstFi = fwList[0]?.formIndex ?? 0;
-          primaryFwCount = fwList.filter(
-            (w) => (w?.playerSkillId ?? '') === firstPsi && (w?.formIndex ?? 0) === firstFi,
-          ).length;
-        }
-
-        const hitCount =
-          rawHitsDeduped.length > 0
-            ? rawHitsDeduped[0].count
-            : primaryFwCount > 0
-              ? primaryFwCount
-              : 1;
-        const hitCountSource: 'hits' | 'formWindows' | 'default' =
-          rawHitsDeduped.length > 0
-            ? 'hits'
-            : primaryFwCount > 0
-              ? 'formWindows'
-              : 'default';
+        const { rawHitsDeduped, formIndexes, hitCount, hitCountSource } = extractGroupHitMeta(g);
         const evidenceState = g.nativeEvidence?.state;
 
         return {
@@ -703,22 +961,28 @@ function main(): void {
       const variant = bs.variants?.[0];
       const levels = variant?.levels ?? [];
       const g0 = levels[0]?.breakInfo?.damageDetails?.groups ?? [];
-      const groups: PetSkillGroup[] = g0.map((g, gIdx) => ({
-        index: g.index ?? gIdx + 1,
-        type: g.type ?? '',
-        damageType: g.damageType ?? 1,
-        damageElementalType: g.damageElementalType ?? 0,
-        basis: g.basis ?? 'ATK',
-        names: g.names ?? [],
-        damagePercentByLevel: levels.map((lv) => {
-          const matched = lv.breakInfo?.damageDetails?.groups?.[gIdx];
-          return matched && typeof matched.damagePercent === 'number' ? matched.damagePercent : null;
-        }),
-        breakPercentByLevel: levels.map((lv) => {
-          const matched = lv.breakInfo?.damageDetails?.groups?.[gIdx];
-          return matched && typeof matched.breakPercent === 'number' ? matched.breakPercent : null;
-        }),
-      }));
+      const groups: PetSkillGroup[] = g0.map((g, gIdx) => {
+        const { rawHitsDeduped, hitCount, hitCountSource } = extractGroupHitMeta(g);
+        return {
+          index: g.index ?? gIdx + 1,
+          type: g.type ?? '',
+          damageType: g.damageType ?? 1,
+          damageElementalType: g.damageElementalType ?? 0,
+          basis: g.basis ?? 'ATK',
+          names: g.names ?? [],
+          damagePercentByLevel: levels.map((lv) => {
+            const matched = lv.breakInfo?.damageDetails?.groups?.[gIdx];
+            return matched && typeof matched.damagePercent === 'number' ? matched.damagePercent : null;
+          }),
+          breakPercentByLevel: levels.map((lv) => {
+            const matched = lv.breakInfo?.damageDetails?.groups?.[gIdx];
+            return matched && typeof matched.breakPercent === 'number' ? matched.breakPercent : null;
+          }),
+          hitCount,
+          hitCountSource,
+          ...(rawHitsDeduped.length > 0 ? { rawHits: rawHitsDeduped } : {}),
+        };
+      });
 
       const baseLevel = bs.configuredLevel ?? 1;
       const pulseBonus = 4; // Confirmed by PDF & petProgress cumulativeSkillLevels: 4
@@ -887,7 +1151,7 @@ function main(): void {
   // Validate referential integrity of all override IDs against canonical raw-cache IDs
   validateOverrideReferentialIntegrity(
     overrides,
-    new Set(heroes.map((h) => h.id)),
+    heroes,
     new Set(pets.map((p) => p.id)),
     new Set(sets.map((s) => s.id)),
     new Set(affixes.map((a) => a.id)),

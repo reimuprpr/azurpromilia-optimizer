@@ -22,10 +22,13 @@ import type {
   FoodsDataset,
   HeroData,
   HeroSkillData,
+  HeroTeamBuffGroup,
   OverridesDataset,
   PetData,
   PetFactorData,
   PetsDataset,
+  SkillConditionalBranch,
+  SkillSegmentOverrideBlock,
   SoulData,
   SoulPassiveLevel,
   SoulsDataset,
@@ -99,6 +102,38 @@ export function getDatasetMeta(): DatasetMeta {
 
 export function getOverrides(): OverridesDataset {
   return overridesData;
+}
+
+export function getSkillSegmentOverrides(): Record<string, SkillSegmentOverrideBlock> {
+  return (
+    (overridesData.skillOverrides.skillSegmentOverrides as
+      | Record<string, SkillSegmentOverrideBlock>
+      | undefined) ?? {}
+  );
+}
+
+export function getSkillSegmentOverride(skillId: string): SkillSegmentOverrideBlock | undefined {
+  return getSkillSegmentOverrides()[skillId];
+}
+
+export function getSkillConditionalBranches(skillId?: string): SkillConditionalBranch[] {
+  const raw = overridesData.skillOverrides.skillConditionalBranches as
+    | SkillConditionalBranch[]
+    | Record<string, SkillConditionalBranch[]>
+    | undefined;
+  const all: SkillConditionalBranch[] = Array.isArray(raw)
+    ? raw
+    : raw && typeof raw === 'object'
+      ? Object.values(raw).flat()
+      : [];
+  if (!skillId) return all;
+  return all.filter((b) => b.skillId === skillId);
+}
+
+export function getHeroTeamBuffCatalog(): HeroTeamBuffGroup[] {
+  return (
+    (overridesData.buffCatalog.heroTeamBuffs as HeroTeamBuffGroup[] | undefined) ?? []
+  );
 }
 
 export function getAttribute(id: string): AttributeDef | undefined {

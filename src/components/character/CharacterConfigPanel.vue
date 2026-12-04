@@ -354,14 +354,15 @@ const quickTeammateHeroes = [
       <n-collapse :default-expanded-names="['soul', 'equips', 'panel']" display-directive="show">
         <n-collapse-item name="soul" title="灵子配置（Soul Essence）">
           <SoulEditor
-            v-model:soul="member.soul"
+            :soul="member.soul"
             :hero-id="member.heroId"
+            @update:soul="(val) => calcStore.setMemberSoul(calcStore.activeRole, val)"
           />
         </n-collapse-item>
 
         <n-collapse-item name="equips" title="5 槽装备配置（武器 / 防具 / 饰品）">
           <EquipSlotEditor
-            v-model:equips="member.equips"
+            :equips="member.equips"
             :hero-id="member.heroId"
             :set-counts="
               calcStore.activeRole === 'mainDps'
@@ -373,6 +374,7 @@ const quickTeammateHeroes = [
                 ? calcStore.teamResolution.mainDpsAffixLevels
                 : undefined
             "
+            @update:equips="(val) => calcStore.setMemberEquips(calcStore.activeRole, val)"
           />
         </n-collapse-item>
 
